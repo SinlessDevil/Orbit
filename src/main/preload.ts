@@ -1,0 +1,32 @@
+import { contextBridge, ipcRenderer, webUtils } from "electron";
+import type { Bridge } from "../shared/types";
+let flushBeforeClose: () => Promise<void> = async () => {};
+ipcRenderer.on("workspace:before-close", async () => {
+  await flushBeforeClose();
+  ipcRenderer.send("workspace:ready-close");
+});
+const api: Bridge = {
+  load: () => ipcRenderer.invoke("workspace:load"),
+  mutate: (operation, payload) =>
+    ipcRenderer.invoke("workspace:mutate", operation, payload),
+  addFiles: (cardId) => ipcRenderer.invoke("workspace:add-files", cardId),
+  dropFiles: (cardId, files) =>
+    ipcRenderer.invoke(
+      "workspace:drop-files",
+      cardId,
+      files.map((f) => webUtils.getPathForFile(f)).filter(Boolean),
+    ),
+  pasteImage: (cardId) => ipcRenderer.invoke("workspace:paste-image", cardId),
+  openAttachment: (id) => ipcRenderer.invoke("workspace:open-attachment", id),
+  openExternal: (url) => ipcRenderer.invoke("workspace:external", url),
+  storage: () => ipcRenderer.invoke("workspace:storage"),
+  openDataFolder: () => ipcRenderer.invoke("workspace:open-data"),
+  cleanStorage: () => ipcRenderer.invoke("workspace:clean"),
+  backup: () => ipcRenderer.invoke("workspace:backup"),
+  restore: () => ipcRenderer.invoke("workspace:restore"),
+  onClosing: (callback) => {
+    flushBeforeClose = callback;
+    return () => { flushBeforeClose = async () => {}; };
+  },
+};
+contextBridge.exposeInMainWorld("workspace", Object.freeze(api));
