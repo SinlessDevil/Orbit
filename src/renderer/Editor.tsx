@@ -1,3 +1,4 @@
+import { useT } from "./i18n";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import {
@@ -20,7 +21,8 @@ export function DescriptionEditor({
   cardId: string;
   content: string;
 }) {
-  const { act, ask } = useWorkspace();
+  const translateText = useT();
+  const { data, act, ask } = useWorkspace();
   const editor = useEditor(
     {
       extensions: [
@@ -38,8 +40,10 @@ export function DescriptionEditor({
       shouldRerenderOnTransaction: true,
       editorProps: {
         attributes: {
-          "aria-label": "Описание задачи",
-          "data-placeholder": "Добавьте описание, мысли или план…",
+          "aria-label": translateText("Описание задачи"),
+          "data-placeholder": translateText(
+            "Добавьте описание, мысли или план\u2026",
+          ),
         },
         handleClickOn: (_view, _pos, node, _nodePos, event) => {
           const target = (event.target as HTMLElement).closest("a");
@@ -58,56 +62,59 @@ export function DescriptionEditor({
         });
       },
     },
-    [cardId],
+    [cardId, data.settings.language],
   );
   if (!editor) return null;
   const actions = [
     {
       icon: Bold,
-      label: "Жирный",
+      label: translateText("Жирный"),
       active: editor.isActive("bold"),
       run: () => editor.chain().focus().toggleBold().run(),
     },
     {
       icon: Italic,
-      label: "Курсив",
+      label: translateText("Курсив"),
       active: editor.isActive("italic"),
       run: () => editor.chain().focus().toggleItalic().run(),
     },
     {
       icon: Strikethrough,
-      label: "Зачёркнутый",
+      label: translateText("Зачёркнутый"),
       active: editor.isActive("strike"),
       run: () => editor.chain().focus().toggleStrike().run(),
     },
     {
       icon: Heading2,
-      label: "Заголовок",
+      label: translateText("Заголовок"),
       active: editor.isActive("heading"),
       run: () => editor.chain().focus().toggleHeading({ level: 2 }).run(),
     },
     {
       icon: List,
-      label: "Маркированный список",
+      label: translateText("Маркированный список"),
       active: editor.isActive("bulletList"),
       run: () => editor.chain().focus().toggleBulletList().run(),
     },
     {
       icon: ListOrdered,
-      label: "Нумерованный список",
+      label: translateText("Нумерованный список"),
       active: editor.isActive("orderedList"),
       run: () => editor.chain().focus().toggleOrderedList().run(),
     },
     {
       icon: Code,
-      label: "Блок кода",
+      label: translateText("Блок кода"),
       active: editor.isActive("codeBlock"),
       run: () => editor.chain().focus().toggleCodeBlock().run(),
     },
   ];
   return (
     <div className="rich-editor">
-      <div className="editor-toolbar" aria-label="Форматирование">
+      <div
+        className="editor-toolbar"
+        aria-label={translateText("Форматирование")}
+      >
         {actions.map((a) => (
           <button
             type="button"
@@ -125,12 +132,12 @@ export function DescriptionEditor({
         <button
           type="button"
           className="icon-button"
-          aria-label="Добавить ссылку"
-          title="Добавить ссылку"
+          aria-label={translateText("Добавить ссылку")}
+          title={translateText("Добавить ссылку")}
           onClick={async () => {
             const url = await ask({
-              title: "Ссылка",
-              label: "Адрес",
+              title: translateText("Ссылка"),
+              label: translateText("Адрес"),
               initial: editor.getAttributes("link").href || "https://",
             });
             if (url === null) return;
@@ -156,8 +163,8 @@ export function DescriptionEditor({
         <button
           type="button"
           className="icon-button"
-          aria-label="Отменить изменение текста"
-          title="Отменить"
+          aria-label={translateText("Отменить изменение текста")}
+          title={translateText("Отменить")}
           onClick={() => editor.chain().focus().undo().run()}
           disabled={!editor.can().undo()}
         >
@@ -166,8 +173,8 @@ export function DescriptionEditor({
         <button
           type="button"
           className="icon-button"
-          aria-label="Повторить изменение текста"
-          title="Повторить"
+          aria-label={translateText("Повторить изменение текста")}
+          title={translateText("Повторить действие")}
           onClick={() => editor.chain().focus().redo().run()}
           disabled={!editor.can().redo()}
         >

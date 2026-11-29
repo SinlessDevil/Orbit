@@ -1,3 +1,4 @@
+import { useT } from "./i18n";
 import { useState } from "react";
 import {
   DndContext,
@@ -48,8 +49,12 @@ export function BoardCanvas({
   labelId: string;
   onTemplates: (listId: string) => void;
 }) {
+  const translateText = useT();
   const { data, act, ask } = useWorkspace(),
-    [drag, setDrag] = useState<{ kind: string; id: string } | null>(null);
+    [drag, setDrag] = useState<{
+      kind: string;
+      id: string;
+    } | null>(null);
   const lists = data.lists.filter((l) => l.boardId === boardId && !l.archived);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 7 } }),
@@ -146,14 +151,14 @@ export function BoardCanvas({
           className="add-column"
           onClick={async () => {
             const title = await ask({
-              title: "Новая колонка",
-              label: "Название колонки",
+              title: translateText("Новая колонка"),
+              label: translateText("Название колонки"),
             });
             if (title) await act("list.create", { boardId, title });
           }}
         >
           <Plus size={17} />
-          Добавить колонку
+          {translateText("Добавить колонку")}
         </button>
       </div>
       <DragOverlay>
@@ -177,6 +182,7 @@ function Column({
   cards: Card[];
   onTemplates: () => void;
 }) {
+  const translateText = useT();
   const { act, ask } = useWorkspace();
   const [adding, setAdding] = useState(false),
     [title, setTitle] = useState("");
@@ -197,13 +203,13 @@ function Column({
         transition: sortable.transition,
         opacity: sortable.isDragging ? 0.35 : 1,
       }}
-      aria-label={"Колонка " + list.title}
+      aria-label={translateText("Колонка ") + list.title}
     >
       <header>
         <button
           type="button"
           className="column-drag icon-button"
-          aria-label={"Переместить колонку " + list.title}
+          aria-label={translateText("Переместить колонку ") + list.title}
           {...sortable.attributes}
           {...sortable.listeners}
         >
@@ -214,8 +220,8 @@ function Column({
           className="column-name"
           onClick={async () => {
             const title = await ask({
-              title: "Переименовать колонку",
-              label: "Название",
+              title: translateText("Переименовать колонку"),
+              label: translateText("Название"),
               initial: list.title,
             });
             if (title) await act("list.update", { id: list.id, title });
@@ -225,7 +231,7 @@ function Column({
         </button>
         <span className="column-count">{cards.length}</span>
         <details className="popover column-menu">
-          <summary aria-label={"Меню колонки " + list.title}>
+          <summary aria-label={translateText("Меню колонки ") + list.title}>
             <MoreHorizontal size={18} />
           </summary>
           <div className="popover-panel">
@@ -233,14 +239,14 @@ function Column({
               type="button"
               onClick={async () => {
                 const title = await ask({
-                  title: "Переименовать колонку",
-                  label: "Название",
+                  title: translateText("Переименовать колонку"),
+                  label: translateText("Название"),
                   initial: list.title,
                 });
                 if (title) await act("list.update", { id: list.id, title });
               }}
             >
-              Переименовать
+              {translateText("Переименовать")}
             </button>
             <button
               type="button"
@@ -248,10 +254,10 @@ function Column({
                 setAdding(true);
               }}
             >
-              Добавить карточку
+              {translateText("Добавить карточку")}
             </button>
             <button type="button" onClick={onTemplates}>
-              Создать из шаблона
+              {translateText("Создать из шаблона")}
             </button>
             <hr />
             <button
@@ -259,17 +265,18 @@ function Column({
               onClick={async () => {
                 if (
                   await ask({
-                    title: "Архивировать колонку?",
-                    description:
+                    title: translateText("Архивировать колонку?"),
+                    description: translateText(
                       "Карточки сохранятся. Колонку можно будет восстановить из архива.",
+                    ),
                     confirm: true,
-                    submit: "В архив",
+                    submit: translateText("В архив"),
                   })
                 )
                   await act("list.update", { id: list.id, archived: true });
               }}
             >
-              Отправить в архив
+              {translateText("Отправить в архив")}
             </button>
           </div>
         </details>
@@ -284,7 +291,9 @@ function Column({
           ))}
         </SortableContext>
         {!cards.length && (
-          <div className="column-empty">Здесь пока нет карточек</div>
+          <div className="column-empty">
+            {translateText("Здесь пока нет карточек")}
+          </div>
         )}
       </div>
       {adding ? (
@@ -299,11 +308,13 @@ function Column({
           }}
         >
           <textarea
-            aria-label={"Название новой карточки в " + list.title}
+            aria-label={
+              translateText("Название новой карточки в ") + list.title
+            }
             autoFocus
             value={title}
             maxLength={200}
-            placeholder="Что нужно сделать?"
+            placeholder={translateText("Что нужно сделать?")}
             onChange={(e) => setTitle(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Escape") {
@@ -319,12 +330,12 @@ function Column({
           />
           <div>
             <button type="submit" className="primary" disabled={!title.trim()}>
-              Добавить
+              {translateText("Добавить")}
             </button>
             <button
               type="button"
               className="icon-button"
-              aria-label="Отменить добавление"
+              aria-label={translateText("Отменить добавление")}
               onClick={() => {
                 setAdding(false);
                 setTitle("");
@@ -342,12 +353,12 @@ function Column({
             onClick={() => setAdding(true)}
           >
             <Plus size={16} />
-            Добавить карточку
+            {translateText("Добавить карточку")}
           </button>
           <button
             type="button"
             className="icon-button template-add"
-            aria-label={"Создать из шаблона в " + list.title}
+            aria-label={translateText("Создать из шаблона в ") + list.title}
             onClick={onTemplates}
           >
             <LayoutTemplate size={15} />
@@ -358,6 +369,7 @@ function Column({
   );
 }
 function CardTile({ card }: { card: Card }) {
+  const translateText = useT();
   const { data, act, openCard } = useWorkspace();
   const sortable = useSortable({
     id: "card:" + card.id,
@@ -389,7 +401,7 @@ function CardTile({ card }: { card: Card }) {
       {...sortable.listeners}
       role="button"
       tabIndex={0}
-      aria-label={"Открыть карточку " + card.title}
+      aria-label={translateText("Открыть карточку ") + card.title}
       onClick={() => openCard(card.id)}
       onKeyDown={(e) => {
         if (e.key === "Enter" && e.target === e.currentTarget) {
@@ -423,8 +435,8 @@ function CardTile({ card }: { card: Card }) {
             className={"completion " + (card.done ? "checked" : "")}
             aria-label={
               card.done
-                ? "Вернуть задачу " + card.title
-                : "Завершить задачу " + card.title
+                ? translateText("Вернуть задачу ") + card.title
+                : translateText("Завершить задачу ") + card.title
             }
             aria-pressed={card.done}
             onPointerDown={(e) => e.stopPropagation()}
@@ -451,25 +463,25 @@ function CardTile({ card }: { card: Card }) {
                 }
               >
                 <CalendarDays size={12} />
-                {shortDate(card.due)}
+                {shortDate(card.due, data.settings.language)}
               </span>
             )}
             {docText(card.description).trim() && (
-              <span title="Есть описание">
+              <span title={translateText("Есть описание")}>
                 <AlignLeft size={13} />
               </span>
             )}
             {items.length > 0 && (
               <span
                 className={done === items.length ? "check-complete" : ""}
-                title="Чек-лист"
+                title={translateText("Чек-лист")}
               >
                 <CheckSquare size={12} />
                 {done}/{items.length}
               </span>
             )}
             {attachments.length > 0 && (
-              <span title="Вложения">
+              <span title={translateText("Вложения")}>
                 <Paperclip size={12} />
                 {attachments.length}
               </span>

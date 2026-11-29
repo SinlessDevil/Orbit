@@ -26,7 +26,9 @@ const api: Bridge = {
   restore: () => ipcRenderer.invoke("workspace:restore"),
   onClosing: (callback) => {
     flushBeforeClose = callback;
-    return () => { flushBeforeClose = async () => {}; };
+    return () => {
+      flushBeforeClose = async () => {};
+    };
   },
 };
 contextBridge.exposeInMainWorld("workspace", Object.freeze(api));

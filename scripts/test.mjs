@@ -3,13 +3,22 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 fs.mkdirSync("work", { recursive: true });
 await build({
-  entryPoints: ["tests/store.test.ts"],
-  outfile: "work/store.test.cjs",
+  entryPoints: ["tests/store.test.ts", "tests/i18n.test.ts"],
+  outdir: "work/test-bundles",
+  outExtension: { ".js": ".cjs" },
   bundle: true,
   platform: "node",
   format: "cjs",
 });
-const result = spawnSync(process.execPath, ["--test", "work/store.test.cjs"], {
-  stdio: "inherit",
-});
+const result = spawnSync(
+  process.execPath,
+  [
+    "--test",
+    "work/test-bundles/store.test.cjs",
+    "work/test-bundles/i18n.test.cjs",
+  ],
+  {
+    stdio: "inherit",
+  },
+);
 process.exitCode = result.status ?? 1;

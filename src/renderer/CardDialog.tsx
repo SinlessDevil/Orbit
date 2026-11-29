@@ -1,3 +1,5 @@
+import { useT } from "./i18n";
+import { localeFor, translateActivity } from "../shared/i18n";
 import { useEffect, useState } from "react";
 import {
   X,
@@ -24,7 +26,6 @@ import type { Card, Checklist, Attachment } from "../shared/types";
 import { LABEL_COLORS } from "../shared/types";
 import { useWorkspace, bytes, media } from "./context";
 import { DescriptionEditor } from "./Editor";
-
 export function CardDialog({
   id,
   onClose,
@@ -32,6 +33,7 @@ export function CardDialog({
   id: string;
   onClose: () => void;
 }) {
+  const translateText = useT();
   const { data, act, ask, files, notify, openCard } = useWorkspace();
   const card = data.cards.find((c) => c.id === id)!;
   const [title, setTitle] = useState(card.title),
@@ -64,7 +66,7 @@ export function CardDialog({
   const addFiles = () => files(() => window.workspace.addFiles(id));
   const paste = async () => {
     const result = await files(() => window.workspace.pasteImage(id));
-    if (!result) notify("В буфере обмена нет изображения.");
+    if (!result) notify(translateText("В буфере обмена нет изображения."));
   };
   const copy = async (asTemplate: boolean) => {
     const before = new Set(data.cards.map((c) => c.id));
@@ -74,7 +76,11 @@ export function CardDialog({
       asTemplate,
     });
     if (result) {
-      notify(asTemplate ? "Шаблон сохранён" : "Карточка скопирована");
+      notify(
+        asTemplate
+          ? translateText("Шаблон сохранён")
+          : translateText("Карточка скопирована"),
+      );
       if (!asTemplate) {
         const fresh = result.cards.find((c) => !before.has(c.id));
         if (fresh) openCard(fresh.id);
@@ -92,7 +98,7 @@ export function CardDialog({
         className="card-dialog"
         role="dialog"
         aria-modal="true"
-        aria-label="Карточка задачи"
+        aria-label={translateText("Карточка задачи")}
         onPaste={(e) => {
           if (
             [...e.clipboardData.items].some((i) => i.type.startsWith("image/"))
@@ -121,7 +127,7 @@ export function CardDialog({
             <span>{board.title}</span>
             <span>/</span>
             <select
-              aria-label="Колонка карточки"
+              aria-label={translateText("Колонка карточки")}
               value={card.listId}
               onChange={(e) =>
                 void act("card.move", {
@@ -142,7 +148,7 @@ export function CardDialog({
             {card.isTemplate && (
               <span className="chip">
                 <LayoutTemplate size={13} />
-                Шаблон
+                {translateText("Шаблон")}
               </span>
             )}
           </div>
@@ -150,7 +156,7 @@ export function CardDialog({
             type="button"
             className="icon-button"
             onClick={close}
-            aria-label="Закрыть карточку"
+            aria-label={translateText("Закрыть карточку")}
           >
             <X size={20} />
           </button>
@@ -162,7 +168,9 @@ export function CardDialog({
                 type="button"
                 className={"completion large " + (card.done ? "checked" : "")}
                 aria-label={
-                  card.done ? "Отметить невыполненной" : "Отметить выполненной"
+                  card.done
+                    ? translateText("Отметить невыполненной")
+                    : translateText("Отметить выполненной")
                 }
                 aria-pressed={card.done}
                 onClick={() =>
@@ -172,7 +180,7 @@ export function CardDialog({
                 {card.done && <Check size={16} />}
               </button>
               <textarea
-                aria-label="Название задачи"
+                aria-label={translateText("Название задачи")}
                 className="card-title-input"
                 value={title}
                 maxLength={200}
@@ -180,7 +188,8 @@ export function CardDialog({
                 onChange={(e) => {
                   const value = e.target.value;
                   setTitle(value);
-                  if (value.trim()) void act("card.update", {id, title: value.trim()});
+                  if (value.trim())
+                    void act("card.update", { id, title: value.trim() });
                 }}
                 onBlur={commitTitle}
               />
@@ -188,30 +197,30 @@ export function CardDialog({
             <div className="card-quick-actions">
               <button type="button" onClick={() => void addFiles()}>
                 <Paperclip size={15} />
-                Вложение
+                {translateText("Вложение")}
               </button>
               <button
                 type="button"
                 onClick={async () => {
                   const name = await ask({
-                    title: "Новый чек-лист",
-                    label: "Название",
-                    initial: "Чек-лист",
+                    title: translateText("Новый чек-лист"),
+                    label: translateText("Название"),
+                    initial: translateText("Чек-лист"),
                   });
                   if (name)
                     await act("checklist.create", { cardId: id, title: name });
                 }}
               >
                 <CheckSquare size={15} />
-                Чек-лист
+                {translateText("Чек-лист")}
               </button>
               <details className="popover">
                 <summary>
                   <Tag size={15} />
-                  Метки
+                  {translateText("Метки")}
                 </summary>
                 <div className="popover-panel label-panel">
-                  <h4>Метки доски</h4>
+                  <h4>{translateText("Метки доски")}</h4>
                   {data.labels
                     .filter((l) => l.boardId === board.id)
                     .map((l) => {
@@ -238,15 +247,18 @@ export function CardDialog({
                           <button
                             type="button"
                             className="icon-button"
-                            aria-label={"Удалить метку " + l.title}
+                            aria-label={
+                              translateText("Удалить метку ") + l.title
+                            }
                             onClick={async () => {
                               if (
                                 await ask({
-                                  title: "Удалить метку?",
+                                  title: translateText("Удалить метку?"),
                                   confirm: true,
                                   danger: true,
-                                  description:
+                                  description: translateText(
                                     "Она будет убрана со всех карточек этой доски.",
+                                  ),
                                 })
                               )
                                 await act("label.delete", { id: l.id });
@@ -260,11 +272,18 @@ export function CardDialog({
                   <NewLabel boardId={board.id} />
                 </div>
               </details>
-              <label className="date-control">
+              <label
+                className={"date-control " + (!card.due ? "date-empty" : "")}
+              >
                 <CalendarDays size={15} />
+                {!card.due && (
+                  <span className="date-placeholder">
+                    {translateText("Срок задачи")}
+                  </span>
+                )}
                 <input
                   type="date"
-                  aria-label="Срок задачи"
+                  aria-label={translateText("Срок задачи")}
                   value={card.due || ""}
                   onChange={(e) =>
                     void act("card.update", { id, due: e.target.value || null })
@@ -275,7 +294,7 @@ export function CardDialog({
                 <button
                   type="button"
                   className="icon-button"
-                  aria-label="Убрать срок"
+                  aria-label={translateText("Убрать срок")}
                   onClick={() => void act("card.update", { id, due: null })}
                 >
                   <X size={14} />
@@ -304,8 +323,10 @@ export function CardDialog({
             <section className="card-section">
               <h3>
                 <AlignLeft size={18} />
-                Описание
-                <span className="section-note">Сохраняется автоматически</span>
+                {translateText("Описание")}
+                <span className="section-note">
+                  {translateText("Сохраняется автоматически")}
+                </span>
               </h3>
               <DescriptionEditor
                 key={id}
@@ -326,7 +347,7 @@ export function CardDialog({
             <section className="card-section">
               <h3>
                 <Paperclip size={18} />
-                Вложения
+                {translateText("Вложения")}
                 <span className="section-note">{attachments.length || ""}</span>
               </h3>
               {attachments.length > 0 ? (
@@ -336,7 +357,7 @@ export function CardDialog({
                       <button
                         type="button"
                         className="attachment-preview"
-                        aria-label={"Посмотреть " + a.name}
+                        aria-label={translateText("Посмотреть ") + a.name}
                         onClick={() =>
                           a.mime.startsWith("image/")
                             ? setViewer(a)
@@ -360,8 +381,10 @@ export function CardDialog({
                       <div className="attachment-info">
                         <span title={a.name}>{a.name}</span>
                         <small>
-                          {bytes(a.size)}
-                          {card.coverId === a.id ? " · Обложка" : ""}
+                          {bytes(a.size, data.settings.language)}
+                          {card.coverId === a.id
+                            ? translateText(" \u00B7 Обложка")
+                            : ""}
                         </small>
                         <div className="attachment-actions">
                           {a.mime.startsWith("image/") && (
@@ -377,8 +400,8 @@ export function CardDialog({
                               }
                             >
                               {card.coverId === a.id
-                                ? "Убрать обложку"
-                                : "На обложку"}
+                                ? translateText("Убрать обложку")
+                                : translateText("На обложку")}
                             </button>
                           )}
                           <button
@@ -387,16 +410,16 @@ export function CardDialog({
                             onClick={async () => {
                               if (
                                 await ask({
-                                  title: "Убрать вложение?",
+                                  title: translateText("Убрать вложение?"),
                                   confirm: true,
                                   description: a.name,
-                                  submit: "Убрать",
+                                  submit: translateText("Убрать"),
                                 })
                               )
                                 await act("attachment.remove", { id: a.id });
                             }}
                           >
-                            Убрать
+                            {translateText("Убрать")}
                           </button>
                         </div>
                       </div>
@@ -405,7 +428,9 @@ export function CardDialog({
                 </div>
               ) : (
                 <div className="attachment-empty">
-                  Перетащите сюда файлы или вставьте картинку через Ctrl+V.
+                  {translateText(
+                    "Перетащите сюда файлы или вставьте картинку через Ctrl+V.",
+                  )}
                 </div>
               )}
               <div className="section-buttons">
@@ -415,25 +440,25 @@ export function CardDialog({
                   onClick={() => void addFiles()}
                 >
                   <Plus size={14} />
-                  Добавить файл
+                  {translateText("Добавить файл")}
                 </button>
                 <button
                   type="button"
                   className="quiet-button"
                   onClick={() => void paste()}
                 >
-                  Вставить картинку
+                  {translateText("Вставить картинку")}
                 </button>
               </div>
             </section>
             <footer className="card-footer">
               <button type="button" onClick={() => void copy(false)}>
                 <Copy size={15} />
-                Копировать
+                {translateText("Копировать")}
               </button>
               <button type="button" onClick={() => void copy(true)}>
                 <LayoutTemplate size={15} />
-                Сохранить шаблон
+                {translateText("Сохранить шаблон")}
               </button>
               <button
                 type="button"
@@ -443,14 +468,16 @@ export function CardDialog({
                 }}
               >
                 <Archive size={15} />
-                {card.archived ? "Восстановить" : "В архив"}
+                {card.archived
+                  ? translateText("Восстановить")
+                  : translateText("В архив")}
               </button>
             </footer>
           </main>
           <aside className="card-journal">
             <h3>
               <MessageSquare size={17} />
-              Записи и события
+              {translateText("Записи и события")}
             </h3>
             <form
               onSubmit={async (e) => {
@@ -462,15 +489,15 @@ export function CardDialog({
               }}
             >
               <textarea
-                aria-label="Личная запись к задаче"
-                placeholder="Добавить запись…"
+                aria-label={translateText("Личная запись к задаче")}
+                placeholder={translateText("Добавить запись\u2026")}
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
                 rows={3}
               />
               <button type="submit" disabled={!comment.trim()}>
                 <CornerDownLeft size={14} />
-                Добавить
+                {translateText("Добавить")}
               </button>
             </form>
             <div className="journal-entries">
@@ -497,14 +524,24 @@ export function CardDialog({
                       )}
                     </div>
                     <div>
-                      <p>{entry.message}</p>
+                      <p>
+                        {entry.kind === "event"
+                          ? translateActivity(
+                              data.settings.language,
+                              entry.message,
+                            )
+                          : entry.message}
+                      </p>
                       <time>
-                        {new Date(entry.createdAt).toLocaleString("ru-RU", {
-                          day: "numeric",
-                          month: "short",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
+                        {new Date(entry.createdAt).toLocaleString(
+                          localeFor(data.settings.language),
+                          {
+                            day: "numeric",
+                            month: "short",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          },
+                        )}
                       </time>
                       {entry.kind === "comment" && (
                         <button
@@ -514,7 +551,7 @@ export function CardDialog({
                             void act("comment.delete", { id: entry.id })
                           }
                         >
-                          Удалить
+                          {translateText("Удалить")}
                         </button>
                       )}
                     </div>
@@ -528,7 +565,7 @@ export function CardDialog({
         <div
           className="lightbox"
           role="dialog"
-          aria-label="Просмотр изображения"
+          aria-label={translateText("Просмотр изображения")}
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) setViewer(null);
           }}
@@ -544,12 +581,12 @@ export function CardDialog({
               }
             >
               <ExternalLink size={15} />
-              Открыть в Windows
+              {translateText("Открыть в Windows")}
             </button>
             <button
               type="button"
               className="icon-button"
-              aria-label="Закрыть изображение"
+              aria-label={translateText("Закрыть изображение")}
               onClick={() => setViewer(null)}
             >
               <X size={20} />
@@ -562,6 +599,7 @@ export function CardDialog({
   );
 }
 function NewLabel({ boardId }: { boardId: string }) {
+  const translateText = useT();
   const { act } = useWorkspace();
   const [name, setName] = useState(""),
     [color, setColor] = useState<string>("sage");
@@ -577,8 +615,8 @@ function NewLabel({ boardId }: { boardId: string }) {
       }}
     >
       <input
-        aria-label="Название метки"
-        placeholder="Новая метка"
+        aria-label={translateText("Название метки")}
+        placeholder={translateText("Новая метка")}
         value={name}
         maxLength={200}
         onChange={(e) => setName(e.target.value)}
@@ -588,7 +626,7 @@ function NewLabel({ boardId }: { boardId: string }) {
           <button
             type="button"
             className={"label-" + c + " " + (color === c ? "selected" : "")}
-            aria-label={"Цвет " + c}
+            aria-label={translateText("Цвет ") + c}
             aria-pressed={color === c}
             key={c}
             onClick={() => setColor(c)}
@@ -598,7 +636,7 @@ function NewLabel({ boardId }: { boardId: string }) {
         ))}
       </div>
       <button type="submit" disabled={!name.trim()}>
-        Создать метку
+        {translateText("Создать метку")}
       </button>
     </form>
   );
@@ -612,6 +650,7 @@ function ChecklistSection({
   hiddenDone: boolean;
   toggleHidden: () => void;
 }) {
+  const translateText = useT();
   const { data, act, ask } = useWorkspace();
   const [draft, setDraft] = useState("");
   const items = data.items.filter((i) => i.checklistId === checklist.id),
@@ -627,8 +666,8 @@ function ChecklistSection({
             className="heading-button"
             onClick={async () => {
               const title = await ask({
-                title: "Название чек-листа",
-                label: "Название",
+                title: translateText("Название чек-листа"),
+                label: translateText("Название"),
                 initial: checklist.title,
               });
               if (title)
@@ -640,16 +679,18 @@ function ChecklistSection({
         </h3>
         <div>
           <button type="button" className="text-button" onClick={toggleHidden}>
-            {hiddenDone ? "Показать выполненные" : "Скрыть выполненные"}
+            {hiddenDone
+              ? translateText("Показать выполненные")
+              : translateText("Скрыть выполненные")}
           </button>
           <button
             type="button"
             className="icon-button"
-            aria-label={"Удалить чек-лист " + checklist.title}
+            aria-label={translateText("Удалить чек-лист ") + checklist.title}
             onClick={async () => {
               if (
                 await ask({
-                  title: "Удалить чек-лист?",
+                  title: translateText("Удалить чек-лист?"),
                   confirm: true,
                   danger: true,
                   description: checklist.title,
@@ -666,7 +707,7 @@ function ChecklistSection({
         <span>{percent}%</span>
         <div
           role="progressbar"
-          aria-label={"Прогресс " + checklist.title}
+          aria-label={translateText("Прогресс ") + checklist.title}
           aria-valuenow={percent}
           aria-valuemin={0}
           aria-valuemax={100}
@@ -692,8 +733,8 @@ function ChecklistSection({
                 <span
                   onDoubleClick={async () => {
                     const title = await ask({
-                      title: "Изменить пункт",
-                      label: "Текст",
+                      title: translateText("Изменить пункт"),
+                      label: translateText("Текст"),
                       initial: item.title,
                     });
                     if (title) await act("item.update", { id: item.id, title });
@@ -707,7 +748,7 @@ function ChecklistSection({
                   type="button"
                   className="icon-button"
                   disabled={!index}
-                  aria-label={"Поднять " + item.title}
+                  aria-label={translateText("Поднять ") + item.title}
                   onClick={() =>
                     void act("item.move", { id: item.id, index: index - 1 })
                   }
@@ -718,7 +759,7 @@ function ChecklistSection({
                   type="button"
                   className="icon-button"
                   disabled={index === items.length - 1}
-                  aria-label={"Опустить " + item.title}
+                  aria-label={translateText("Опустить ") + item.title}
                   onClick={() =>
                     void act("item.move", { id: item.id, index: index + 1 })
                   }
@@ -728,7 +769,7 @@ function ChecklistSection({
                 <button
                   type="button"
                   className="icon-button"
-                  aria-label={"Удалить пункт " + item.title}
+                  aria-label={translateText("Удалить пункт ") + item.title}
                   onClick={() => void act("item.delete", { id: item.id })}
                 >
                   <X size={13} />
@@ -753,8 +794,8 @@ function ChecklistSection({
       >
         <Plus size={15} />
         <input
-          aria-label={"Новый пункт: " + checklist.title}
-          placeholder="Добавить пункт…"
+          aria-label={translateText("Новый пункт: ") + checklist.title}
+          placeholder={translateText("Добавить пункт\u2026")}
           value={draft}
           maxLength={2000}
           onChange={(e) => setDraft(e.target.value)}
@@ -762,7 +803,7 @@ function ChecklistSection({
         <button
           type="submit"
           className="icon-button"
-          aria-label="Сохранить пункт"
+          aria-label={translateText("Сохранить пункт")}
           disabled={!draft.trim()}
         >
           <CornerDownLeft size={15} />

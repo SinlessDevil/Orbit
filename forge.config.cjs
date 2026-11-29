@@ -10,6 +10,7 @@ module.exports = {
       ProductName: "MyWorkspace",
     },
     ignore: [
+      /\.lnk$/,
       /^\/\.room-home$/,
       /^\/src($|\/)/,
       /^\/scripts($|\/)/,

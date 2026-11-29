@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import { EMPTY_DOC, LABEL_COLORS, type Snapshot } from "../shared/types";
+import { translate, type Language } from "../shared/i18n";
 const id = z.string().uuid();
 const title = z
   .string()
@@ -87,6 +88,16 @@ export class WorkspaceStore {
       "PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA busy_timeout=5000;",
     );
     this.migrate();
+    this.run(
+      "INSERT OR IGNORE INTO settings(key,value) VALUES('language',?)",
+      JSON.stringify("ru"),
+    );
+  }
+  get language(): Language {
+    return this.get("SELECT value FROM settings WHERE key='language'")
+      ?.value === JSON.stringify("en")
+      ? "en"
+      : "ru";
   }
   private migrate() {
     const version = (this.db.prepare("PRAGMA user_version").get() as Row)
@@ -181,6 +192,7 @@ export class WorkspaceStore {
         "SELECT * FROM activity ORDER BY createdAt DESC LIMIT 5000",
       ),
       settings: {
+        language: this.language,
         showWelcome: JSON.parse(
           this.get("SELECT value FROM settings WHERE key='showWelcome'")!.value,
         ),
@@ -210,7 +222,7 @@ export class WorkspaceStore {
             "INSERT INTO lists(id,boardId,title,position) VALUES(?,?,?,?)",
             randomUUID(),
             board,
-            name,
+            translate(this.language, name),
             i,
           ),
         );
@@ -320,8 +332,15 @@ export class WorkspaceStore {
               : "Карточка восстановлена",
           );
         if (p.title && p.title !== before.title) {
-          const recent = this.get("SELECT message,createdAt FROM activity WHERE cardId=? ORDER BY createdAt DESC LIMIT 1",p.id);
-          if (!recent || recent.message !== "Название изменено" || Date.now() - Date.parse(recent.createdAt) > 60000)
+          const recent = this.get(
+            "SELECT message,createdAt FROM activity WHERE cardId=? ORDER BY createdAt DESC LIMIT 1",
+            p.id,
+          );
+          if (
+            !recent ||
+            recent.message !== "Название изменено" ||
+            Date.now() - Date.parse(recent.createdAt) > 60000
+          )
             this.event(p.id, "Название изменено");
         }
         if (p.due !== undefined && p.due !== before.due)
@@ -622,6 +641,7 @@ export class WorkspaceStore {
         const p = z
           .object({
             showWelcome: bool.optional(),
+            language: z.enum(["ru", "en"]).optional(),
             lastBoardId: id.nullable().optional(),
           })
           .strict()

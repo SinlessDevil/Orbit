@@ -82,7 +82,11 @@ export interface Snapshot {
   attachments: Attachment[];
   comments: Comment[];
   activity: Activity[];
-  settings: { showWelcome: boolean; lastBoardId: string | null };
+  settings: {
+    showWelcome: boolean;
+    lastBoardId: string | null;
+    language: import("./i18n").Language;
+  };
 }
 export interface StorageStats {
   dataPath: string;

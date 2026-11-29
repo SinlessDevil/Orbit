@@ -1,3 +1,5 @@
+import { useT, LanguageSelect } from "./i18n";
+import { createTranslator, cardCount } from "../shared/i18n";
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -23,7 +25,6 @@ import { BoardCanvas } from "./Board";
 import { CardDialog } from "./CardDialog";
 import { ArchivePanel, TemplatesPanel, StoragePanel } from "./Panels";
 import "./styles.css";
-
 function App() {
   const [data, setData] = useState<Snapshot | null>(null),
     [started, setStarted] = useState(false),
@@ -39,8 +40,12 @@ function App() {
     [toast, setToast] = useState(""),
     [error, setError] = useState(""),
     [pending, setPending] = useState(0);
+  const translateText = createTranslator(data?.settings?.language || "ru");
   const [prompt, setPrompt] = useState<
-    (AskOptions & { resolve: (value: string | null) => void }) | null
+    | (AskOptions & {
+        resolve: (value: string | null) => void;
+      })
+    | null
   >(null);
   const queue = useRef(Promise.resolve()),
     toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -85,14 +90,19 @@ function App() {
   useEffect(() => {
     void load().catch((e) => setError(String(e)));
   }, []);
-  useEffect(() => window.workspace.onClosing(async () => {
-    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-    for (;;) {
-      const current = queue.current;
-      await current;
-      if (current === queue.current) return;
-    }
-  }), []);
+  useEffect(
+    () =>
+      window.workspace.onClosing(async () => {
+        if (document.activeElement instanceof HTMLElement)
+          document.activeElement.blur();
+        for (;;) {
+          const current = queue.current;
+          await current;
+          if (current === queue.current) return;
+        }
+      }),
+    [],
+  );
   useEffect(() => {
     function closeMenus(e: MouseEvent) {
       for (const d of document.querySelectorAll("details[open]"))
@@ -101,6 +111,10 @@ function App() {
     document.addEventListener("click", closeMenus);
     return () => document.removeEventListener("click", closeMenus);
   }, []);
+  useEffect(() => {
+    document.documentElement.lang = data?.settings.language || "ru";
+    document.title = translateText("Моё рабочее место");
+  }, [data?.settings.language]);
   const board =
     data?.boards.find((b) => b.id === boardId && !b.archived) ||
     data?.boards.find((b) => !b.archived);
@@ -113,10 +127,12 @@ function App() {
   };
   const newBoard = async () => {
     const name = await ask({
-      title: "Новая доска",
-      label: "Название доски",
+      title: translateText("Новая доска"),
+      label: translateText("Название доски"),
       initial: "",
-      description: "Три стартовые колонки можно переименовать или заменить.",
+      description: translateText(
+        "Три стартовые колонки можно переименовать или заменить.",
+      ),
     });
     if (name) {
       const result = await act("board.create", { title: name });
@@ -136,10 +152,10 @@ function App() {
     return (
       <div className="startup-error">
         <PanelsTopLeft size={36} />
-        <h1>Не удалось открыть рабочее место</h1>
+        <h1>{translateText("Не удалось открыть рабочее место")}</h1>
         <p>{error}</p>
         <button type="button" onClick={() => location.reload()}>
-          Повторить
+          {translateText("Повторить")}
         </button>
       </div>
     );
@@ -147,7 +163,7 @@ function App() {
     return (
       <div className="loading-screen">
         <LoaderCircle className="spinner" size={24} />
-        <span>Открываем рабочее место…</span>
+        <span>{translateText("Открываем рабочее место\u2026")}</span>
       </div>
     );
   const closePrompt = (value: string | null) => {
@@ -161,19 +177,28 @@ function App() {
       {!started ? (
         <main className="welcome-screen">
           <div className="welcome-grid" aria-hidden="true" />
+          <div className="welcome-language">
+            <LanguageSelect />
+          </div>
           <div className="welcome-content">
             <div className="welcome-mark">
               <PanelsTopLeft size={30} strokeWidth={1.4} />
             </div>
-            <div className="eyebrow">ПРОСТРАНСТВО ДЛЯ ВАШИХ ИДЕЙ</div>
-            <h1>Моё рабочее место</h1>
-            <p>Собрать мысли. Навести порядок. Довести до конца.</p>
+            <div className="eyebrow">
+              {translateText("ПРОСТРАНСТВО ДЛЯ ВАШИХ ИДЕЙ")}
+            </div>
+            <h1>{translateText("Моё рабочее место")}</h1>
+            <p>
+              {translateText(
+                "Собрать мысли. Навести порядок. Довести до конца.",
+              )}
+            </p>
             <button
               type="button"
               className="welcome-start"
               onClick={() => setStarted(true)}
             >
-              Начать
+              {translateText("Начать")}
               <ChevronRight size={17} />
             </button>
             <label className="welcome-skip">
@@ -186,12 +211,12 @@ function App() {
                   })
                 }
               />
-              В следующий раз сразу открывать доски
+              {translateText("В следующий раз сразу открывать доски")}
             </label>
           </div>
           <footer>
             <span className="local-dot" />
-            Всё хранится на вашем компьютере
+            {translateText("Всё хранится на вашем компьютере")}
           </footer>
         </main>
       ) : (
@@ -205,25 +230,28 @@ function App() {
               <span className="brand-mark">
                 <PanelsTopLeft size={20} />
               </span>
-              <span>Моё пространство</span>
+              <span>{translateText("Моё пространство")}</span>
             </button>
             <div className="sidebar-section-label">
-              <span>РАБОЧИЕ ДОСКИ</span>
+              <span>{translateText("РАБОЧИЕ ДОСКИ")}</span>
               <button
                 type="button"
                 className="icon-button"
-                aria-label="Создать доску"
+                aria-label={translateText("Создать доску")}
                 onClick={() => void newBoard()}
               >
                 <Plus size={17} />
               </button>
             </div>
-            <nav aria-label="Доски" className="board-navigation">
+            <nav
+              aria-label={translateText("Доски")}
+              className="board-navigation"
+            >
               {data.boards.some((b) => b.favorite && !b.archived) && (
                 <div className="nav-section">
                   <span className="nav-section-title">
                     <Star size={12} />
-                    Избранное
+                    {translateText("Избранное")}
                   </span>
                   {data.boards
                     .filter((b) => b.favorite && !b.archived)
@@ -245,7 +273,9 @@ function App() {
               )}
               <div className="nav-section">
                 {data.boards.some((b) => b.favorite && !b.archived) && (
-                  <span className="nav-section-title">Все доски</span>
+                  <span className="nav-section-title">
+                    {translateText("Все доски")}
+                  </span>
                 )}
                 {data.boards
                   .filter((b) => !b.archived)
@@ -272,20 +302,20 @@ function App() {
               onClick={() => void newBoard()}
             >
               <Plus size={16} />
-              Новая доска
+              {translateText("Новая доска")}
             </button>
             <div className="sidebar-bottom">
               <button type="button" onClick={() => setPanel("archive")}>
                 <Archive size={16} />
-                Архив
+                {translateText("Архив")}
               </button>
               <button type="button" onClick={() => setPanel("storage")}>
                 <Settings2 size={16} />
-                Настройки и данные
+                {translateText("Настройки и данные")}
               </button>
               <div className="local-status">
                 <span className="local-dot" />
-                Локальное пространство
+                {translateText("Локальное пространство")}
               </div>
             </div>
           </aside>
@@ -293,7 +323,7 @@ function App() {
             <header className="workspace-topbar">
               <div className="workspace-location">
                 <PanelsTopLeft size={16} />
-                Доски
+                {translateText("Доски")}
                 {board && (
                   <>
                     <span>/</span>
@@ -305,12 +335,12 @@ function App() {
                 {pending ? (
                   <>
                     <LoaderCircle size={13} className="spinner" />
-                    Сохранение…
+                    {translateText("Сохранение\u2026")}
                   </>
                 ) : (
                   <>
                     <Check size={13} />
-                    Сохранено на компьютере
+                    {translateText("Сохранено на компьютере")}
                   </>
                 )}
               </div>
@@ -328,8 +358,8 @@ function App() {
                       }
                       aria-label={
                         board.favorite
-                          ? "Убрать доску из избранного"
-                          : "Добавить доску в избранное"
+                          ? translateText("Убрать доску из избранного")
+                          : translateText("Добавить доску в избранное")
                       }
                       aria-pressed={board.favorite}
                       onClick={() =>
@@ -356,10 +386,10 @@ function App() {
                       }}
                     >
                       <LayoutTemplate size={15} />
-                      Шаблоны
+                      {translateText("Шаблоны")}
                     </button>
                     <details className="popover board-menu">
-                      <summary aria-label="Меню доски">
+                      <summary aria-label={translateText("Меню доски")}>
                         <MoreHorizontal size={20} />
                       </summary>
                       <div className="popover-panel">
@@ -367,8 +397,8 @@ function App() {
                           type="button"
                           onClick={async () => {
                             const title = await ask({
-                              title: "Название доски",
-                              label: "Название",
+                              title: translateText("Название доски"),
+                              label: translateText("Название"),
                               initial: board.title,
                             });
                             if (title)
@@ -378,13 +408,13 @@ function App() {
                               });
                           }}
                         >
-                          Переименовать доску
+                          {translateText("Переименовать доску")}
                         </button>
                         <button
                           type="button"
                           onClick={() => setPanel("archive")}
                         >
-                          Открыть архив
+                          {translateText("Открыть архив")}
                         </button>
                         <hr />
                         <button
@@ -392,11 +422,12 @@ function App() {
                           onClick={async () => {
                             if (
                               await ask({
-                                title: "Архивировать доску?",
-                                description:
+                                title: translateText("Архивировать доску?"),
+                                description: translateText(
                                   "Колонки, задачи и вложения сохранятся. Доску можно восстановить из архива.",
+                                ),
                                 confirm: true,
-                                submit: "В архив",
+                                submit: translateText("В архив"),
                               })
                             )
                               await act("board.update", {
@@ -405,7 +436,7 @@ function App() {
                               });
                           }}
                         >
-                          Архивировать доску
+                          {translateText("Архивировать доску")}
                         </button>
                       </div>
                     </details>
@@ -415,8 +446,8 @@ function App() {
                   <label className="search-input">
                     <Search size={15} />
                     <input
-                      aria-label="Поиск карточек"
-                      placeholder="Найти на доске…"
+                      aria-label={translateText("Поиск карточек")}
+                      placeholder={translateText("Найти на доске\u2026")}
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
                     />
@@ -424,7 +455,7 @@ function App() {
                       <button
                         type="button"
                         className="icon-button"
-                        aria-label="Очистить поиск"
+                        aria-label={translateText("Очистить поиск")}
                         onClick={() => setSearch("")}
                       >
                         <X size={13} />
@@ -432,21 +463,23 @@ function App() {
                     )}
                   </label>
                   <select
-                    aria-label="Фильтр выполнения"
+                    aria-label={translateText("Фильтр выполнения")}
                     value={status}
                     onChange={(e) => setStatus(e.target.value)}
                   >
-                    <option value="all">Все задачи</option>
-                    <option value="open">Невыполненные</option>
-                    <option value="done">Выполненные</option>
+                    <option value="all">{translateText("Все задачи")}</option>
+                    <option value="open">
+                      {translateText("Невыполненные")}
+                    </option>
+                    <option value="done">{translateText("Выполненные")}</option>
                   </select>
                   {data.labels.some((l) => l.boardId === board.id) && (
                     <select
-                      aria-label="Фильтр по метке"
+                      aria-label={translateText("Фильтр по метке")}
                       value={labelId}
                       onChange={(e) => setLabelId(e.target.value)}
                     >
-                      <option value="">Все метки</option>
+                      <option value="">{translateText("Все метки")}</option>
                       {data.labels
                         .filter((l) => l.boardId === board.id)
                         .map((l) => (
@@ -457,7 +490,8 @@ function App() {
                     </select>
                   )}
                   <span className="board-task-count">
-                    {
+                    {cardCount(
+                      data.settings.language,
                       data.cards.filter(
                         (c) =>
                           !c.archived &&
@@ -468,9 +502,8 @@ function App() {
                               l.boardId === board.id &&
                               !l.archived,
                           ),
-                      ).length
-                    }{" "}
-                    карточек
+                      ).length,
+                    )}
                   </span>
                 </div>
                 <BoardCanvas
@@ -490,16 +523,22 @@ function App() {
                 <div className="empty-mark">
                   <PanelsTopLeft size={32} strokeWidth={1.3} />
                 </div>
-                <span className="eyebrow">ВАШЕ ЛИЧНОЕ ПРОСТРАНСТВО</span>
-                <h1>С чего начнём?</h1>
-                <p>Создайте доску для проекта, планов или повседневных дел.</p>
+                <span className="eyebrow">
+                  {translateText("ВАШЕ ЛИЧНОЕ ПРОСТРАНСТВО")}
+                </span>
+                <h1>{translateText("С чего начнём?")}</h1>
+                <p>
+                  {translateText(
+                    "Создайте доску для проекта, планов или повседневных дел.",
+                  )}
+                </p>
                 <button
                   type="button"
                   className="primary"
                   onClick={() => void newBoard()}
                 >
                   <Plus size={17} />
-                  Создать первую доску
+                  {translateText("Создать первую доску")}
                 </button>
               </main>
             )}
@@ -533,7 +572,7 @@ function App() {
           <button
             type="button"
             className="icon-button"
-            aria-label="Закрыть сообщение"
+            aria-label={translateText("Закрыть сообщение")}
             onClick={() => setToast("")}
           >
             <X size={15} />
@@ -550,6 +589,7 @@ function Prompt({
   options: AskOptions;
   close: (value: string | null) => void;
 }) {
+  const translateText = useT();
   const [value, setValue] = useState(options.initial || "");
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -584,7 +624,7 @@ function Prompt({
           <button
             type="button"
             className="icon-button"
-            aria-label="Закрыть диалог"
+            aria-label={translateText("Закрыть диалог")}
             onClick={() => close(null)}
           >
             <X size={19} />
@@ -593,7 +633,7 @@ function Prompt({
         {options.description && <p className="muted">{options.description}</p>}
         {!options.confirm && (
           <label className="field">
-            {options.label || "Название"}
+            {options.label || translateText("Название")}
             <input
               ref={input}
               autoFocus
@@ -605,7 +645,7 @@ function Prompt({
         )}
         <footer>
           <button type="button" onClick={() => close(null)}>
-            Отмена
+            {translateText("Отмена")}
           </button>
           <button
             type="submit"
@@ -615,10 +655,10 @@ function Prompt({
           >
             {options.submit ||
               (options.danger
-                ? "Удалить"
+                ? translateText("Удалить")
                 : options.confirm
-                  ? "Подтвердить"
-                  : "Сохранить")}
+                  ? translateText("Подтвердить")
+                  : translateText("Сохранить"))}
           </button>
         </footer>
       </form>

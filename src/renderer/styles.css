@@ -17,6 +17,45 @@
   --accent: #bad7c5;
   --accent-text: #15221a;
 }
+.welcome-language {
+  position: absolute;
+  top: 24px;
+  right: 28px;
+  z-index: 1;
+}
+.date-control {
+  position: relative;
+}
+.date-placeholder {
+  position: absolute;
+  left: 27px;
+  top: 6px;
+  font-size: 11px;
+  color: #a5aeb5;
+  pointer-events: none;
+}
+.date-empty input:not(:focus)::-webkit-datetime-edit {
+  color: transparent;
+}
+.date-empty:focus-within .date-placeholder {
+  display: none;
+}
+.language-picker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.language-picker select {
+  min-width: 125px;
+  background: #1a201d;
+  border-color: #39483e;
+  padding: 6px 9px;
+}
+.language-picker span {
+  white-space: nowrap;
+}
 * {
   box-sizing: border-box;
 }

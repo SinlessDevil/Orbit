@@ -1,3 +1,4 @@
+import { useT, LanguageSelect } from "./i18n";
 import { useEffect, useState } from "react";
 import {
   X,
@@ -29,6 +30,7 @@ export function Panel({
   onClose: () => void;
   wide?: boolean;
 }) {
+  const translateText = useT();
   useEffect(() => {
     const fn = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !document.querySelector(".prompt-layer"))
@@ -55,7 +57,7 @@ export function Panel({
           <button
             type="button"
             className="icon-button"
-            aria-label="Закрыть окно"
+            aria-label={translateText("Закрыть окно")}
             onClick={onClose}
           >
             <X size={20} />
@@ -73,6 +75,7 @@ export function StoragePanel({
   onClose: () => void;
   onRestored: () => Promise<void>;
 }) {
+  const translateText = useT();
   const { data, act, notify, ask } = useWorkspace();
   const [stats, setStats] = useState<StorageStats | null>(null),
     [busy, setBusy] = useState("");
@@ -96,13 +99,17 @@ export function StoragePanel({
   }
   return (
     <Panel
-      title="Настройки и хранилище"
+      title={translateText("Настройки и хранилище")}
       onClose={() => {
         if (!busy) onClose();
       }}
     >
       <div className="settings-section">
-        <h3>Запуск приложения</h3>
+        <h3>{translateText("Язык интерфейса")}</h3>
+        <LanguageSelect />
+      </div>
+      <div className="settings-section">
+        <h3>{translateText("Запуск приложения")}</h3>
         <label className="setting-check">
           <input
             type="checkbox"
@@ -111,28 +118,31 @@ export function StoragePanel({
               void act("settings.update", { showWelcome: e.target.checked })
             }
           />
-          Показывать приветственный экран
+          {translateText("Показывать приветственный экран")}
         </label>
       </div>
       <div className="settings-section">
-        <h3>Данные на диске</h3>
+        <h3>{translateText("Данные на диске")}</h3>
         {stats ? (
           <>
             <div className="storage-total">
-              <strong>{bytes(stats.total)}</strong>
-              <span>занимают данные приложения</span>
+              <strong>{bytes(stats.total, data.settings.language)}</strong>
+              <span>{translateText("занимают данные приложения")}</span>
             </div>
             <div className="storage-rows">
               {[
-                ["База и тексты", stats.database],
-                ["Оригиналы вложений", stats.attachments],
-                ["Превью изображений", stats.previews],
-                ["Служебные данные", stats.runtime],
-                ["Резервные копии в папке данных", stats.backups],
+                [translateText("База и тексты"), stats.database],
+                [translateText("Оригиналы вложений"), stats.attachments],
+                [translateText("Превью изображений"), stats.previews],
+                [translateText("Служебные данные"), stats.runtime],
+                [
+                  translateText("Резервные копии в папке данных"),
+                  stats.backups,
+                ],
               ].map(([name, n]) => (
                 <div key={String(name)}>
                   <span>{name}</span>
-                  <span>{bytes(Number(n))}</span>
+                  <span>{bytes(Number(n), data.settings.language)}</span>
                 </div>
               ))}
             </div>
@@ -147,13 +157,15 @@ export function StoragePanel({
               }
             >
               <FolderOpen size={16} />
-              Открыть папку данных
+              {translateText("Открыть папку данных")}
             </button>
             <div className="storage-unused">
               <span>
                 {stats.unusedCount
-                  ? `${bytes(stats.unused)} неиспользуемых вложений`
-                  : "Неиспользуемых вложений нет"}
+                  ? translateText("{0} неиспользуемых вложений", {
+                      "0": bytes(stats.unused, data.settings.language),
+                    })
+                  : translateText("Неиспользуемых вложений нет")}
               </span>
               <button
                 type="button"
@@ -161,69 +173,74 @@ export function StoragePanel({
                 onClick={async () => {
                   if (
                     await ask({
-                      title: "Очистить неиспользуемые вложения?",
+                      title: translateText("Очистить неиспользуемые вложения?"),
                       confirm: true,
-                      description:
+                      description: translateText(
                         "Будут удалены только файлы, на которые больше не ссылается ни одна карточка, включая архив и шаблоны.",
-                      submit: "Очистить",
+                      ),
+                      submit: translateText("Очистить"),
                     })
                   )
-                    void task("Очистка…", async () => {
+                    void task(translateText("Очистка\u2026"), async () => {
                       setStats(await window.workspace.cleanStorage());
-                      notify("Неиспользуемые файлы удалены");
+                      notify(translateText("Неиспользуемые файлы удалены"));
                     });
                 }}
               >
                 <Trash2 size={14} />
-                Очистить
+                {translateText("Очистить")}
               </button>
             </div>
           </>
         ) : (
-          <p className="muted">Подсчитываем размер…</p>
+          <p className="muted">{translateText("Подсчитываем размер\u2026")}</p>
         )}
       </div>
       <div className="settings-section">
-        <h3>Резервные копии</h3>
+        <h3>{translateText("Резервные копии")}</h3>
         <p className="muted">
-          Полная копия досок, текстов и оригиналов вложений в одном ZIP-архиве.
+          {translateText(
+            "Полная копия досок, текстов и оригиналов вложений в одном ZIP-архиве.",
+          )}
         </p>
         <div className="settings-actions">
           <button
             type="button"
             disabled={!!busy}
             onClick={() =>
-              void task("Сохраняем копию…", async () => {
+              void task(translateText("Сохраняем копию\u2026"), async () => {
                 const result = await window.workspace.backup();
                 if (result) {
-                  notify("Резервная копия сохранена: " + result);
+                  notify(translateText("Резервная копия сохранена: ") + result);
                   await load();
                 }
               })
             }
           >
             <Download size={16} />
-            Сохранить копию
+            {translateText("Сохранить копию")}
           </button>
           <button
             type="button"
             disabled={!!busy}
             onClick={() =>
-              void task("Восстанавливаем…", async () => {
+              void task(translateText("Восстанавливаем\u2026"), async () => {
                 if (await window.workspace.restore()) {
                   await onRestored();
-                  notify("Данные восстановлены из копии");
+                  notify(translateText("Данные восстановлены из копии"));
                   await load();
                 }
               })
             }
           >
             <Upload size={16} />
-            Восстановить
+            {translateText("Восстановить")}
           </button>
         </div>
         <p className="muted">
-          Перед восстановлением автоматически сохраняется копия текущих данных.
+          {translateText(
+            "Перед восстановлением автоматически сохраняется копия текущих данных.",
+          )}
         </p>
         {busy && (
           <p className="save-state" role="status">
@@ -243,6 +260,7 @@ export function TemplatesPanel({
   listId: string;
   onClose: () => void;
 }) {
+  const translateText = useT();
   const { data, act, openCard, notify } = useWorkspace();
   const lists = data.lists.filter((l) => l.boardId === boardId && !l.archived),
     [target, setTarget] = useState(listId || lists[0]?.id || "");
@@ -250,15 +268,16 @@ export function TemplatesPanel({
     (c) => c.isTemplate && !c.archived && lists.some((l) => l.id === c.listId),
   );
   return (
-    <Panel title="Шаблоны карточек" onClose={onClose}>
+    <Panel title={translateText("Шаблоны карточек")} onClose={onClose}>
       <p className="muted">
-        Создайте шаблон из любой открытой карточки. Новые задачи получат её
-        описание, вложения и чек-листы со снятыми галочками.
+        {translateText(
+          "Создайте шаблон из любой открытой карточки. Новые задачи получат её описание, вложения и чек-листы со снятыми галочками.",
+        )}
       </p>
       {templates.length > 0 ? (
         <>
           <label className="field">
-            Создавать в колонке
+            {translateText("Создавать в колонке")}
             <select value={target} onChange={(e) => setTarget(e.target.value)}>
               {lists.map((l) => (
                 <option key={l.id} value={l.id}>
@@ -295,11 +314,11 @@ export function TemplatesPanel({
                       const fresh = result.cards.find((c) => !before.has(c.id));
                       onClose();
                       if (fresh) openCard(fresh.id);
-                      notify("Карточка создана из шаблона");
+                      notify(translateText("Карточка создана из шаблона"));
                     }
                   }}
                 >
-                  Использовать
+                  {translateText("Использовать")}
                 </button>
               </div>
             ))}
@@ -308,8 +327,10 @@ export function TemplatesPanel({
       ) : (
         <div className="panel-empty">
           <LayoutTemplate size={32} />
-          <h3>Здесь будут ваши заготовки</h3>
-          <p>В карточке нажмите «Сохранить шаблон».</p>
+          <h3>{translateText("Здесь будут ваши заготовки")}</h3>
+          <p>
+            {translateText("В карточке нажмите \u00ABСохранить шаблон\u00BB.")}
+          </p>
         </div>
       )}
     </Panel>
@@ -324,6 +345,7 @@ export function ArchivePanel({
   onClose: () => void;
   onBoardRestored: (id: string) => void;
 }) {
+  const translateText = useT();
   const { data, act, ask, openCard } = useWorkspace();
   const [tab, setTab] = useState("cards");
   const lists = data.lists.filter((l) => !boardId || l.boardId === boardId),
@@ -331,12 +353,12 @@ export function ArchivePanel({
       (c) => c.archived && lists.some((l) => l.id === c.listId),
     );
   return (
-    <Panel title="Архив" onClose={onClose}>
+    <Panel title={translateText("Архив")} onClose={onClose}>
       <div className="segmented">
         {[
-          ["cards", "Карточки"],
-          ["lists", "Колонки"],
-          ["boards", "Доски"],
+          ["cards", translateText("Карточки")],
+          ["lists", translateText("Колонки")],
+          ["boards", translateText("Доски")],
         ].map(([id, label]) => (
           <button
             type="button"
@@ -366,7 +388,7 @@ export function ArchivePanel({
               <button
                 type="button"
                 className="icon-button"
-                aria-label={"Восстановить " + c.title}
+                aria-label={translateText("Восстановить ") + c.title}
                 onClick={() =>
                   void act("card.update", { id: c.id, archived: false })
                 }
@@ -376,16 +398,17 @@ export function ArchivePanel({
               <button
                 type="button"
                 className="icon-button danger-text"
-                aria-label={"Удалить навсегда " + c.title}
+                aria-label={translateText("Удалить навсегда ") + c.title}
                 onClick={async () => {
                   if (
                     await ask({
-                      title: "Удалить карточку навсегда?",
-                      description:
+                      title: translateText("Удалить карточку навсегда?"),
+                      description: translateText(
                         "Будут удалены текст, чек-листы и записи этой карточки. Это действие нельзя отменить.",
+                      ),
                       confirm: true,
                       danger: true,
-                      submit: "Удалить навсегда",
+                      submit: translateText("Удалить навсегда"),
                     })
                   )
                     await act("card.delete", { id: c.id });
@@ -409,7 +432,7 @@ export function ArchivePanel({
                   }
                 >
                   <RotateCcw size={14} />
-                  Восстановить
+                  {translateText("Восстановить")}
                 </button>
               </div>
             ))}
@@ -428,7 +451,7 @@ export function ArchivePanel({
                   }}
                 >
                   <RotateCcw size={14} />
-                  Восстановить
+                  {translateText("Восстановить")}
                 </button>
               </div>
             ))}
@@ -438,8 +461,10 @@ export function ArchivePanel({
         (tab === "boards" && !data.boards.some((b) => b.archived))) && (
         <div className="panel-empty">
           <Archive size={30} />
-          <h3>Архив пуст</h3>
-          <p>Здесь можно восстановить сохранённые объекты.</p>
+          <h3>{translateText("Архив пуст")}</h3>
+          <p>
+            {translateText("Здесь можно восстановить сохранённые объекты.")}
+          </p>
         </div>
       )}
     </Panel>

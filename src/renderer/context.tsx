@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
 import type { Snapshot } from "../shared/types";
+import { localeFor, type Language } from "../shared/i18n";
 export interface AskOptions {
   title: string;
   label?: string;
@@ -30,7 +31,15 @@ export function useWorkspace() {
 }
 export const media = (hash: string, preview = true) =>
   `room://media/${hash}?preview=${preview ? "1" : "0"}`;
-export function bytes(n: number) {
+export function bytes(n: number, language: Language = "ru") {
+  if (language === "en")
+    return n < 1024
+      ? n + " B"
+      : n < 1024 ** 2
+        ? (n / 1024).toFixed(1) + " KB"
+        : n < 1024 ** 3
+          ? (n / 1024 ** 2).toFixed(1) + " MB"
+          : (n / 1024 ** 3).toFixed(2) + " GB";
   return n < 1024
     ? n + " Б"
     : n < 1024 ** 2
@@ -39,8 +48,8 @@ export function bytes(n: number) {
         ? (n / 1024 ** 2).toFixed(1) + " МБ"
         : (n / 1024 ** 3).toFixed(2) + " ГБ";
 }
-export function shortDate(value: string) {
-  return new Date(value + "T12:00:00").toLocaleDateString("ru-RU", {
+export function shortDate(value: string, language: Language = "ru") {
+  return new Date(value + "T12:00:00").toLocaleDateString(localeFor(language), {
     day: "numeric",
     month: "short",
   });

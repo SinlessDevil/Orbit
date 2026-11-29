@@ -1,3 +1,4 @@
+import { translate, localeFor } from "../shared/i18n";
 import {
   app,
   BrowserWindow,
@@ -21,7 +22,6 @@ import * as yauzl from "yauzl";
 import { z } from "zod";
 import { WorkspaceStore } from "./store";
 import type { StorageStats } from "../shared/types";
-
 function findHome() {
   let cursor = app.isPackaged
     ? path.dirname(process.execPath)
@@ -38,6 +38,24 @@ const HOME = findHome();
 const DATA = path.resolve(
   process.env.MYWORKSPACE_DATA_DIR || path.join(HOME, "data"),
 );
+function startupLanguage(): "ru" | "en" {
+  const filename = path.join(DATA, "workspace.sqlite");
+  if (!fs.existsSync(filename)) return "ru";
+  let reader: DatabaseSync | undefined;
+  try {
+    reader = new DatabaseSync(filename, { readOnly: true });
+    return reader
+      .prepare("SELECT value FROM settings WHERE key='language'")
+      .get()?.value === JSON.stringify("en")
+      ? "en"
+      : "ru";
+  } catch {
+    return "ru";
+  } finally {
+    reader?.close();
+  }
+}
+app.commandLine.appendSwitch("lang", localeFor(startupLanguage()));
 fs.mkdirSync(path.join(DATA, "runtime"), { recursive: true });
 app.setName("MyWorkspace");
 app.setPath("userData", path.join(DATA, "runtime"));
@@ -58,6 +76,9 @@ protocol.registerSchemesAsPrivileged([
 let win: BrowserWindow | null = null,
   store: WorkspaceStore,
   restoring = false;
+function t(message: string) {
+  return translate(store?.language || "ru", message);
+}
 const MAX_FILE = 100 * 1024 * 1024;
 const safeHash = /^[a-f0-9]{64}$/;
 const key = z.string().uuid();
@@ -100,9 +121,13 @@ function log(error: unknown) {
 function fail(error: unknown) {
   log(error);
   if (error instanceof z.ZodError)
-    return new Error(error.issues[0]?.message || "Проверьте введённые данные.");
+    return new Error(
+      t(error.issues[0]?.message || "Проверьте введённые данные."),
+    );
   return new Error(
-    error instanceof Error ? error.message : "Не удалось выполнить действие.",
+    error instanceof Error
+      ? t(error.message)
+      : t("Не удалось выполнить действие."),
   );
 }
 async function hashFile(file: string) {
@@ -134,7 +159,7 @@ async function importFile(cardId: string, source: string, name?: string) {
   store.require("cards", cardId);
   const st = await fsp.stat(source);
   if (!st.isFile() || st.size > MAX_FILE)
-    throw new Error("Можно добавлять файлы размером до 100 МБ.");
+    throw new Error(t("Можно добавлять файлы размером до 100 МБ."));
   const hash = await hashFile(source),
     destination = path.join(DATA, "attachments", hash),
     mime = await sniffMime(source);
@@ -251,7 +276,7 @@ async function writeBackup(destination: string) {
       "SELECT DISTINCT b.* FROM blobs b JOIN attachments a ON a.blobHash=b.hash",
     )) {
       if (!safeHash.test(b.hash))
-        throw new Error("Повреждён идентификатор вложения.");
+        throw new Error(t("Повреждён идентификатор вложения."));
       zip.addFile(
         path.join(DATA, "attachments", b.hash),
         "attachments/" + b.hash,
@@ -300,7 +325,7 @@ async function extractBackup(file: string, stage: string) {
               seen.has(name)
             )
               throw new Error(
-                "Архив содержит недопустимый или повторяющийся путь.",
+                t("Архив содержит недопустимый или повторяющийся путь."),
               );
             seen.add(name);
             total += entry.uncompressedSize;
@@ -311,7 +336,7 @@ async function extractBackup(file: string, stage: string) {
               ((entry.externalFileAttributes >>> 16) & 0o170000) === 0o120000
             )
               throw new Error(
-                "Архив превышает допустимый размер или содержит ссылку.",
+                t("Архив превышает допустимый размер или содержит ссылку."),
               );
             const target = path.join(stage, ...name.split("/"));
             await fsp.mkdir(path.dirname(target), { recursive: true });
@@ -324,7 +349,7 @@ async function extractBackup(file: string, stage: string) {
                     actual += chunk.length;
                     if (actual > entry.uncompressedSize)
                       callback(
-                        new Error("Некорректный размер файла в архиве."),
+                        new Error(t("Некорректный размер файла в архиве.")),
                       );
                     else callback(null, chunk);
                   },
@@ -355,7 +380,7 @@ async function restoreArchive(file: string) {
     await fsp.readFile(path.join(stage, "manifest.json"), "utf8"),
   );
   if (manifest.format !== 1 || manifest.application !== "MyWorkspace")
-    throw new Error("Это не резервная копия MyWorkspace.");
+    throw new Error(t("Это не резервная копия MyWorkspace."));
   const dbPath = path.join(stage, "workspace.sqlite");
   const probe = new DatabaseSync(dbPath, { readOnly: true });
   try {
@@ -365,7 +390,7 @@ async function restoreArchive(file: string) {
       probe.prepare("PRAGMA foreign_key_check").all().length ||
       (probe.prepare("PRAGMA user_version").get() as any).user_version !== 1
     )
-      throw new Error("Резервная копия повреждена или имеет другую версию.");
+      throw new Error(t("Резервная копия повреждена или имеет другую версию."));
     if (
       probe
         .prepare(
@@ -373,7 +398,7 @@ async function restoreArchive(file: string) {
         )
         .all().length
     )
-      throw new Error("Архив содержит неподдерживаемую структуру базы.");
+      throw new Error(t("Архив содержит неподдерживаемую структуру базы."));
     for (const table of [
       "boards",
       "lists",
@@ -395,10 +420,10 @@ async function restoreArchive(file: string) {
       )
       .all() as any[]) {
       if (!safeHash.test(b.hash))
-        throw new Error("Некорректное вложение в резервной копии.");
+        throw new Error(t("Некорректное вложение в резервной копии."));
       const source = path.join(stage, "attachments", b.hash);
       if ((await hashFile(source)) !== b.hash)
-        throw new Error("Вложение в архиве повреждено.");
+        throw new Error(t("Вложение в архиве повреждено."));
       const dest = path.join(DATA, "attachments", b.hash);
       if (!fs.existsSync(dest))
         await fsp.copyFile(source, dest, fs.constants.COPYFILE_EXCL);
@@ -450,7 +475,10 @@ function isAppUrl(value: string) {
     return false;
   }
 }
-let activeOperations = 0, closeRequested = false, frontendReady = false, allowClose = false;
+let activeOperations = 0,
+  closeRequested = false,
+  frontendReady = false,
+  allowClose = false;
 function finishClose() {
   if (closeRequested && frontendReady && activeOperations === 0 && win) {
     allowClose = true;
@@ -465,9 +493,9 @@ function handle(channel: string, fn: (...args: any[]) => unknown) {
       event.senderFrame !== event.sender.mainFrame ||
       !isAppUrl(event.senderFrame.url)
     )
-      throw new Error("Источник команды не разрешён.");
+      throw new Error(t("Источник команды не разрешён."));
     if (restoring && channel !== "workspace:restore")
-      throw new Error("Дождитесь завершения восстановления.");
+      throw new Error(t("Дождитесь завершения восстановления."));
     activeOperations++;
     try {
       return await fn(...args);
@@ -481,7 +509,11 @@ function handle(channel: string, fn: (...args: any[]) => unknown) {
 }
 function setupHandlers() {
   ipcMain.on("workspace:ready-close", (event) => {
-    if (event.sender === win?.webContents && event.senderFrame === event.sender.mainFrame && isAppUrl(event.senderFrame!.url)) {
+    if (
+      event.sender === win?.webContents &&
+      event.senderFrame === event.sender.mainFrame &&
+      isAppUrl(event.senderFrame!.url)
+    ) {
       frontendReady = true;
       finishClose();
     }
@@ -489,18 +521,20 @@ function setupHandlers() {
   handle("workspace:load", () => store.snapshot());
   handle("workspace:mutate", (op, input) => {
     z.string().max(50).parse(op);
-    return store.apply(op, input);
+    const result = store.apply(op, input);
+    if (op === "settings.update") win?.setTitle(t("Моё рабочее место"));
+    return result;
   });
   handle("workspace:add-files", async (cardId) => {
     key.parse(cardId);
     store.require("cards", cardId);
     const result = await dialog.showOpenDialog(win!, {
-      title: "Добавить вложения",
+      title: t("Добавить вложения"),
       properties: ["openFile", "multiSelections"],
     });
     if (result.canceled) return null;
     if (result.filePaths.length > 30)
-      throw new Error("Добавьте не больше 30 файлов за один раз.");
+      throw new Error(t("Добавьте не больше 30 файлов за один раз."));
     for (const p of result.filePaths) await importFile(cardId, p);
     return store.snapshot();
   });
@@ -509,7 +543,7 @@ function setupHandlers() {
     z.array(z.string().min(1).max(32768)).max(30).parse(files);
     for (const p of files) {
       if (!path.isAbsolute(p))
-        throw new Error("Нужен абсолютный путь к файлу.");
+        throw new Error(t("Нужен абсолютный путь к файлу."));
       await importFile(cardId, p);
     }
     return store.snapshot();
@@ -522,14 +556,15 @@ function setupHandlers() {
     if (!entry) return null;
     const type = entry.types.find((t) => imageMimes.has(t))!;
     const blob = (await entry.getType(type)) as Blob;
-    if (blob.size > MAX_FILE) throw new Error("Изображение слишком большое.");
+    if (blob.size > MAX_FILE)
+      throw new Error(t("Изображение слишком большое."));
     const image = nativeImage.createFromBuffer(
       Buffer.from(await blob.arrayBuffer()),
     );
     if (image.isEmpty()) return null;
     const bytes = image.toPNG();
     if (bytes.length > MAX_FILE)
-      throw new Error("Изображение слишком большое.");
+      throw new Error(t("Изображение слишком большое."));
     const temp = path.join(
       DATA,
       "runtime",
@@ -540,7 +575,9 @@ function setupHandlers() {
       await importFile(
         cardId,
         temp,
-        "Изображение " + new Date().toLocaleDateString("ru-RU") + ".png",
+        t("Изображение ") +
+          new Date().toLocaleDateString(localeFor(store.language)) +
+          ".png",
       );
     } finally {
       await fsp.unlink(temp).catch(() => {});
@@ -551,19 +588,19 @@ function setupHandlers() {
     const a = store.require("attachments", key.parse(attachmentId));
     const ext = path.extname(a.name).toLowerCase();
     if (executableExtensions.has(ext))
-      throw new Error("Запуск программ и сценариев из вложений отключён.");
-    if (!safeHash.test(a.blobHash)) throw new Error("Некорректный файл.");
+      throw new Error(t("Запуск программ и сценариев из вложений отключён."));
+    if (!safeHash.test(a.blobHash)) throw new Error(t("Некорректный файл."));
     const opened = path.join(DATA, "opened");
     await fsp.mkdir(opened, { recursive: true });
     const destination = path.join(opened, a.blobHash + ext);
     await fsp.copyFile(path.join(DATA, "attachments", a.blobHash), destination);
     const error = await shell.openPath(destination);
-    if (error) throw new Error("Windows не смогла открыть этот тип файла.");
+    if (error) throw new Error(t("Windows не смогла открыть этот тип файла."));
   });
   handle("workspace:external", async (url) => {
     const parsed = new URL(z.string().max(8000).parse(url));
     if (!["https:", "http:", "mailto:"].includes(parsed.protocol))
-      throw new Error("Этот тип ссылки запрещён.");
+      throw new Error(t("Этот тип ссылки запрещён."));
     await shell.openExternal(parsed.toString());
   });
   handle("workspace:storage", stats);
@@ -591,12 +628,12 @@ function setupHandlers() {
     const folder = path.join(DATA, "backups");
     await fsp.mkdir(folder, { recursive: true });
     const result = await dialog.showSaveDialog(win!, {
-      title: "Сохранить резервную копию",
+      title: t("Сохранить резервную копию"),
       defaultPath: path.join(
         folder,
         "MyWorkspace-" + new Date().toISOString().slice(0, 10) + ".room.zip",
       ),
-      filters: [{ name: "Копия MyWorkspace", extensions: ["zip"] }],
+      filters: [{ name: t("Копия MyWorkspace"), extensions: ["zip"] }],
     });
     if (result.canceled || !result.filePath) return null;
     await writeBackup(result.filePath);
@@ -604,20 +641,21 @@ function setupHandlers() {
   });
   handle("workspace:restore", async () => {
     const result = await dialog.showOpenDialog(win!, {
-      title: "Восстановить из резервной копии",
+      title: t("Восстановить из резервной копии"),
       properties: ["openFile"],
-      filters: [{ name: "Копия MyWorkspace", extensions: ["zip"] }],
+      filters: [{ name: t("Копия MyWorkspace"), extensions: ["zip"] }],
     });
     if (result.canceled) return false;
     const confirm = await dialog.showMessageBox(win!, {
       type: "question",
-      buttons: ["Отмена", "Восстановить"],
+      buttons: [t("Отмена"), t("Восстановить")],
       defaultId: 0,
       cancelId: 0,
-      title: "Восстановление",
-      message: "Заменить текущие доски данными из копии?",
-      detail:
+      title: t("Восстановление"),
+      message: t("Заменить текущие доски данными из копии?"),
+      detail: t(
         "Перед заменой приложение сохранит полную резервную копию текущих данных.",
+      ),
     });
     if (confirm.response !== 1) return false;
     restoring = true;
@@ -636,7 +674,7 @@ function createWindow() {
     minWidth: 900,
     minHeight: 650,
     backgroundColor: "#101113",
-    title: "Моё рабочее место",
+    title: t("Моё рабочее место"),
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, "preload.cjs"),
@@ -649,7 +687,12 @@ function createWindow() {
   });
   win.setMenu(null);
   win.on("close", (event) => {
-    if (allowClose || win!.webContents.isCrashed() || win!.webContents.isLoading()) return;
+    if (
+      allowClose ||
+      win!.webContents.isCrashed() ||
+      win!.webContents.isLoading()
+    )
+      return;
     event.preventDefault();
     if (!closeRequested) {
       closeRequested = true;
@@ -728,7 +771,7 @@ if (!app.requestSingleInstanceLock()) {
     })
     .catch((e) => {
       log(e);
-      dialog.showErrorBox("Не удалось открыть рабочее место", String(e));
+      dialog.showErrorBox(t("Не удалось открыть рабочее место"), String(e));
       app.quit();
     });
   app.on("window-all-closed", () => app.quit());
