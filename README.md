@@ -1,4 +1,4 @@
-# My Workspace — 0.1.1
+# My Workspace — 0.2.0
 
 A personal Windows desktop application. Boards, cards, and attachments are stored on this computer. The working project is located at `A:\MyWorkspace`.
 
@@ -27,6 +27,19 @@ Normal use does not require Codex, Node.js, or a terminal to be running. Closing
 - Card, list, and board archives with restoration; permanent card deletion from the archive.
 - Disk usage statistics and cleanup of unused attachments.
 - Full ZIP backup and restoration. Restoration automatically backs up the previous state first.
+- Separate idea spaces with a real 3D scene, orbit/pan/zoom, fly-to-node, draggable stars, branches and extra links.
+- Rich idea text, images/files, covers, a full reading view, search, favorites and a space archive.
+- Optional flat map, using the same node data and relationships.
+
+## Using Constellations
+
+Choose **Constellations** in the sidebar, then create an idea space. Each space starts with one main star. Select a node and use **New star** / **Add subsystem** to create children. The root cannot be deleted or reparented; other branches can be moved to another parent, or deleted with confirmation. Reparenting rejects hierarchy cycles. Additional links connect nodes within the same space without changing their parent hierarchy.
+
+In **3D**, drag the background to orbit, use the right mouse button to pan, and the wheel to zoom. Click a sphere or its label to open its text and fly toward it. Drag the sphere itself to reposition it on a plane facing the camera; the result has persisted X/Y/Z coordinates. Double-click or choose **Enter branch** to focus on a subtree, then use breadcrumbs to move back. **Fit all** frames the visible branch. The node list and search provide navigation to small or distant nodes.
+
+The reader supports formatted text, links (Ctrl+click to open externally), image/file import, native file drop, clipboard images, covers, and a full reading view. Images live in shared local storage; they are not embedded as base64 in text. **Map** is an optional flat view of the same X/Y positions; dragging there preserves Z.
+
+The 3D scene renders on demand, during interaction and short camera flights. It does not run a permanent star animation or simulation while idle. The WebGL module loads when the 3D view is used. Unsupported graphics can fall back to the map. Data is local; no external image, font, server, AI or network API is required.
 
 ## Functional systems
 
@@ -35,31 +48,31 @@ The application evolves as a **modular monolith**: one local program containing 
 | System | Responsibility and data | Status |
 | --- | --- | --- |
 | **Tasks** | All boards, lists, cards, checklists, labels, templates, archives, and task representations | Implemented in the current files below; not yet extracted into a dedicated module directory |
-| **Constellations** | Future ideas/nodes, text, relationships, groups, and spatial map positions | Planned; no working module exists in the application yet |
+| **Constellations** | Idea spaces, hierarchical nodes, documents, links, attachments, positions and camera state | Implemented in `src/features/constellations` |
 | **App shell** | Welcome screen, board/mode selection, panels, messages, and interface settings | Implemented in `src/renderer/main.tsx` and components |
-| **Storage / files** | SQLite, attachment originals, previews, disk statistics, backups, and restoration | Implemented in `src/main/store.ts` and `src/main/main.ts` |
+| **Storage / files** | Shared originals/previews, disk statistics, backups and restoration | File port/adapter in `src/platform/files`; backup orchestration in `src/main/main.ts` |
 | **Localization** | RU/EN, date and unit formatting, system labels, and events | Implemented in `src/shared/i18n.ts`, `src/renderer/i18n.tsx`, and settings |
 
 Tasks is one system: a future calendar, table, or additional screen uses the same tasks and commands rather than creating independent card copies.
 
-Constellations will be a separate system. For example, creating a task from an idea is an integration use case that calls a public Tasks command and stores an `ideaId ↔ taskId` relationship. Task status is read from Tasks. A star component neither accesses task tables nor maintains its own copy of task business state. Systems may physically share one SQLite file with explicit table ownership.
+Constellations is a separate system. A future integration such as creating a task from an idea would call a public Tasks command and store an `ideaId ↔ taskId` relationship. Task status would be read from Tasks. This integration is not implemented yet. A star component neither accesses task tables nor maintains its own copy of task business state. Systems may physically share one SQLite file with explicit table ownership.
 
 ## Current architecture
 
 ### Process boundaries
 
 ```text
-Renderer: React + Tiptap + dnd-kit
-  View -> App/controller + WorkspaceContext -> window.workspace
-                                               |
-                                  preload: restricted IPC bridge
-                                               |
-Main: sender/input validation -> handler -> WorkspaceStore / files
-                                                     |
-                                      SQLite + attachments on disk
+Tasks View -> legacy App/controller -> window.workspace
+Ideas View -> useConstellations ViewModel -> window.constellations
+                                    |
+                        restricted preload / validated IPC
+                                    |
+Tasks: WorkspaceStore    Ideas: Service -> Domain + repository port
+                                    |
+                     SQLite repositories + shared file adapter
 ```
 
-Renderer does not import `fs`, SQLite, or main-process modules. Preload exposes specific methods rather than an unrestricted `ipcRenderer`. Main validates request data and checks that the sender is the main `room://app` window. The interface loads locally and needs no HTTP server.
+Renderer does not import `fs`, SQLite, or main-process modules. Preload exposes specific methods through `window.workspace` and `window.constellations` rather than an unrestricted `ipcRenderer`. Main validates request data and checks that the sender is the main `room://app` window. The interface loads locally and needs no HTTP server.
 
 ### Current file map
 
@@ -73,6 +86,15 @@ MyWorkspace/
 │  │  ├─ main.ts                    startup, window, IPC, files, backup/restore
 │  │  ├─ preload.ts                 restricted window.workspace API
 │  │  └─ store.ts                   WorkspaceStore, commands, and SQLite
+│  ├─ app/                         main/renderer composition and save coordination
+│  ├─ features/
+│  │  ├─ constellations/            contracts, domain, application, infrastructure, ViewModel, UI
+│  │  └─ tasks/infrastructure/      Tasks attachment-reference adapter
+│  ├─ platform/
+│  │  ├─ files/                    shared file port, Electron adapter, reference registry, media URLs
+│  │  ├─ editor/ui/                shared Tiptap editor
+│  │  ├─ text/                     shared document validator
+│  │  └─ localization/             language provider for independent modules
 │  ├─ shared/
 │  │  ├─ types.ts                   snapshot entities, DTOs, and Bridge
 │  │  └─ i18n.ts                    translations, locales, and system events
@@ -101,7 +123,7 @@ MyWorkspace/
 └─ out/                            packaged application and ZIP
 ```
 
-`WorkspaceStore` currently executes both application commands and SQL. `App` both composes screens and manages navigation state and the save queue. Several supporting components are grouped in `CardDialog.tsx` and `Panels.tsx`. This is the actual first-version structure; full Domain / Application / Infrastructure and View / ViewModel separation has not yet been implemented.
+`WorkspaceStore` currently executes both application commands and SQL. `App` both composes screens and manages navigation state and the save queue. Several supporting components are grouped in `CardDialog.tsx` and `Panels.tsx`. This legacy Tasks structure remains. The new Constellations module follows Domain / Application / Infrastructure and View / ViewModel separation; shared editing and file ingestion have been extracted.
 
 Future feature changes should extract the relevant responsibility instead of expanding these files without boundaries. An application-wide refactor is separate work, not an effect of this documentation change.
 
@@ -117,6 +139,10 @@ Future feature changes should extract the relevant responsibility instead of exp
 | `comments` / `activity` | Personal notes and a card's system activity history |
 | `blobs` / `attachments` | Hash-addressed original and its card relationship; name, MIME type, size, and preview flag |
 | `settings` | RU/EN, welcome-screen preference, and last selected board |
+| `c_spaces` / `c_state` | Idea space, root ID, archive/favorite state, flat viewport, 3D camera, preferred view, last space |
+| `c_nodes` | Parent/space ownership, title, Tiptap document, color, XYZ position, cover |
+| `c_links` | Additional same-space links beyond the parent hierarchy |
+| `c_attachments` | Node-to-shared-blob attachment ownership |
 
 Descriptions are serialized **Tiptap JSON documents**, not arbitrary HTML. A card's `coverId` references one of its attachments. A template uses the same card structure with `isTemplate`; creating a task copies content and resets completion. This is a model rule, not a visual-component rule.
 
@@ -133,11 +159,11 @@ Card completion and list position are independent data. A list named “Done” 
 
 The current `Bridge.mutate(operation: string, payload: Record<string, unknown>)` is generic. New systems and contract extensions need typed commands or a typed facade over this entry point; a TypeScript signature alone does not replace main-process validation.
 
-On close, main requests pending saves to finish, renderer waits for its queue, and main waits for active operations. The window then closes, SQLite is released, and application processes exit. Preserve this order when extracting controllers.
+On close, main requests pending saves to finish, the shared `SaveCoordinator` flushes both system queues and the debounced camera/viewport save, and main waits for active operations. The window then closes, SQLite is released, and application processes exit. Preserve this order when extracting controllers.
 
 ## Extension direction: Model / ViewModel / View
 
-This is the target structure for new code, not a list of directories that already exist.
+The layer separation below is implemented for Constellations and remains the extraction direction for legacy Tasks code.
 
 | Layer | Responsibility | Must not depend on |
 | --- | --- | --- |
@@ -167,7 +193,7 @@ src/
       presentation/               view models, controllers, and hooks
       ui/                         React views and composed components
       contracts.ts                public serializable DTOs and commands
-    constellations/               equivalent structure when implementation begins
+    constellations/               implemented: contracts + all five layers
   platform/                       shared file, backup, and settings adapters
   integrations/                   cross-system use cases and external adapters
   shared/                         genuinely shared contracts and utilities only
@@ -199,9 +225,9 @@ All working data lives in `A:\MyWorkspace\data`:
 | `runtime` | Electron support files and the error log |
 | `opened` | Attachment copies for opening in external programs |
 
-Importing copies the file into storage: moving its source does not break the attachment. Identical file contents share one original. Archived cards and templates retain their references; cleanup does not remove their attachments.
+Importing copies the file into storage: moving its source does not break the attachment. Identical file contents share one original. Archived cards, templates, and archived idea spaces retain their references; cleanup does not remove their attachments. A registry in the main composition root aggregates references from both systems.
 
-The first version limits one attachment to 100 MB. For images below 25 MB, the app attempts to create a lightweight preview; originals remain unchanged. Text is stored in SQLite, not browser localStorage.
+The first version limits one attachment to 100 MB. For images below 25 MB, the app attempts to create a lightweight preview; originals remain unchanged. Text is stored in SQLite, not browser localStorage. Schema version 2 adds the idea tables without changing Tasks records. Before upgrading an existing version-1 database, startup saves a `backups/before-constellations-*.sqlite` copy. ZIP format 2 contains both systems and shared blobs; restore also accepts format-1/schema-1 backups and migrates them. Restoring an older Tasks-only backup replaces the current ideas too; the automatic before-restore ZIP preserves the previous complete state.
 
 Settings show the size of the **data directory**. Application files, source code, `node_modules`, installation caches, and test data under `work` are not included. Backups saved to another selected location are counted separately as well.
 
@@ -209,7 +235,7 @@ Data is not sent to the cloud. There is no local HTTP server, and normal launche
 
 ## Development
 
-Stack: Electron 45.5, React 19, TypeScript, Vite, built-in SQLite, Tiptap, and dnd-kit. Exact versions are pinned in `package-lock.json`.
+Stack: Electron 45.5, React 19, TypeScript, Vite, built-in SQLite, Tiptap, dnd-kit, Three.js / React Three Fiber / Drei, and React Flow. Exact versions are pinned in `package-lock.json`.
 
 ```powershell
 Set-Location 'A:\MyWorkspace'
@@ -219,7 +245,7 @@ npm run test:ui   # Electron integration scenarios
 npm run make      # package the application and portable ZIP
 ```
 
-`scripts\io-test.cjs` verifies image paste and native File drag and drop. It restores the clipboard's previous contents. Tests use separate databases under `work`, not the user's `data` directory, except for the legacy-script caveat below.
+`scripts\io-test.cjs` verifies image paste and native File drag and drop. It restores the clipboard's previous contents. Tests use separate databases under `work`, not the user's `data` directory, including the packaged test.
 
 ### Build and additional checks
 
@@ -232,12 +258,15 @@ npm run make      # package the application and portable ZIP
 | `npm run test:ui` | Electron card, drag and drop, template, backup, restore, and restart scenarios |
 | `node scripts/language-test.cjs` | RU/EN switching, persisted selection, text, and dialog titles |
 | `node scripts/io-test.cjs` | Image paste and importing a real File through drag and drop |
+| `node scripts/constellations-test.cjs` | Real 3D camera/drag, ideas, images, branches, reading, map, backup/restore, restart and RU/EN |
+| `node scripts/compatibility-test.cjs` | Existing schema-1 data migration and restoring a format-1 backup |
+| `node scripts/packaged-test.cjs` | Packaged EXE, immediate-close saves and complete process exit; isolated data only |
 | `npm run package` | Source checking/building and standalone EXE packaging |
 | `npm run make` | The same steps plus a portable ZIP through Electron Forge |
 
-`scripts/language-test.cjs` supports `ROOM_TEST_EXE`: when set, it tests the selected packaged `.exe`; otherwise it tests the local development build. An isolated data directory is supplied through `MYWORKSPACE_DATA_DIR`.
+`scripts/language-test.cjs` and `scripts/constellations-test.cjs` support `ROOM_TEST_EXE`: when set, it tests the selected packaged `.exe`; otherwise it tests the local development build. An isolated data directory is supplied through `MYWORKSPACE_DATA_DIR`.
 
-**Known legacy-test limitations:** `scripts/ui-smoke.cjs` uses a fixed `work/ui-smoke-data` directory and assumes a first launch. The primary supported UI scenario is `npm run test:ui`. The first-version `scripts/packaged-test.cjs` ends by opening the real data path and asserting that the database is empty. Do not run it against a user's workspace: isolate that final step before further use. This documentation does not claim the script has already been fixed.
+**Legacy test:** `scripts/ui-smoke.cjs` uses a fixed `work/ui-smoke-data` directory and assumes a first launch. Prefer `npm run test:ui`. The packaged test now always uses isolated test data and never opens the real user database.
 
 Documentation checks do not require launching the application. For source changes, choose verification based on affected layers. Passing TypeScript/tests does not update the user's EXE: that requires packaging and separate verification of the result. Do not rebuild over a running user application or terminate it forcibly at the risk of losing drafts.
 
@@ -247,4 +276,4 @@ The project root is found through the `.room-home` marker; without it, the appli
 
 The composition-root, feature-service, and Model / ViewModel / View approach was adapted from the local Battle City project's rules and [AI Unity Pipeline](https://github.com/SinlessDevil/AI-UnityPipeline/blob/main/AGENTS.md). Following the [Pipeline adaptation principles](https://github.com/SinlessDevil/AI-UnityPipeline#step-2-adapt-the-rules-to-the-current-project), these documents describe this application's actual technologies and commands. Unity, Zenject, Addressables, and game-build constraints are not carried over.
 
-This is the first working version of the agreed task-management mode. Advanced views, automations, constellations, and GitHub integrations belong to later stages.
+Tasks and Constellations are implemented. Advanced task views, automations, idea-to-task integration, and GitHub integrations belong to later stages.

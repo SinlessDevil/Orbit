@@ -1,0 +1,114 @@
+export type NodeColor = "violet" | "blue" | "mint" | "amber" | "rose";
+export interface Position3 {
+  x: number;
+  y: number;
+  z: number;
+}
+export interface MapViewport {
+  x: number;
+  y: number;
+  zoom: number;
+}
+export interface CameraView {
+  position: [number, number, number];
+  target: [number, number, number];
+}
+export interface IdeaSpace {
+  id: string;
+  title: string;
+  favorite: boolean;
+  archived: boolean;
+  rootId: string;
+  createdAt: string;
+  updatedAt: string;
+  viewport: MapViewport;
+  camera: CameraView | null;
+  mode: "map" | "space";
+}
+export interface IdeaNode {
+  id: string;
+  spaceId: string;
+  parentId: string | null;
+  title: string;
+  document: string;
+  color: NodeColor;
+  position: Position3;
+  coverId: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+export interface IdeaLink {
+  id: string;
+  spaceId: string;
+  sourceId: string;
+  targetId: string;
+  label: string;
+}
+export interface IdeaAttachment {
+  id: string;
+  nodeId: string;
+  hash: string;
+  name: string;
+  size: number;
+  mime: string;
+  hasPreview: boolean;
+  createdAt: string;
+}
+export interface ConstellationSnapshot {
+  spaces: IdeaSpace[];
+  nodes: IdeaNode[];
+  links: IdeaLink[];
+  attachments: IdeaAttachment[];
+  lastSpaceId: string | null;
+}
+export type ConstellationCommand =
+  | { type: "space.create"; title: string }
+  | {
+      type: "space.update";
+      id: string;
+      title?: string;
+      favorite?: boolean;
+      archived?: boolean;
+    }
+  | { type: "space.select"; id: string }
+  | {
+      type: "space.view";
+      id: string;
+      viewport?: MapViewport;
+      camera?: CameraView;
+      mode?: "map" | "space";
+    }
+  | {
+      type: "node.create";
+      spaceId: string;
+      parentId: string;
+      title: string;
+      position?: Position3;
+    }
+  | {
+      type: "node.update";
+      id: string;
+      title?: string;
+      document?: string;
+      color?: NodeColor;
+    }
+  | { type: "node.move"; id: string; position: Position3 }
+  | { type: "node.reparent"; id: string; parentId: string }
+  | { type: "node.delete"; id: string }
+  | { type: "link.create"; sourceId: string; targetId: string; label?: string }
+  | { type: "link.delete"; id: string }
+  | { type: "attachment.remove"; id: string }
+  | { type: "attachment.cover"; nodeId: string; attachmentId: string | null };
+export interface ConstellationsClient {
+  load(): Promise<ConstellationSnapshot>;
+  execute(command: ConstellationCommand): Promise<ConstellationSnapshot>;
+  addFiles(nodeId: string): Promise<ConstellationSnapshot | null>;
+  dropFiles(nodeId: string, files: File[]): Promise<ConstellationSnapshot>;
+  pasteImage(nodeId: string): Promise<ConstellationSnapshot | null>;
+  openAttachment(id: string): Promise<void>;
+}
+declare global {
+  interface Window {
+    constellations: ConstellationsClient;
+  }
+}

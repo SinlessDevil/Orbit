@@ -1,34 +1,48 @@
-# Состояние функций
+# Feature status — 0.2.0
 
-## Первая версия: реализовано и проверено
+## Implemented and verified
 
-Версия 0.1.1 добавляет русский и английский интерфейс с сохранением выбора, перевод системных событий и заголовков диалогов и ярлык **My Workspace** на рабочем столе.
+My Workspace is a local Windows application with separate Tasks and Constellations modes, a Russian/English interface, and the existing **My Workspace** desktop shortcut.
 
-| Область | Возможности | Проверка |
+| Area | Capabilities | Verification |
 | --- | --- | --- |
-| Основа | Отдельное окно, локальная SQLite, завершение при закрытии | Запуск Electron, перезапуск, проверки процессов |
-| Доски | Несколько досок, избранное, переименование, архив | SQLite + интерфейс |
-| Колонки | Создание, переименование, порядок, архив | SQLite + перетаскивание мышью |
-| Карточки | Создание, описание, независимая отметка выполнения, даты | SQLite + интерфейс |
-| Текст | Форматирование, списки, ссылки, код, отмена/повтор | Tiptap + сохранение после перезапуска |
-| Чек-листы | Несколько списков, пункты, порядок, прогресс, скрытие выполненных | SQLite + интерфейс |
-| Метки | Цвета, привязки к карточкам, фильтр | SQLite + интерфейс |
-| Вложения | Копирование, дедупликация, превью, обложка, просмотр | Удаление исходника, повторный запуск |
-| Ввод файлов | Диалог, File drag/drop, системный буфер | Отдельная проверка Electron |
-| Шаблоны | Копирование текста, чек-листов, меток и ссылок на вложения | SQLite + интерфейс, сброс выполнения |
-| Архив | Восстановление объектов, удаление карточки навсегда | SQLite + интерфейс |
-| Поиск | Название/описание, выполнение, метки | Интерфейс |
-| Данные | Размер, неиспользуемые файлы, ZIP-копия и восстановление | Полный цикл копирования/восстановления |
-| Изоляция | Sandbox, contextIsolation, нет Node API в странице, блок исходящих HTTP-запросов | Проверка настроек и запросов в Electron |
+| Local shell | Electron window, SQLite, no background/tray process after close | Development and packaged lifecycle checks |
+| Tasks | Multiple boards, favorites, custom lists, card/list drag and drop, archive and restoration | Model tests and Electron scenarios |
+| Task content | Rich text, checklists, labels, due dates, independent completion, personal notes/activity | Model tests and Electron scenarios |
+| Templates | Copy text/checklists/labels/attachments; reset task completion | Model and UI checks |
+| Idea spaces | Multiple spaces, favorites, archive and restoration | Model and packaged UI checks |
+| Constellations | Real WebGL 3D scene, orbit/pan/zoom, fly to selection, draggable spheres with persisted XYZ | Packaged Electron test projects a node through the saved camera and drags the actual sphere |
+| Idea structure | Main star, child nodes, nested subsystems, parent changes, additional links, subtree deletion | Cycle/cross-space/root-protection/deletion tests; UI branch navigation |
+| Navigation | Search titles/text, node list, branch breadcrumbs, optional flat map | Electron scenarios |
+| Reading | Shared formatted editor, side reader and expanded reading view | Text persistence and UI scenarios |
+| Files | Native chooser, native File drop, clipboard images, SHA-256 deduplication, previews, covers and viewing | Tasks UI, file I/O test and idea image scenarios |
+| Storage | Reference registry covers Tasks and ideas, including archived data; usage and unused-file cleanup | Shared reference tests and cleanup/backup UI checks |
+| Backups | Format-2 ZIP contains both systems; full restoration, automatic before-restore backup | Round trips with idea images and data changes |
+| Compatibility | Schema-1 to schema-2 migration preserves Tasks, saves pre-migration database; format-1 restore supported | Dedicated compatibility scenario on isolated legacy fixtures |
+| Localization | RU/EN labels, editor controls, system events/dialogs and persisted choice; user content unchanged | Language and Constellations UI checks |
+| Lifecycle | Flush both save queues and camera state before closing; no remaining application processes | Immediate-close and process-exit checks for Tasks and 3D in packaged EXE |
+| Isolation | Sandbox/context isolation, no renderer Node API, sender checks, validated commands, blocked outgoing HTTP/WS | Existing Electron isolation checks preserved |
 
-Проверки не являются независимым аудитом безопасности.
+The 3D scene uses on-demand rendering, with no continuous idle animation. Images and text remain local, and user data is excluded from the application package. These are functional checks, not an independent security audit.
 
-## Следующие этапы исходного плана
+## Verification commands
 
-- Расширенные поля карточек, Inbox и зеркальные карточки.
-- Календарь, таблица, временная шкала и планировщик.
-- Массовые действия, дополнительные горячие клавиши и автоматизации.
-- Пространство созвездий с масштабом, текстами, картинками и связями с задачами.
-- GitHub и другие API, с отдельным хранением секретов.
+- `npm run build` — TypeScript, renderer and main/preload bundles.
+- `npm test` — 8 persistence, validation, localization and relationship tests.
+- `node scripts/ui-test.cjs` — Tasks, rich text, drag and drop, templates, images, backups and restart.
+- `node scripts/language-test.cjs` — Russian/English and preserved user text.
+- `node scripts/io-test.cjs` — native clipboard image paste and native File drop; restores previous clipboard.
+- `node scripts/compatibility-test.cjs` — migration and legacy backup restoration.
+- `node scripts/constellations-test.cjs` — 3D camera and sphere drag, hierarchy/links, reading, flat map, independent spaces, favorites/archive, image cleanup, backup/restore and close/restart.
+- `node scripts/packaged-test.cjs` — packaged Tasks saves and process termination, always isolated.
 
-Командные аккаунты и корпоративные настройки не входят в личную версию.
+Constellations and language scripts accept `ROOM_TEST_EXE`. All supported tests use dedicated `work` directories via `MYWORKSPACE_DATA_DIR`; they never open the user's database for testing.
+
+## Later stages
+
+- Links between ideas and Tasks through public commands and stable IDs.
+- Advanced task fields, Inbox, mirror cards, calendar/table/timeline views.
+- Bulk actions, additional shortcuts and automations.
+- GitHub and other external APIs, with deliberate secret storage.
+
+There is no collaboration/account system, cloud synchronization, internet integration or AI generation in this version. True 3D is implemented; it is more than a flat map with a cosmic background.

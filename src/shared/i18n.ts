@@ -1,5 +1,93 @@
 export type Language = "ru" | "en";
 export const english: Record<string, string> = {
+  "Заменить задачи и созвездия данными из копии?":
+    "Replace tasks and constellations with data from the backup?",
+  "Вложение не найдено.": "Attachment not found.",
+  "Ничего не найдено": "Nothing found",
+  "Дождитесь завершения операции с хранилищем.":
+    "Wait for the storage operation to finish.",
+  Задачи: "Tasks",
+  Созвездия: "Constellations",
+  "Новое пространство": "New space",
+  "Название пространства": "Space name",
+  "Переименовать пространство": "Rename space",
+  "Архивировать пространство?": "Archive this space?",
+  "Узлы, тексты и изображения сохранятся.":
+    "Nodes, text and images will be preserved.",
+  "Новая звезда": "New star",
+  "Название узла": "Node title",
+  "Добавится в ветку «{title}».": "Will be added to the “{title}” branch.",
+  "Удалить ветку?": "Delete this branch?",
+  "Будет удалено узлов: {count}. Тексты и связи этой ветки тоже удалятся.":
+    "Nodes to delete: {count}. Text and links in this branch will also be deleted.",
+  Фиолетовый: "Violet",
+  Голубой: "Blue",
+  Мятный: "Mint",
+  Золотой: "Gold",
+  Розовый: "Rose",
+  "Содержимое узла": "Node content",
+  "ЗВЕЗДА / ИДЕЯ": "STAR / IDEA",
+  "ГЛАВНАЯ ИДЕЯ": "MAIN IDEA",
+  "Вернуться к космосу": "Return to space",
+  "Развернуть для чтения": "Expand for reading",
+  "Закрыть узел": "Close node",
+  "Цвет звезды": "Star color",
+  "Текст идеи": "Idea text",
+  "Изображения и файлы": "Images and files",
+  "Структура идеи": "Idea structure",
+  "Родительский узел": "Parent node",
+  "Добавить подсистему": "Add subsystem",
+  "Войти в ветку": "Enter branch",
+  Связи: "Links",
+  "Удалить связь": "Remove link",
+  "Отменить связь": "Cancel link",
+  "Связать с узлом": "Link to a node",
+  "Удалить ветку": "Delete branch",
+  "Открываем созвездия…": "Opening constellations…",
+  "ПРОСТРАНСТВО ДЛЯ БОЛЬШОЙ ИДЕИ": "SPACE FOR A BIG IDEA",
+  "У каждой идеи своя вселенная": "Every idea has its own universe",
+  "Создайте пространство. Разложите идею на звёзды, соедините мысли и добавьте тексты и изображения.":
+    "Create a space. Break your idea into stars, connect thoughts, and add text and images.",
+  "Создать пространство": "Create space",
+  "Вид пространства": "Space view",
+  Карта: "Map",
+  "Меню пространства": "Space menu",
+  "Путь ветки": "Branch path",
+  "Поиск узлов": "Search nodes",
+  "Найти мысль…": "Find a thought…",
+  "Список узлов": "Node list",
+  "Выберите вторую звезду, чтобы создать связь.":
+    "Choose a second star to create a link.",
+  "Найти узел ": "Find node ",
+  "ПРОСТРАНСТВА ИДЕЙ": "IDEA SPACES",
+  "Пространства идей": "Idea spaces",
+  "Архив пространств": "Space archive",
+  "3D недоступно. Открыть карту": "3D unavailable. Open map",
+  Приблизить: "Zoom in",
+  Отдалить: "Zoom out",
+  "Общий вид": "Fit all",
+  "Фон — вращение · правая кнопка — сдвиг · колесо — приближение":
+    "Background: orbit · right button: pan · wheel: zoom",
+  "Фон — перемещение · колесо — приближение · двойной щелчок — внутрь ветки":
+    "Background: pan · wheel: zoom · double-click: enter branch",
+  "Открыть узел ": "Open node ",
+  "Узлы должны принадлежать одному пространству.":
+    "Nodes must belong to the same space.",
+  "Главную звезду нельзя удалить.": "The main star cannot be deleted.",
+  "Главную звезду нельзя переместить в другую ветку.":
+    "The main star cannot be moved into another branch.",
+  "Нельзя поместить узел внутрь собственной ветки.":
+    "A node cannot be placed inside its own branch.",
+  "Нельзя связать узел с самим собой.": "A node cannot link to itself.",
+  "Пространство не найдено.": "Space not found.",
+  "Узел не найдено.": "Node not found.",
+  "Узел не найден.": "Node not found.",
+  "Это изображение не принадлежит узлу.":
+    "This image does not belong to this node.",
+  "Повреждена структура созвездия.": "The constellation structure is damaged.",
+  "Повреждено содержимое узла.": "The node content is damaged.",
+  "Дождитесь завершения резервного копирования.":
+    "Wait for the backup to finish.",
   " · Обложка": " · Cover",
   "Windows не смогла открыть этот тип файла.":
     "Windows could not open this file type.",
@@ -20,8 +108,8 @@ export const english: Record<string, string> = {
   "Блок кода": "Code block",
   "Будут удалены текст, чек-листы и записи этой карточки. Это действие нельзя отменить.":
     "This will delete the card’s text, checklists and notes. This cannot be undone.",
-  "Будут удалены только файлы, на которые больше не ссылается ни одна карточка, включая архив и шаблоны.":
-    "Only files no longer used by any card, including archived cards and templates, will be deleted.",
+  "Будут удалены только файлы, которые не используются в задачах и созвездиях, включая архив и шаблоны.":
+    "Only files unused by tasks and constellations, including archives and templates, will be deleted.",
   "В архив": "Archive",
   "В буфере обмена нет изображения.": "There is no image on the clipboard.",
   "В карточке нажмите «Сохранить шаблон».":

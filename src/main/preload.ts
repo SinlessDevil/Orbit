@@ -1,5 +1,7 @@
 import { contextBridge, ipcRenderer, webUtils } from "electron";
 import type { Bridge } from "../shared/types";
+import { exposeConstellations } from "../features/constellations/infrastructure/preload";
+exposeConstellations();
 let flushBeforeClose: () => Promise<void> = async () => {};
 ipcRenderer.on("workspace:before-close", async () => {
   await flushBeforeClose();

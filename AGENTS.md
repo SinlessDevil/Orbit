@@ -8,7 +8,7 @@ Write `AGENTS.md` and `README.md` in English. Chat responses and user-facing rep
 
 1. **Separate data from the interface.** React components render state and report user intent. Task rules, persistence, SQL, files, and integrations do not belong in a View.
 2. **Separate ViewModel from View.** Screen data preparation, commands, the save queue, and result handling belong to a controller or ViewModel hook. Local display state and unsaved editing drafts may remain in the View.
-3. **One functional area is one system.** Boards, lists, cards, checklists, and task representations belong to `Tasks`. Future constellations belong to a separate `Constellations` system.
+3. **One functional area is one system.** Boards, lists, cards, checklists, and task representations belong to `Tasks`. Constellations belongs to its separate `src/features/constellations` system.
 4. **Compose components instead of growing monolithic views.** A board consists of lists and cards; a card editor consists of a description, checklists, labels, and attachments. Every component or service must have one clear responsibility.
 5. **Dependencies point toward the model and contracts.** Domain must not depend on React, Electron, SQLite, or the filesystem. Application uses Domain and ports; Infrastructure implements ports. The composition root connects concrete implementations.
 6. **Systems communicate through public contracts.** Do not access another system's internal components, tables, or repositories. Link ideas and tasks through stable IDs; do not copy a task into constellation state.
@@ -40,15 +40,16 @@ Write `AGENTS.md` and `README.md` in English. Chat responses and user-facing rep
 
 ## Data safety, security, and lifecycle
 
-- Renderer accesses system capabilities only through the restricted `window.workspace` API. Do not expose arbitrary IPC channels, SQL execution, path reads, or process launches.
+- Renderer accesses system capabilities only through the restricted `window.workspace` and `window.constellations` APIs. Do not expose arbitrary IPC channels, SQL execution, path reads, or process launches.
 - Preserve `nodeIntegration: false`, `contextIsolation: true`, sandboxing, CSP, IPC sender checks, and parameter validation in main. Do not disable protections to fix UI behavior.
 - Add internet capabilities through the appropriate main adapter as part of the user's task. Do not silently introduce a server, cloud synchronization, telemetry, or a background service.
 - Load the local interface through the existing `room://app` protocol. Open external sites separately following an explicit user action. Untrusted content must not receive Node.js access.
+- Constellation camera motion and node dragging are View state; committed XYZ/camera/viewport values go through typed commands. Keep 3D/flat views on the same node model. Render on demand and preserve the save-coordinator flush on close, workspace changes, backup and restore.
 - On window close, wait for the save queue and active operations, then close SQLite and terminate every application process. Do not bypass the existing close handshake.
 - Card descriptions are Tiptap JSON documents. Do not replace them with arbitrary HTML or render user content with `dangerouslySetInnerHTML`.
-- Attachments are copied into storage and addressed by SHA-256; their user-visible names are stored separately. Cleanup must respect references from active cards, archived cards, and templates. Previews and reproducible caches are not originals.
+- Attachments are copied into storage and addressed by SHA-256; their user-visible names are stored separately. Cleanup and backups must use the composed reference registry for active cards, archived cards, templates, and idea spaces (including archived spaces). Previews and reproducible caches are not originals.
 - Never include `data/`, test databases, attachments, secrets, or backups in Git, ASAR, or the application ZIP. User data export is a separate operation.
-- Tests and experiments must use a dedicated directory under `work/` through `MYWORKSPACE_DATA_DIR`. Do not open or clean the real database for verification; observe the README warning about the current `scripts/packaged-test.cjs`.
+- Tests and experiments must use a dedicated directory under `work/` through `MYWORKSPACE_DATA_DIR`. Do not open or clean the real database for verification; the packaged test must remain isolated too.
 
 ## Code and changes
 

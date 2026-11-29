@@ -1,15 +1,8 @@
 import { createContext, useContext } from "react";
 import type { Snapshot } from "../shared/types";
 import { localeFor, type Language } from "../shared/i18n";
-export interface AskOptions {
-  title: string;
-  label?: string;
-  initial?: string;
-  confirm?: boolean;
-  danger?: boolean;
-  submit?: string;
-  description?: string;
-}
+import type { AskOptions } from "../app/presentation/interactions";
+export type { AskOptions } from "../app/presentation/interactions";
 export interface WorkspaceContextValue {
   data: Snapshot;
   act: (

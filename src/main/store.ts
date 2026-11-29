@@ -1,3 +1,4 @@
+import { richDocument } from "../platform/text/document";
 import { DatabaseSync } from "node:sqlite";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
@@ -21,58 +22,7 @@ const date = z
       new Date(s).toISOString().slice(0, 10) === s,
   )
   .nullable();
-const description = z
-  .string()
-  .max(2_000_000)
-  .refine((value) => {
-    try {
-      const root = JSON.parse(value);
-      let count = 0;
-      const nodes = new Set([
-        "doc",
-        "paragraph",
-        "heading",
-        "bulletList",
-        "orderedList",
-        "listItem",
-        "text",
-        "blockquote",
-        "codeBlock",
-        "hardBreak",
-        "horizontalRule",
-      ]);
-      const marks = new Set([
-        "bold",
-        "italic",
-        "strike",
-        "underline",
-        "code",
-        "link",
-      ]);
-      function visit(n: any, depth: number): boolean {
-        if (!n || depth > 40 || ++count > 100000 || !nodes.has(n.type))
-          return false;
-        if (n.text !== undefined && typeof n.text !== "string") return false;
-        if (n.marks && !Array.isArray(n.marks)) return false;
-        for (const m of n.marks || []) {
-          if (!marks.has(m.type)) return false;
-          if (
-            m.type === "link" &&
-            !/^(https?:|mailto:)/i.test(m.attrs?.href || "")
-          )
-            return false;
-        }
-        return (
-          !n.content ||
-          (Array.isArray(n.content) &&
-            n.content.every((v: any) => visit(v, depth + 1)))
-        );
-      }
-      return root.type === "doc" && visit(root, 0);
-    } catch {
-      return false;
-    }
-  }, "Некорректное содержимое описания");
+const description = richDocument;
 const stamp = () => new Date().toISOString();
 type Row = Record<string, any>;
 export class WorkspaceStore {
@@ -102,9 +52,9 @@ export class WorkspaceStore {
   private migrate() {
     const version = (this.db.prepare("PRAGMA user_version").get() as Row)
       .user_version;
-    if (version > 1)
+    if (version > 2)
       throw new Error("Эта база создана более новой версией приложения.");
-    if (version === 1) return;
+    if (version >= 1) return;
     this.db.exec(`BEGIN;
  CREATE TABLE boards(id TEXT PRIMARY KEY,title TEXT NOT NULL,favorite INTEGER NOT NULL DEFAULT 0,archived INTEGER NOT NULL DEFAULT 0,createdAt TEXT NOT NULL);
  CREATE TABLE lists(id TEXT PRIMARY KEY,boardId TEXT NOT NULL REFERENCES boards(id) ON DELETE CASCADE,title TEXT NOT NULL,position REAL NOT NULL,archived INTEGER NOT NULL DEFAULT 0);

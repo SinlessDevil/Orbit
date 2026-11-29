@@ -1,3 +1,17 @@
+import {
+  composeModules,
+  fileReferenceSources,
+} from "../app/main/composeModules";
+import { registerConstellationIpc } from "../features/constellations/infrastructure/registerIpc";
+import {
+  referencedFiles,
+  referencedHashes,
+} from "../platform/files/main/references";
+import {
+  hashFile,
+  HASH_PATTERN as safeHash,
+  IMAGE_MIMES as imageMimes,
+} from "../platform/files/main/LocalFileStorage";
 import { translate, localeFor } from "../shared/i18n";
 import {
   app,
@@ -6,14 +20,12 @@ import {
   ipcMain,
   dialog,
   shell,
-  clipboard,
-  nativeImage,
   net,
 } from "electron";
 import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { pipeline } from "node:stream/promises";
 import { Transform } from "node:stream";
 import { DatabaseSync, backup as sqliteBackup } from "node:sqlite";
@@ -76,37 +88,13 @@ protocol.registerSchemesAsPrivileged([
 let win: BrowserWindow | null = null,
   store: WorkspaceStore,
   restoring = false;
+let modules: ReturnType<typeof composeModules>;
+let backupReaders = 0;
+let cleaning = false;
 function t(message: string) {
   return translate(store?.language || "ru", message);
 }
-const MAX_FILE = 100 * 1024 * 1024;
-const safeHash = /^[a-f0-9]{64}$/;
 const key = z.string().uuid();
-const imageMimes = new Set([
-  "image/png",
-  "image/jpeg",
-  "image/webp",
-  "image/gif",
-]);
-const executableExtensions = new Set([
-  ".exe",
-  ".com",
-  ".bat",
-  ".cmd",
-  ".ps1",
-  ".vbs",
-  ".vbe",
-  ".js",
-  ".jse",
-  ".msi",
-  ".scr",
-  ".lnk",
-  ".url",
-  ".hta",
-  ".reg",
-  ".wsf",
-  ".dll",
-]);
 function log(error: unknown) {
   try {
     fs.appendFileSync(
@@ -130,68 +118,17 @@ function fail(error: unknown) {
       : t("Не удалось выполнить действие."),
   );
 }
-async function hashFile(file: string) {
-  const h = createHash("sha256");
-  for await (const chunk of fs.createReadStream(file)) h.update(chunk);
-  return h.digest("hex");
-}
-async function sniffMime(file: string) {
-  const h = await fsp.open(file, "r");
-  try {
-    const b = Buffer.alloc(16);
-    await h.read(b, 0, 16, 0);
-    if (b.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])))
-      return "image/png";
-    if (b[0] === 255 && b[1] === 216 && b[2] === 255) return "image/jpeg";
-    if (b.toString("ascii", 0, 6).match(/^GIF8[79]a$/)) return "image/gif";
-    if (
-      b.toString("ascii", 0, 4) === "RIFF" &&
-      b.toString("ascii", 8, 12) === "WEBP"
-    )
-      return "image/webp";
-    return "application/octet-stream";
-  } finally {
-    await h.close();
-  }
-}
 async function importFile(cardId: string, source: string, name?: string) {
   key.parse(cardId);
   store.require("cards", cardId);
-  const st = await fsp.stat(source);
-  if (!st.isFile() || st.size > MAX_FILE)
-    throw new Error(t("Можно добавлять файлы размером до 100 МБ."));
-  const hash = await hashFile(source),
-    destination = path.join(DATA, "attachments", hash),
-    mime = await sniffMime(source);
-  if (!fs.existsSync(destination))
-    await fsp.copyFile(source, destination, fs.constants.COPYFILE_EXCL);
-  let preview = fs.existsSync(path.join(DATA, "previews", hash + ".png"));
-  if (!preview && imageMimes.has(mime) && st.size < 25 * 1024 * 1024) {
-    try {
-      const image = nativeImage.createFromPath(destination);
-      if (!image.isEmpty()) {
-        const s = image.getSize();
-        const thumb = image.resize({
-          width: Math.min(560, s.width),
-          quality: "good",
-        });
-        await fsp.writeFile(
-          path.join(DATA, "previews", hash + ".png"),
-          thumb.toPNG(),
-        );
-        preview = true;
-      }
-    } catch (e) {
-      log(e);
-    }
-  }
+  const file = await modules.files.ingest(source, name);
   store.addAttachment(
     cardId,
-    hash,
-    path.basename(name || source),
-    st.size,
-    mime,
-    preview,
+    file.hash,
+    file.name,
+    file.size,
+    file.mime,
+    file.hasPreview,
   );
 }
 function sumFiles(folder: string): number {
@@ -225,11 +162,7 @@ function stats(): StorageStats {
       sumFiles(path.join(DATA, "runtime")) +
       sumFiles(path.join(DATA, "opened")),
     backups = sumFiles(path.join(DATA, "backups"));
-  const referenced = new Set(
-    store
-      .all("SELECT DISTINCT blobHash FROM attachments")
-      .map((b) => b.blobHash),
-  );
+  const referenced = referencedHashes(store.db, fileReferenceSources);
   let unused = 0,
     unusedCount = 0;
   for (const name of fs.readdirSync(path.join(DATA, "attachments"))) {
@@ -248,7 +181,9 @@ function stats(): StorageStats {
     unused,
     unusedCount,
     total: database + attachments + previews + runtime + backups,
-    attachmentCount: store.all("SELECT id FROM attachments").length,
+    attachmentCount:
+      store.all("SELECT id FROM attachments").length +
+      modules.constellations.load().attachments.length,
   };
 }
 async function writeBackup(destination: string) {
@@ -257,14 +192,15 @@ async function writeBackup(destination: string) {
     "runtime",
     "backup-" + randomUUID() + ".sqlite",
   );
-  await sqliteBackup(store.db, stage);
+  backupReaders++;
   try {
+    await sqliteBackup(store.db, stage);
     const zip = new yazl.ZipFile();
     zip.addFile(stage, "workspace.sqlite");
     zip.addBuffer(
       Buffer.from(
         JSON.stringify({
-          format: 1,
+          format: 2,
           application: "MyWorkspace",
           version: app.getVersion(),
           createdAt: new Date().toISOString(),
@@ -272,9 +208,14 @@ async function writeBackup(destination: string) {
       ),
       "manifest.json",
     );
-    for (const b of store.all(
-      "SELECT DISTINCT b.* FROM blobs b JOIN attachments a ON a.blobHash=b.hash",
-    )) {
+    const snapshotDb = new DatabaseSync(stage, { readOnly: true });
+    let inventory;
+    try {
+      inventory = referencedFiles(snapshotDb, fileReferenceSources);
+    } finally {
+      snapshotDb.close();
+    }
+    for (const b of inventory) {
       if (!safeHash.test(b.hash))
         throw new Error(t("Повреждён идентификатор вложения."));
       zip.addFile(
@@ -294,6 +235,7 @@ async function writeBackup(destination: string) {
     await done;
     await fsp.rename(destination + ".partial", destination);
   } finally {
+    backupReaders--;
     await fsp.unlink(stage).catch(() => {});
     await fsp.unlink(destination + ".partial").catch(() => {});
   }
@@ -379,7 +321,10 @@ async function restoreArchive(file: string) {
   const manifest = JSON.parse(
     await fsp.readFile(path.join(stage, "manifest.json"), "utf8"),
   );
-  if (manifest.format !== 1 || manifest.application !== "MyWorkspace")
+  if (
+    ![1, 2].includes(manifest.format) ||
+    manifest.application !== "MyWorkspace"
+  )
     throw new Error(t("Это не резервная копия MyWorkspace."));
   const dbPath = path.join(stage, "workspace.sqlite");
   const probe = new DatabaseSync(dbPath, { readOnly: true });
@@ -388,7 +333,9 @@ async function restoreArchive(file: string) {
       (probe.prepare("PRAGMA integrity_check").get() as any).integrity_check !==
         "ok" ||
       probe.prepare("PRAGMA foreign_key_check").all().length ||
-      (probe.prepare("PRAGMA user_version").get() as any).user_version !== 1
+      ![1, 2].includes(
+        Number(probe.prepare("PRAGMA user_version").get()?.user_version),
+      )
     )
       throw new Error(t("Резервная копия повреждена или имеет другую версию."));
     if (
@@ -414,11 +361,8 @@ async function restoreArchive(file: string) {
       "settings",
     ])
       probe.prepare("SELECT * FROM " + table + " LIMIT 1").all();
-    for (const b of probe
-      .prepare(
-        "SELECT DISTINCT b.* FROM blobs b JOIN attachments a ON a.blobHash=b.hash",
-      )
-      .all() as any[]) {
+    for (const source of fileReferenceSources) source.validate(probe);
+    for (const b of referencedFiles(probe, fileReferenceSources)) {
       if (!safeHash.test(b.hash))
         throw new Error(t("Некорректное вложение в резервной копии."));
       const source = path.join(stage, "attachments", b.hash);
@@ -449,10 +393,12 @@ async function restoreArchive(file: string) {
   try {
     await fsp.rename(dbPath, current);
     store = new WorkspaceStore(DATA);
+    modules = composeModules(store, DATA, log);
   } catch (e) {
     await fsp.unlink(current).catch(() => {});
     await fsp.rename(old, current);
     store = new WorkspaceStore(DATA);
+    modules = composeModules(store, DATA, log);
     throw e;
   }
   // Only known extracted regular files are removed; failed restores remain available for diagnosis.
@@ -496,6 +442,8 @@ function handle(channel: string, fn: (...args: any[]) => unknown) {
       throw new Error(t("Источник команды не разрешён."));
     if (restoring && channel !== "workspace:restore")
       throw new Error(t("Дождитесь завершения восстановления."));
+    if (cleaning)
+      throw new Error(t("Дождитесь завершения операции с хранилищем."));
     activeOperations++;
     try {
       return await fn(...args);
@@ -508,6 +456,12 @@ function handle(channel: string, fn: (...args: any[]) => unknown) {
   });
 }
 function setupHandlers() {
+  registerConstellationIpc(
+    handle,
+    () => modules.constellations,
+    () => win!,
+    t,
+  );
   ipcMain.on("workspace:ready-close", (event) => {
     if (
       event.sender === win?.webContents &&
@@ -551,51 +505,27 @@ function setupHandlers() {
   handle("workspace:paste-image", async (cardId) => {
     key.parse(cardId);
     store.require("cards", cardId);
-    const entries = await clipboard.read(),
-      entry = entries.find((e) => e.types.some((t) => imageMimes.has(t)));
-    if (!entry) return null;
-    const type = entry.types.find((t) => imageMimes.has(t))!;
-    const blob = (await entry.getType(type)) as Blob;
-    if (blob.size > MAX_FILE)
-      throw new Error(t("Изображение слишком большое."));
-    const image = nativeImage.createFromBuffer(
-      Buffer.from(await blob.arrayBuffer()),
+    const file = await modules.files.pasteImage();
+    if (!file) return null;
+    store.addAttachment(
+      cardId,
+      file.hash,
+      file.name,
+      file.size,
+      file.mime,
+      file.hasPreview,
     );
-    if (image.isEmpty()) return null;
-    const bytes = image.toPNG();
-    if (bytes.length > MAX_FILE)
-      throw new Error(t("Изображение слишком большое."));
-    const temp = path.join(
-      DATA,
-      "runtime",
-      "clipboard-" + randomUUID() + ".png",
-    );
-    await fsp.writeFile(temp, bytes);
-    try {
-      await importFile(
-        cardId,
-        temp,
-        t("Изображение ") +
-          new Date().toLocaleDateString(localeFor(store.language)) +
-          ".png",
-      );
-    } finally {
-      await fsp.unlink(temp).catch(() => {});
-    }
     return store.snapshot();
   });
   handle("workspace:open-attachment", async (attachmentId) => {
     const a = store.require("attachments", key.parse(attachmentId));
-    const ext = path.extname(a.name).toLowerCase();
-    if (executableExtensions.has(ext))
-      throw new Error(t("Запуск программ и сценариев из вложений отключён."));
-    if (!safeHash.test(a.blobHash)) throw new Error(t("Некорректный файл."));
-    const opened = path.join(DATA, "opened");
-    await fsp.mkdir(opened, { recursive: true });
-    const destination = path.join(opened, a.blobHash + ext);
-    await fsp.copyFile(path.join(DATA, "attachments", a.blobHash), destination);
-    const error = await shell.openPath(destination);
-    if (error) throw new Error(t("Windows не смогла открыть этот тип файла."));
+    await modules.files.open({
+      hash: a.blobHash,
+      name: a.name,
+      size: 0,
+      mime: "application/octet-stream",
+      hasPreview: false,
+    });
   });
   handle("workspace:external", async (url) => {
     const parsed = new URL(z.string().max(8000).parse(url));
@@ -608,21 +538,26 @@ function setupHandlers() {
     await shell.openPath(DATA);
   });
   handle("workspace:clean", async () => {
-    const referenced = new Set(
-      store
-        .all("SELECT DISTINCT blobHash FROM attachments")
-        .map((r) => r.blobHash),
-    );
-    for (const name of fs.readdirSync(path.join(DATA, "attachments"))) {
-      if (safeHash.test(name) && !referenced.has(name)) {
-        await fsp.unlink(path.join(DATA, "attachments", name));
-        await fsp
-          .unlink(path.join(DATA, "previews", name + ".png"))
-          .catch(() => {});
-        store.run("DELETE FROM blobs WHERE hash=?", name);
+    if (backupReaders)
+      throw new Error(t("Дождитесь завершения резервного копирования."));
+    cleaning = true;
+    try {
+      while (activeOperations > 1)
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      const referenced = referencedHashes(store.db, fileReferenceSources);
+      for (const name of fs.readdirSync(path.join(DATA, "attachments"))) {
+        if (safeHash.test(name) && !referenced.has(name)) {
+          await fsp.unlink(path.join(DATA, "attachments", name));
+          await fsp
+            .unlink(path.join(DATA, "previews", name + ".png"))
+            .catch(() => {});
+          store.run("DELETE FROM blobs WHERE hash=?", name);
+        }
       }
+      return stats();
+    } finally {
+      cleaning = false;
     }
-    return stats();
   });
   handle("workspace:backup", async () => {
     const folder = path.join(DATA, "backups");
@@ -652,7 +587,7 @@ function setupHandlers() {
       defaultId: 0,
       cancelId: 0,
       title: t("Восстановление"),
-      message: t("Заменить текущие доски данными из копии?"),
+      message: t("Заменить задачи и созвездия данными из копии?"),
       detail: t(
         "Перед заменой приложение сохранит полную резервную копию текущих данных.",
       ),
@@ -660,6 +595,8 @@ function setupHandlers() {
     if (confirm.response !== 1) return false;
     restoring = true;
     try {
+      while (activeOperations > 1)
+        await new Promise((resolve) => setTimeout(resolve, 10));
       await restoreArchive(result.filePaths[0]);
       return true;
     } finally {
@@ -729,8 +666,29 @@ if (!app.requestSingleInstanceLock()) {
   });
   app
     .whenReady()
-    .then(() => {
+    .then(async () => {
+      const existingDatabase = fs.existsSync(
+        path.join(DATA, "workspace.sqlite"),
+      );
       store = new WorkspaceStore(DATA);
+      if (
+        existingDatabase &&
+        Number(store.db.prepare("PRAGMA user_version").get()?.user_version) ===
+          1
+      ) {
+        const backups = path.join(DATA, "backups");
+        await fsp.mkdir(backups, { recursive: true });
+        await sqliteBackup(
+          store.db,
+          path.join(
+            backups,
+            "before-constellations-" +
+              new Date().toISOString().replace(/[:.]/g, "-") +
+              ".sqlite",
+          ),
+        );
+      }
+      modules = composeModules(store, DATA, log);
       protocol.handle("room", async (request) => {
         try {
           const u = new URL(request.url);

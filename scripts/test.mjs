@@ -3,7 +3,11 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 fs.mkdirSync("work", { recursive: true });
 await build({
-  entryPoints: ["tests/store.test.ts", "tests/i18n.test.ts"],
+  entryPoints: [
+    "tests/store.test.ts",
+    "tests/i18n.test.ts",
+    "tests/constellations.test.ts",
+  ],
   outdir: "work/test-bundles",
   outExtension: { ".js": ".cjs" },
   bundle: true,
@@ -16,6 +20,7 @@ const result = spawnSync(
     "--test",
     "work/test-bundles/store.test.cjs",
     "work/test-bundles/i18n.test.cjs",
+    "work/test-bundles/constellations.test.cjs",
   ],
   {
     stdio: "inherit",

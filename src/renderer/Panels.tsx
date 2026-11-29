@@ -1,3 +1,4 @@
+import { useSaveCoordinator } from "../app/presentation/SaveCoordinator";
 import { useT, LanguageSelect } from "./i18n";
 import { useEffect, useState } from "react";
 import {
@@ -77,6 +78,7 @@ export function StoragePanel({
 }) {
   const translateText = useT();
   const { data, act, notify, ask } = useWorkspace();
+  const saves = useSaveCoordinator();
   const [stats, setStats] = useState<StorageStats | null>(null),
     [busy, setBusy] = useState("");
   const load = () =>
@@ -176,12 +178,13 @@ export function StoragePanel({
                       title: translateText("Очистить неиспользуемые вложения?"),
                       confirm: true,
                       description: translateText(
-                        "Будут удалены только файлы, на которые больше не ссылается ни одна карточка, включая архив и шаблоны.",
+                        "Будут удалены только файлы, которые не используются в задачах и созвездиях, включая архив и шаблоны.",
                       ),
                       submit: translateText("Очистить"),
                     })
                   )
                     void task(translateText("Очистка\u2026"), async () => {
+                      await saves.flush();
                       setStats(await window.workspace.cleanStorage());
                       notify(translateText("Неиспользуемые файлы удалены"));
                     });
@@ -209,6 +212,7 @@ export function StoragePanel({
             disabled={!!busy}
             onClick={() =>
               void task(translateText("Сохраняем копию\u2026"), async () => {
+                await saves.flush();
                 const result = await window.workspace.backup();
                 if (result) {
                   notify(translateText("Резервная копия сохранена: ") + result);
@@ -225,6 +229,7 @@ export function StoragePanel({
             disabled={!!busy}
             onClick={() =>
               void task(translateText("Восстанавливаем\u2026"), async () => {
+                await saves.flush();
                 if (await window.workspace.restore()) {
                   await onRestored();
                   notify(translateText("Данные восстановлены из копии"));
