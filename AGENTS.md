@@ -1,68 +1,70 @@
-# Правила разработки My Workspace
+# My Workspace development rules
 
-Эти инструкции действуют для всего репозитория. Перед изменениями прочитай `README.md`; для состава возможностей — `docs/FEATURES.md`. README описывает фактическое устройство и направление развития, этот файл задаёт правила работы. Прямые инструкции пользователя имеют приоритет.
+These instructions apply to the entire repository. Read `README.md` before making changes and `docs/FEATURES.md` for feature status. The README describes the actual architecture and its intended evolution; this file defines working rules. Direct user instructions take precedence.
 
-## Обязательные архитектурные правила
+Write `AGENTS.md` and `README.md` in English. Chat responses and user-facing reports follow the user's language.
 
-1. **Данные отделены от интерфейса.** React-компоненты отображают состояние и передают намерения пользователя. Правила задач, сохранение, SQL, файлы и интеграции не размещать во View.
-2. **ViewModel отделена от View.** Подготовка данных для экрана, команды, очередь сохранения и обработка результата принадлежат контроллеру или hook ViewModel. Во View допустимы локальные состояния отображения и несохранённые черновики.
-3. **Одна функциональная область — одна система.** Все доски, колонки, карточки, чек-листы и представления задач входят в `Tasks`. Будущие созвездия — отдельная система `Constellations`.
-4. **Композиция вместо монолитных компонентов.** Доска собирается из колонок и карточек; редактор карточки — из описания, чек-листов, меток и вложений. Компонент или сервис должен иметь понятную единственную ответственность.
-5. **Зависимости направлены к модели и контрактам.** Domain не зависит от React, Electron, SQLite или файловой системы. Application использует Domain и порты; Infrastructure реализует порты. Конкретные реализации соединяет composition root.
-6. **Системы взаимодействуют через публичные контракты.** Не обращаться к внутренним компонентам, таблицам и репозиториям соседней системы. Связь идеи и задачи хранить через устойчивые ID; задачу не копировать в состояние созвездия.
-7. **Один источник истины.** Подтверждённые пользовательские данные принадлежат локальному хранилищу. Snapshot в renderer — представление этих данных. Не создавать вторую независимую базу в React state, localStorage или файлах интерфейса.
-8. **Изменения проходят через команды и проверку входных данных.** UI не выполняет прямые записи. Сохранение связанных объектов атомарно; порядок карточек и колонок сохраняется. Состояние выполнения задачи не выводить из названия колонки.
-9. **Общие возможности переиспользуются.** Вложения, редактор текста, настройки, локализация и резервные копии развиваются через общие сервисы и компоненты с явными контрактами. Не создавать универсальный framework ради предполагаемых будущих задач.
-10. **Пользовательские данные сохраняются при развитии программы.** Миграции совместимы с существующей базой; восстановление проверяется; архивные карточки и шаблоны удерживают вложения. Пользовательский текст не переводить и не переписывать автоматически.
-11. **Русский и английский поддерживаются вместе.** Новые системные строки, подписи, подсказки и сообщения добавлять в общий механизм локализации. Форматы дат, единиц и чисел выбирать по настройке языка.
-12. **Документация соответствует коду.** После изменения архитектуры, путей, контрактов или запуска обновлять README. Реализованное и запланированное обозначать отдельно. Не описывать целевую структуру как уже существующую.
+## Mandatory architecture rules
 
-## Текущий проект и границы изменений
+1. **Separate data from the interface.** React components render state and report user intent. Task rules, persistence, SQL, files, and integrations do not belong in a View.
+2. **Separate ViewModel from View.** Screen data preparation, commands, the save queue, and result handling belong to a controller or ViewModel hook. Local display state and unsaved editing drafts may remain in the View.
+3. **One functional area is one system.** Boards, lists, cards, checklists, and task representations belong to `Tasks`. Future constellations belong to a separate `Constellations` system.
+4. **Compose components instead of growing monolithic views.** A board consists of lists and cards; a card editor consists of a description, checklists, labels, and attachments. Every component or service must have one clear responsibility.
+5. **Dependencies point toward the model and contracts.** Domain must not depend on React, Electron, SQLite, or the filesystem. Application uses Domain and ports; Infrastructure implements ports. The composition root connects concrete implementations.
+6. **Systems communicate through public contracts.** Do not access another system's internal components, tables, or repositories. Link ideas and tasks through stable IDs; do not copy a task into constellation state.
+7. **Maintain one source of truth.** Committed user data belongs to local storage. The renderer snapshot represents that data. Do not create another independent database in React state, localStorage, or interface-owned files.
+8. **Changes go through commands and input validation.** UI does not write directly. Related changes must be atomic, and card/list order must persist. Do not infer task completion from a list's name.
+9. **Reuse shared capabilities.** Attachments, text editing, settings, localization, and backups evolve through shared services and components with explicit contracts. Do not build a general framework for hypothetical future requirements.
+10. **Preserve user data as the application evolves.** Migrations must support existing databases; verify restoration; archived cards and templates retain attachment references. Do not automatically translate or rewrite user-authored text.
+11. **Maintain Russian and English together.** Add new system strings, labels, tooltips, and messages through the common localization mechanism. Format dates, units, and numbers according to the language setting.
+12. **Keep documentation aligned with code.** Update the README when architecture, paths, contracts, or startup behavior change. Distinguish implemented behavior from plans. Do not describe a target structure as already implemented.
 
-- Это локальное Windows-приложение на **TypeScript + React + Electron**, с **SQLite**, Tiptap и dnd-kit. Точные версии смотри в `package.json` и `package-lock.json`. Это не Java и не Unity-проект.
-- Репозиторий: `A:\MyWorkspace`. Данные по умолчанию: `A:\MyWorkspace\data`. Не переносить их на другой диск как побочный эффект задачи.
-- `src/main/main.ts` сейчас собирает Electron, IPC и файловые операции; `src/main/store.ts` совмещает команды и SQLite; `src/renderer/main.tsx` совмещает оболочку и контроллер. Это исходное устройство, а не образец для бесконечного расширения этих файлов.
-- Правила выше обязательны для нового кода. В затронутой области выноси необходимую ответственность небольшим проверяемым шагом. Полную миграцию существующего кода выполнять отдельной задачей; не менять приложение целиком ради правки одного текста.
-- Новую самостоятельную систему не дописывать в общий `App`, `WorkspaceStore.mutate()` или `shared/types.ts`. Используй модульную схему из README; не создавай пустые модули заранее.
-- Для составной функции сначала определи владельца данных, команду, результат и границы ответственности, затем её экран.
+## Project and change boundaries
 
-## Слои и композиция
+- This is a local Windows application using **TypeScript + React + Electron**, **SQLite**, Tiptap, and dnd-kit. Read exact versions from `package.json` and `package-lock.json`. It is neither a Java application nor a Unity project.
+- Repository: `A:\MyWorkspace`. Default data directory: `A:\MyWorkspace\data`. Do not relocate it to another drive as a side effect of a task.
+- `src/main/main.ts` currently assembles Electron, IPC, and file operations; `src/main/store.ts` combines commands and SQLite; `src/renderer/main.tsx` combines the shell and controller. This is the initial implementation, not a template for indefinitely expanding these files.
+- Apply the rules above to new code. Extract the necessary responsibility in a small, verifiable step within the area being changed. A complete migration of existing code is a separate task; changing one label must not trigger an application-wide rewrite.
+- Do not append a new independent system to the shared `App`, `WorkspaceStore.mutate()`, or `shared/types.ts`. Follow the module layout in the README; do not create empty modules in advance.
+- For a compound feature, define data ownership, the command, its result, and responsibility boundaries before designing its screen.
 
-- **View:** React JSX, доступность, стили, отображение props, события пользователя, локальная анимация. Бизнес-правила в JSX и обработчиках кликов запрещены.
-- **ViewModel / controller:** селекторы, фильтры представления, доступность действий, состояние загрузки/ошибки, команды и сериализация сохранений. В React это может быть обычный hook; класс и DI-контейнер не обязательны.
-- **Domain / Model:** сущности, инварианты и чистые правила системы. Прикладное состояние существует независимо от открытого окна.
-- **Application:** сценарии использования и порты к хранению, файлам и соседним системам. Здесь координируются транзакции и операции.
-- **Infrastructure:** Electron-адаптеры, SQLite-репозитории, файлы, IPC, внешние API. Импорт UI в эти реализации запрещён.
-- **Composition roots:** main собирает и регистрирует зависимости приложения; renderer создаёт provider, адаптер команд и контроллеры экранов. Не использовать скрытые глобальные service locator или создавать репозитории внутри компонентов.
-- Между процессами проходят сериализуемые DTO и явные команды; экземпляры сервисов и компонентов не пересылаются через IPC. Новые команды типизировать; существующий `mutate(string, Record<string, unknown>)` считать совместимым legacy-входом, не поводом ослаблять новые контракты.
+## Layers and composition
 
-## Сохранность, безопасность и жизненный цикл
+- **View:** React JSX, accessibility, styles, props rendering, user events, and local animation. Business rules must not be implemented in JSX or click handlers.
+- **ViewModel / controller:** selectors, presentation filters, action availability, loading/error state, commands, and save serialization. A regular React hook is sufficient; a class or DI container is not required.
+- **Domain / Model:** entities, invariants, and pure system rules. Application data exists independently of the currently open window.
+- **Application:** use cases and ports for persistence, files, and neighboring systems. Transactions and operations are coordinated here.
+- **Infrastructure:** Electron adapters, SQLite repositories, files, IPC, and external APIs. These implementations must not import UI code.
+- **Composition roots:** main assembles and registers application dependencies; renderer creates the provider, command adapter, and screen controllers. Do not introduce hidden global service locators or instantiate repositories inside components.
+- Send serializable DTOs and explicit commands between processes, not service or component instances. Type new commands; treat the existing `mutate(string, Record<string, unknown>)` as a compatible legacy entry point, not a reason to weaken new contracts.
 
-- Renderer обращается к системе только через ограниченный `window.workspace`. Не экспортировать произвольные IPC-каналы, SQL, чтение путей или запуск процессов.
-- Сохранять `nodeIntegration: false`, `contextIsolation: true`, sandbox, CSP, проверку отправителя IPC и параметров в main. Не отключать ограничения ради исправления UI.
-- Новую функцию работы с интернетом добавлять в соответствующий main-адаптер в рамках задачи пользователя. Не вводить сервер, облачную синхронизацию, телеметрию или фоновую службу незаметно.
-- Загружать локальный интерфейс через существующий `room://app`; внешние сайты открывать по явному действию пользователя отдельно. Непроверенный контент не получает доступ к Node.js.
-- При закрытии окна дождаться очереди сохранения и выполняющихся операций; затем закрыть SQLite и завершить все процессы. Не обходить существующее согласование закрытия.
-- Описание карточки хранится как JSON-документ Tiptap. Не заменять его произвольным HTML и не использовать `dangerouslySetInnerHTML` для пользовательских данных.
-- Вложения копируются в хранилище и адресуются по SHA-256; пользовательское имя хранится отдельно. Перед очисткой учитывать ссылки из обычных и архивных карточек и шаблонов. Превью и восстановимые кэши не являются оригиналами.
-- Никогда не помещать `data/`, тестовые базы, вложения, секреты или резервные копии в Git, ASAR и ZIP приложения. Экспорт данных — отдельная операция пользователя.
-- Тесты и эксперименты используют только отдельную папку в `work/` через `MYWORKSPACE_DATA_DIR`. Не открывать и не очищать реальную базу ради проверки; учти оговорку о текущем `scripts/packaged-test.cjs` в README.
+## Data safety, security, and lifecycle
 
-## Код и изменения
+- Renderer accesses system capabilities only through the restricted `window.workspace` API. Do not expose arbitrary IPC channels, SQL execution, path reads, or process launches.
+- Preserve `nodeIntegration: false`, `contextIsolation: true`, sandboxing, CSP, IPC sender checks, and parameter validation in main. Do not disable protections to fix UI behavior.
+- Add internet capabilities through the appropriate main adapter as part of the user's task. Do not silently introduce a server, cloud synchronization, telemetry, or a background service.
+- Load the local interface through the existing `room://app` protocol. Open external sites separately following an explicit user action. Untrusted content must not receive Node.js access.
+- On window close, wait for the save queue and active operations, then close SQLite and terminate every application process. Do not bypass the existing close handshake.
+- Card descriptions are Tiptap JSON documents. Do not replace them with arbitrary HTML or render user content with `dangerouslySetInnerHTML`.
+- Attachments are copied into storage and addressed by SHA-256; their user-visible names are stored separately. Cleanup must respect references from active cards, archived cards, and templates. Previews and reproducible caches are not originals.
+- Never include `data/`, test databases, attachments, secrets, or backups in Git, ASAR, or the application ZIP. User data export is a separate operation.
+- Tests and experiments must use a dedicated directory under `work/` through `MYWORKSPACE_DATA_DIR`. Do not open or clean the real database for verification; observe the README warning about the current `scripts/packaged-test.cjs`.
 
-- TypeScript в `src/`; `.cjs` / `.mjs` оставлены для инструментов сборки и запуска. Стиль существующего проекта: отступ 2 пробела, форматирование Prettier, `PascalCase` для компонентов/типов и `camelCase` для функций/переменных.
-- Композиция, небольшие функции и явные зависимости предпочтительнее глубокой иерархии классов. Интерфейсы вводить на реальных границах, а не для каждого визуального элемента.
-- В новых внешних контрактах используй конкретные типы и `unknown` с валидацией вместо `any`. Не расширять существующие технические послабления вроде SQL `Row` на новые слои.
-- Не менять полученные props и snapshot на месте. Новый результат обновляет модель; локальные черновики согласуются через команды. Ошибки не скрывать молчаливым успехом.
-- Проверки отсутствующих данных должны соответствовать допустимым состояниям продукта. Валидировать файлы, IPC и импорт обязательно; внутреннюю ошибку связывания не маскировать пустым экраном или фиктивными данными.
-- Держать зависимости зафиксированными lock-файлом. Не обновлять стек, не добавлять фреймворк зависимостей и не менять платформу без необходимости для согласованной задачи.
+## Code and changes
 
-## Проверка и Git
+- Use TypeScript in `src/`; `.cjs` / `.mjs` are retained for build and launch tools. Follow the existing style: two-space indentation, Prettier formatting, `PascalCase` for components/types, and `camelCase` for functions/variables.
+- Prefer composition, small functions, and explicit dependencies over deep class hierarchies. Introduce interfaces at real boundaries, not for every visual element.
+- Use specific types and validated `unknown` instead of `any` in new external contracts. Do not spread existing technical exceptions such as SQL `Row` into new layers.
+- Do not mutate received props or snapshots in place. A new result updates the model; local drafts are committed through commands. Do not turn errors into silent success.
+- Missing-data checks must represent valid product states. Validate files, IPC, and imports; do not conceal an internal wiring error behind an empty screen or fabricated data.
+- Keep dependency versions pinned by the lockfile. Do not upgrade the stack, add a dependency framework, or change the platform unless required for the agreed task.
 
-- До работы проверь `git status`; сохраняй чужие изменения. Текущая основная ветка — `main`; фактические ветки проверяй перед переключением. Для самостоятельной крупной функции используй `feature/<short-name>` без создания нового worktree по умолчанию.
-- Локальные коммиты: короткие английские заголовки с `feat:`, `fix:`, `edit:`, `add:`, `upd:` или `opt:`. Не делать push, публикацию или замену пользовательских данных без соответствующей задачи.
-- Проверяй то, что затронуто: `npm run build` для исходников; `npm test` для модели и хранения; соответствующие Electron-сценарии из README для UI, файлов, локализации и жизненного цикла.
-- Для документации достаточно сверки с кодом, существования путей/команд и `git diff --check`; не пересобирать EXE ради Markdown.
-- Не добавлять тесты, механически повторяющие реализацию. Для изменений сохранения, миграций, удаления, шаблонов и связей нужны проверки инвариантов и сохранности. Неизменённые проверки повторять только при новой причине.
-- Отличай проверку исходников от проверки упакованного приложения. Сборка не означает автоматически, что пользовательский `.exe` обновлён.
-- В результате кратко укажи, что изменено, что реально проверено и что осталось. Не утверждать, что модуль реализован или поведение проверено, если это только описание или план.
+## Verification and Git
+
+- Check `git status` before working and preserve unrelated changes. The current main branch is `main`; inspect actual branches before switching. Use `feature/<short-name>` for a substantial independent feature, without creating a new worktree by default.
+- Use concise English local commit titles with `feat:`, `fix:`, `edit:`, `add:`, `upd:`, or `opt:`. Do not push, publish, or replace user data without a corresponding task.
+- Verify the affected areas: `npm run build` for source changes; `npm test` for model/persistence changes; the relevant Electron scenarios in the README for UI, files, localization, and lifecycle.
+- Documentation changes require code/document consistency, existing paths/commands, and `git diff --check`; do not rebuild the EXE for Markdown changes.
+- Do not add tests that merely mirror implementation. Changes to persistence, migrations, deletion, templates, and relationships require invariant and data-preservation checks. Repeat unchanged checks only when there is a new reason.
+- Distinguish source verification from packaged-application verification. A successful build does not automatically update the user's `.exe`.
+- Report the change, actual verification, and remaining work briefly. Do not claim a module is implemented or behavior is verified when it is only documented or planned.

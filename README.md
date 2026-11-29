@@ -1,250 +1,250 @@
 # My Workspace — 0.1.1
 
-Личное настольное приложение для Windows. Доски, карточки и вложения хранятся на этом компьютере. Рабочий проект находится в `A:\MyWorkspace`.
+A personal Windows desktop application. Boards, cards, and attachments are stored on this computer. The working project is located at `A:\MyWorkspace`.
 
-Этот README — карта проекта: фактическая структура, владение данными, запуск и направление расширения. Обязательные правила изменения кода находятся в [AGENTS.md](AGENTS.md), состав реализованных возможностей — в [docs/FEATURES.md](docs/FEATURES.md).
+This README is the project map: the actual structure, data ownership, startup, and extension approach. Mandatory development rules live in [AGENTS.md](AGENTS.md); implemented capabilities are tracked in [docs/FEATURES.md](docs/FEATURES.md).
 
-Приложение написано на **TypeScript**: это JavaScript с проверяемыми типами, а не Java. Интерфейс строится из React-компонентов; Electron предоставляет отдельное окно и доступ к локальным возможностям компьютера.
+The application uses **TypeScript**, which adds checked types to JavaScript; it is not Java. React components build the interface, while Electron provides a desktop window and access to local system capabilities. Keep this README and the agent rules in English.
 
-## Запуск
+## Launch
 
-Откройте ярлык **My Workspace** на рабочем столе или `My Workspace.lnk` в корне проекта. Сам исполняемый файл находится в `out\MyWorkspace-win32-x64\MyWorkspace.exe`.
+Open **My Workspace** on the desktop, or `My Workspace.lnk` in the project root. The executable is `out\MyWorkspace-win32-x64\MyWorkspace.exe`.
 
-Язык интерфейса — **Русский / English**. Переключатель есть на приветственном экране и в разделе «Настройки и данные». Выбор сохраняется. Существующие названия досок, колонок и пользовательские записи не переводятся; стартовые колонки новой доски создаются на выбранном языке.
+The interface supports **Russian / English**. The language selector is available on the welcome screen and under **Settings and storage**. The choice persists. Existing board/list names and user-authored notes are not translated; a new board's starter lists use the selected language.
 
-Приложению не требуются запущенные Codex, Node.js или терминал. При закрытии последнего окна оно завершает работу, без значка в трее и фоновых задач.
+Normal use does not require Codex, Node.js, or a terminal to be running. Closing the last window terminates the application; it does not remain in the tray or run background tasks.
 
-## Что работает
+## Implemented capabilities
 
-- Приветственный экран с возможностью сразу открывать доски.
-- Несколько досок, избранное, переименование и архивирование.
-- Произвольные колонки, переименование, архив, перетаскивание колонок.
-- Создание карточек, перетаскивание внутри колонки и между колонками.
-- Полная карточка: форматированный текст, чек-листы, метки, срок, отметка выполнения, личные записи и история событий.
-- Картинки и файлы: выбор, перетаскивание, вставка картинки из буфера, просмотр, обложка.
-- Шаблоны карточек и копирование. В новых задачах галочки сбрасываются.
-- Поиск по названию и описанию, фильтры выполнения и меток.
-- Архив карточек, колонок и досок с восстановлением; окончательное удаление карточки из архива.
-- Статистика места на диске, очистка неиспользуемых вложений.
-- Полная ZIP-копия и восстановление. Перед восстановлением автоматически сохраняется предыдущая версия данных.
+- A welcome screen with an option to open boards directly.
+- Multiple boards, favorites, renaming, and archiving.
+- Custom lists, renaming, archiving, and list drag and drop.
+- Card creation and drag and drop within and between lists.
+- A full card editor: formatted text, checklists, labels, due date, completion, personal notes, and activity history.
+- Images and files: file picker, drag and drop, clipboard image paste, viewing, and card covers.
+- Card templates and copying. New tasks start with unchecked checklist items.
+- Search by title and description, plus completion and label filters.
+- Card, list, and board archives with restoration; permanent card deletion from the archive.
+- Disk usage statistics and cleanup of unused attachments.
+- Full ZIP backup and restoration. Restoration automatically backs up the previous state first.
 
-## Функциональные системы
+## Functional systems
 
-Развиваем приложение как **модульный монолит**: одна локальная программа, внутри которой системы имеют собственные модели, сценарии и интерфейс. «Рабочее пространство» в интерфейсе — способ навигации; оно не заменяет границы ответственности в коде.
+The application evolves as a **modular monolith**: one local program containing systems with their own models, use cases, and interfaces. An interface workspace is a navigation concept; it does not replace responsibility boundaries in code.
 
-| Система | Ответственность и данные | Состояние |
+| System | Responsibility and data | Status |
 | --- | --- | --- |
-| **Tasks** | Все доски, колонки, карточки, чек-листы, метки, шаблоны, архив и представления задач | Реализована в текущих файлах, перечисленных ниже; отдельная модульная папка ещё не выделена |
-| **Constellations** | Будущие идеи/узлы, тексты, связи, группы и расположение на пространственной карте | Запланирована; рабочего модуля в приложении пока нет |
-| **App shell** | Приветствие, выбор доски/режима, панели, сообщения, настройки интерфейса | Реализована в `src/renderer/main.tsx` и компонентах |
-| **Storage / files** | SQLite, оригиналы вложений, превью, статистика диска, копии и восстановление | Реализована в `src/main/store.ts` и `src/main/main.ts` |
-| **Localization** | RU/EN, форматы дат и единиц, системные подписи и события | Реализована в `src/shared/i18n.ts`, `src/renderer/i18n.tsx` и настройках |
+| **Tasks** | All boards, lists, cards, checklists, labels, templates, archives, and task representations | Implemented in the current files below; not yet extracted into a dedicated module directory |
+| **Constellations** | Future ideas/nodes, text, relationships, groups, and spatial map positions | Planned; no working module exists in the application yet |
+| **App shell** | Welcome screen, board/mode selection, panels, messages, and interface settings | Implemented in `src/renderer/main.tsx` and components |
+| **Storage / files** | SQLite, attachment originals, previews, disk statistics, backups, and restoration | Implemented in `src/main/store.ts` and `src/main/main.ts` |
+| **Localization** | RU/EN, date and unit formatting, system labels, and events | Implemented in `src/shared/i18n.ts`, `src/renderer/i18n.tsx`, and settings |
 
-Tasks — одна система: календарь, таблица или новые экраны в будущем используют те же задачи и команды. Они не создают независимые копии карточек.
+Tasks is one system: a future calendar, table, or additional screen uses the same tasks and commands rather than creating independent card copies.
 
-Созвездия будут отдельной системой. Например, создание задачи из идеи — интеграционный сценарий, который вызывает публичную команду Tasks и сохраняет связь `ideaId ↔ taskId`. Статус задачи читается из Tasks. Компонент звезды не обращается к таблицам задач и не хранит собственную версию их бизнес-состояния. Физически системы могут использовать один SQLite-файл при явном владении таблицами.
+Constellations will be a separate system. For example, creating a task from an idea is an integration use case that calls a public Tasks command and stores an `ideaId ↔ taskId` relationship. Task status is read from Tasks. A star component neither accesses task tables nor maintains its own copy of task business state. Systems may physically share one SQLite file with explicit table ownership.
 
-## Архитектура сейчас
+## Current architecture
 
-### Границы процессов
+### Process boundaries
 
 ```text
 Renderer: React + Tiptap + dnd-kit
   View -> App/controller + WorkspaceContext -> window.workspace
                                                |
-                              preload: ограниченный IPC-мост
+                                  preload: restricted IPC bridge
                                                |
-Main: проверка отправителя/параметров -> обработчик -> WorkspaceStore / файлы
-                                                           |
-                                                SQLite + вложения на диске
+Main: sender/input validation -> handler -> WorkspaceStore / files
+                                                     |
+                                      SQLite + attachments on disk
 ```
 
-Renderer не импортирует `fs`, SQLite или main-модули. Preload экспортирует конкретные методы, а не произвольный `ipcRenderer`. Main проверяет, что запрос пришёл из главного окна `room://app`, и валидирует данные. Интерфейс загружается локально, HTTP-сервер для его работы не нужен.
+Renderer does not import `fs`, SQLite, or main-process modules. Preload exposes specific methods rather than an unrestricted `ipcRenderer`. Main validates request data and checks that the sender is the main `room://app` window. The interface loads locally and needs no HTTP server.
 
-### Карта текущих файлов
+### Current file map
 
 ```text
 MyWorkspace/
-├─ AGENTS.md                       правила изменения проекта
-├─ README.md                       архитектура и работа с проектом
-├─ docs/FEATURES.md                 состояние возможностей
+├─ AGENTS.md                       project development rules
+├─ README.md                       architecture and project workflow
+├─ docs/FEATURES.md                 feature status
 ├─ src/
 │  ├─ main/
-│  │  ├─ main.ts                    запуск, окно, IPC, файлы, backup/restore
-│  │  ├─ preload.ts                 ограниченный window.workspace
-│  │  └─ store.ts                   WorkspaceStore, команды и SQLite
+│  │  ├─ main.ts                    startup, window, IPC, files, backup/restore
+│  │  ├─ preload.ts                 restricted window.workspace API
+│  │  └─ store.ts                   WorkspaceStore, commands, and SQLite
 │  ├─ shared/
-│  │  ├─ types.ts                   сущности snapshot, DTO, Bridge
-│  │  └─ i18n.ts                    переводы, локали, системные события
+│  │  ├─ types.ts                   snapshot entities, DTOs, and Bridge
+│  │  └─ i18n.ts                    translations, locales, and system events
 │  └─ renderer/
-│     ├─ main.tsx                   App, оболочка, состояние экранов, очередь команд
-│     ├─ context.tsx                WorkspaceContext и форматирование
+│     ├─ main.tsx                   App, shell, screen state, command queue
+│     ├─ context.tsx                WorkspaceContext and formatting
 │     ├─ Board.tsx                  BoardCanvas, Column, CardTile, drag and drop
-│     ├─ CardDialog.tsx             редактор карточки, чек-листы и вложения
-│     ├─ Editor.tsx                 адаптер редактора Tiptap
-│     ├─ Panels.tsx                 настройки/хранилище, шаблоны, архив
-│     ├─ i18n.tsx                   useT и переключатель языка
-│     ├─ env.d.ts                   объявления Vite
-│     └─ styles.css                 текущее оформление
-├─ tests/                          проверки модели, хранения и локализации
-├─ scripts/                        сборка и проверки Electron
-├─ assets/app.ico                  иконка программы
-├─ index.html                      локальная точка входа renderer и CSP
-├─ vite.config.ts                  сборка renderer
-├─ forge.config.cjs                упаковка Electron
-├─ package.json / package-lock.json команды и версии зависимостей
-├─ .room-home                      маркер корня для поиска папки данных
-├─ data/                           пользовательские данные; вне Git и пакета
-├─ work/                           временные материалы и отдельные тестовые базы
-├─ dist/                           результат Vite, генерируется
-├─ dist-electron/                  main.cjs / preload.cjs, генерируются esbuild
-└─ out/                            собранная программа и ZIP
+│     ├─ CardDialog.tsx             card editor, checklists, and attachments
+│     ├─ Editor.tsx                 Tiptap editor adapter
+│     ├─ Panels.tsx                 settings/storage, templates, archive
+│     ├─ i18n.tsx                   useT and language selector
+│     ├─ env.d.ts                   Vite declarations
+│     └─ styles.css                 current styling
+├─ tests/                          model, persistence, and localization checks
+├─ scripts/                        build tools and Electron checks
+├─ assets/app.ico                  application icon
+├─ index.html                      local renderer entry point and CSP
+├─ vite.config.ts                  renderer build
+├─ forge.config.cjs                Electron packaging
+├─ package.json / package-lock.json commands and dependency versions
+├─ .room-home                      root marker used to locate application data
+├─ data/                           user data; excluded from Git and packages
+├─ work/                           temporary files and isolated test databases
+├─ dist/                           generated Vite output
+├─ dist-electron/                  main.cjs / preload.cjs generated by esbuild
+└─ out/                            packaged application and ZIP
 ```
 
-`WorkspaceStore` сейчас одновременно выполняет прикладные команды и SQL. `App` одновременно собирает экраны, хранит состояние навигации и управляет очередью сохранения. Несколько вспомогательных компонентов сгруппированы в `CardDialog.tsx` и `Panels.tsx`. Это фактическое устройство первой версии; полного разделения Domain / Application / Infrastructure и View / ViewModel пока нет.
+`WorkspaceStore` currently executes both application commands and SQL. `App` both composes screens and manages navigation state and the save queue. Several supporting components are grouped in `CardDialog.tsx` and `Panels.tsx`. This is the actual first-version structure; full Domain / Application / Infrastructure and View / ViewModel separation has not yet been implemented.
 
-Следующие функциональные изменения должны выделять соответствующую ответственность, а не увеличивать эти файлы без границ. Массовый рефакторинг всего приложения — отдельная работа, не результат изменения этой документации.
+Future feature changes should extract the relevant responsibility instead of expanding these files without boundaries. An application-wide refactor is separate work, not an effect of this documentation change.
 
-### Модель данных и владельцы
+### Data model and ownership
 
-| Сущность / таблица | Связь и смысл |
+| Entity / table | Relationship and meaning |
 | --- | --- |
-| `boards` | Доска: название, избранное, архив |
-| `lists` | Колонка принадлежит доске через `boardId`, имеет порядок |
-| `cards` | Карточка принадлежит колонке через `listId`; описание, выполнение, срок, порядок, архив, признак шаблона |
-| `checklists` / `items` | Чек-лист принадлежит карточке, пункт — чек-листу; порядок и выполнение пункта |
-| `labels` / `card_labels` | Метка принадлежит доске, отдельная связь привязывает её к карточке |
-| `comments` / `activity` | Личные записи и системная история карточки |
-| `blobs` / `attachments` | Оригинал по хэшу и связь файла с карточкой; имя, MIME, размер и признак превью |
-| `settings` | RU/EN, приветствие и последняя выбранная доска |
+| `boards` | Board name, favorite flag, and archive state |
+| `lists` | Belongs to a board through `boardId`; has a persisted order |
+| `cards` | Belongs to a list through `listId`; description, completion, due date, order, archive state, and template flag |
+| `checklists` / `items` | A checklist belongs to a card, an item to a checklist; item order and completion |
+| `labels` / `card_labels` | A label belongs to a board; a separate relationship assigns it to a card |
+| `comments` / `activity` | Personal notes and a card's system activity history |
+| `blobs` / `attachments` | Hash-addressed original and its card relationship; name, MIME type, size, and preview flag |
+| `settings` | RU/EN, welcome-screen preference, and last selected board |
 
-Описание хранится как сериализованный **JSON-документ Tiptap**, не как произвольный HTML. `coverId` карточки ссылается на её вложение. У шаблона используется та же структура карточки с `isTemplate`; создание новой задачи копирует содержимое и сбрасывает выполнение. Это правило модели, а не визуального компонента.
+Descriptions are serialized **Tiptap JSON documents**, not arbitrary HTML. A card's `coverId` references one of its attachments. A template uses the same card structure with `isTemplate`; creating a task copies content and resets completion. This is a model rule, not a visual-component rule.
 
-Выполнение карточки и положение в колонке — независимые данные. Название «Готово» не является условием выполнения задачи. Архивирование сохраняет данные; окончательное удаление — отдельная команда.
+Card completion and list position are independent data. A list named “Done” does not determine completion. Archiving preserves data; permanent deletion is a separate command.
 
-### Поток изменения и сохранения
+### Mutation and persistence flow
 
-1. Компонент сообщает о намерении: создать карточку, изменить текст, переместить пункт и т. п.
-2. Текущий `App.enqueue()` сериализует команды, отправляемые через `window.workspace`. В дальнейшем это ответственность контроллера/ViewModel.
-3. `preload.ts` передаёт конкретный вызов через IPC.
-4. Main проверяет источник запроса; `WorkspaceStore.apply()` валидирует команду и выполняет изменение в транзакции. Файловые сценарии исполняются отдельными обработчиками main.
-5. Подтверждённый `Snapshot` возвращается в renderer и обновляет `WorkspaceContext`. Вложенные оригиналы не передаются в snapshot: в нём только метаданные.
-6. React отображает новое состояние. До подтверждения черновик/состояние операции не становятся независимой сохранённой сущностью.
+1. A component reports intent: create a card, edit text, move an item, and so on.
+2. The current `App.enqueue()` serializes commands sent through `window.workspace`. This will belong to a controller/ViewModel as responsibilities are extracted.
+3. `preload.ts` forwards the specific call through IPC.
+4. Main validates the sender; `WorkspaceStore.apply()` validates the command and executes the mutation in a transaction. Separate main handlers execute file-related use cases.
+5. A confirmed `Snapshot` returns to renderer and updates `WorkspaceContext`. Attachment originals do not travel in the snapshot; only their metadata does.
+6. React renders the new state. A draft or operation state must not become an independent committed entity before confirmation.
 
-Текущий `Bridge.mutate(operation: string, payload: Record<string, unknown>)` обобщён. Для новых систем и расширения контрактов нужна типизированная команда или фасад над этим входом; одна только сигнатура TypeScript не заменяет проверку в main.
+The current `Bridge.mutate(operation: string, payload: Record<string, unknown>)` is generic. New systems and contract extensions need typed commands or a typed facade over this entry point; a TypeScript signature alone does not replace main-process validation.
 
-При закрытии окна main запрашивает завершение сохранений, renderer дожидается очереди, main — активных операций. Затем окно закрывается, SQLite освобождается и приложение завершает процессы. Этот порядок нужно сохранить при выделении контроллеров.
+On close, main requests pending saves to finish, renderer waits for its queue, and main waits for active operations. The window then closes, SQLite is released, and application processes exit. Preserve this order when extracting controllers.
 
-## Направление расширения: Model / ViewModel / View
+## Extension direction: Model / ViewModel / View
 
-Это целевая схема для нового кода, а не список уже существующих папок.
+This is the target structure for new code, not a list of directories that already exist.
 
-| Уровень | Что делает | Чего не знает |
+| Layer | Responsibility | Must not depend on |
 | --- | --- | --- |
-| **Model / Domain** | Сущности и инварианты: принадлежность, выполнение, копирование, допустимые связи | React, Electron, SQL, DOM |
-| **Application** | Сценарий/команда, координация модели и портов, граница транзакции | JSX и конкретный внешний адаптер |
-| **Infrastructure** | Реализация репозитория SQLite, файлового сервиса, IPC или внешнего API | Компоненты интерфейса |
-| **ViewModel / controller** | Получает модель, готовит селекторы и команды экрана, управляет загрузкой, ошибками и очередью | SQL и произвольный доступ к диску |
-| **View** | Отображает props, доступные действия и локальные состояния интерфейса; передаёт события | Бизнес-правила и способ хранения |
+| **Model / Domain** | Entities and invariants: ownership, completion, copying, allowed relationships | React, Electron, SQL, DOM |
+| **Application** | Use case/command, model and port coordination, transaction boundary | JSX or a concrete external adapter |
+| **Infrastructure** | SQLite repository, file service, IPC, or external API implementation | Interface components |
+| **ViewModel / controller** | Reads the model, prepares screen selectors and commands, manages loading/errors and the queue | SQL or unrestricted disk access |
+| **View** | Renders props, available actions, and local interface state; emits events | Business rules or storage implementation |
 
-Направление зависимостей: `View -> ViewModel -> клиентский контракт`; по другую сторону IPC — `Application -> Domain + порты`. Infrastructure реализует порты, а composition root связывает конкретные реализации. Обратных импортов из модели в UI нет.
+Dependency direction is `View -> ViewModel -> client contract`; across IPC it is `Application -> Domain + ports`. Infrastructure implements ports, and the composition root connects concrete implementations. The model must not import UI code.
 
-В React ViewModel удобно выражать обычным hook или контроллером с интерфейсом команд; не требуется переносить Zenject, C#-классы или Unity-state-machine. Открытие меню, фокус, наведение и редактируемый черновик могут оставаться во View. Долгоживущая карточка или правило «как копировать шаблон» — нет.
+In React, a ViewModel can be a regular hook or a controller with a command interface; there is no need to import Zenject, C# classes, or a Unity state machine. Menus, focus, hover, and editing drafts may remain in the View. A persistent card or a template-copying rule may not.
 
-Пример композиции: `BoardView` получает подготовленные колонки и обработчики, `ColumnView` — карточки и действия, `CardPreview` отображает одну карточку. Редактор собирается из `DescriptionEditor`, `ChecklistView`, `AttachmentsView`, `LabelsView`. Изменение раскладки не должно переписывать сохранение или правила задач.
+Composition example: `BoardView` receives prepared lists and handlers, `ColumnView` receives cards and actions, and `CardPreview` renders one card. The editor composes `DescriptionEditor`, `ChecklistView`, `AttachmentsView`, and `LabelsView`. Changing a layout should not rewrite persistence or task rules.
 
-### Схема папок при выделении модулей
+### Directory layout as modules are extracted
 
 ```text
 src/
-  app/                            сборка renderer, навигация, общие provider
-  main/                           Electron composition root, регистрация IPC
+  app/                            renderer composition, navigation, shared providers
+  main/                           Electron composition root and IPC registration
   features/
     tasks/
-      domain/                     чистые типы и правила задач
-      application/                сценарии, команды и порты
-      infrastructure/             SQLite/IPC-адаптеры системы
-      presentation/               view models, controllers, hooks
-      ui/                         React views и составные компоненты
-      contracts.ts                публичные сериализуемые DTO и команды
-    constellations/               аналогично, когда начнётся реализация
-  platform/                       общие адаптеры файлов, backup и настроек
-  integrations/                   сценарии связи систем и внешние адаптеры
-  shared/                         только действительно общие контракты/утилиты
+      domain/                     pure task types and rules
+      application/                use cases, commands, and ports
+      infrastructure/             system-specific SQLite/IPC adapters
+      presentation/               view models, controllers, and hooks
+      ui/                         React views and composed components
+      contracts.ts                public serializable DTOs and commands
+    constellations/               equivalent structure when implementation begins
+  platform/                       shared file, backup, and settings adapters
+  integrations/                   cross-system use cases and external adapters
+  shared/                         genuinely shared contracts and utilities only
 ```
 
-Папки создаются вместе с реализацией. Код `infrastructure`, требующий Node/Electron, включается только в main-сборку; renderer использует клиентский адаптер IPC, а не импортирует backend-сервис. Нельзя обходить границу процессов относительным импортом.
+Create directories together with their implementations. Infrastructure requiring Node/Electron belongs only in the main build; renderer uses an IPC client adapter instead of importing a backend service. Relative imports must not bypass process boundaries.
 
-### Как добавить функцию
+### Adding a feature
 
-1. Определить владельца: Tasks, другая система или общая платформенная возможность. Сформулировать инварианты и сценарий.
-2. Описать вход и результат команды; добавить проверяемый контракт и порты. Существующие ID не заменять названиями или индексами.
-3. Реализовать правило в Domain/Application и конкретное хранение в Infrastructure. При изменении схемы предусмотреть совместимость, миграцию и резервную копию до преобразования существующих данных.
-4. Собрать зависимости в composition root, подключить ограниченный IPC-метод. Не создавать сервис хранения в React-компоненте.
-5. Добавить ViewModel и составные Views, RU/EN, загрузку и отображение ошибки. Повторно использовать общие редактор и вложения через их контракты; текущие привязанные к задачам реализации сначала выделить в адаптер, если они нужны новой системе.
-6. Проверить затронутые инварианты и поведение, затем обновить этот README и `docs/FEATURES.md`.
+1. Identify its owner: Tasks, another system, or a shared platform capability. Define the invariants and use case.
+2. Specify command input and result; add a validated contract and ports. Do not replace stable IDs with names or array indices.
+3. Implement the rule in Domain/Application and concrete persistence in Infrastructure. Schema changes need compatibility, migration, and a backup before transforming existing data.
+4. Assemble dependencies in the composition root and expose a restricted IPC method. Do not instantiate persistence services in React components.
+5. Add the ViewModel and composed Views, RU/EN, loading state, and error presentation. Reuse shared editing and attachment capabilities through their contracts; extract the current task-bound implementation behind an adapter first if another system needs it.
+6. Verify affected invariants and behavior, then update this README and `docs/FEATURES.md`.
 
-Для существующего небольшого изменения достаточно выделить затронутую часть рядом с её текущим модулем. Новый календарь не требует нового хранилища задач, а новая подпись — перестройки всех слоёв.
+For a small existing feature change, extract the affected responsibility next to its current module. A new calendar does not need another task database, and a new label does not require restructuring every layer.
 
-## Хранение
+## Storage
 
-Все рабочие данные — в `A:\MyWorkspace\data`:
+All working data lives in `A:\MyWorkspace\data`:
 
-| Путь | Содержимое |
+| Path | Contents |
 | --- | --- |
-| `workspace.sqlite` | Тексты, доски, карточки, чек-листы, настройки |
-| `attachments` | Оригиналы добавленных файлов |
-| `previews` | Уменьшенные изображения |
-| `backups` | Копии, сохранённые в предложенное по умолчанию место |
-| `runtime` | Служебные файлы Electron и журнал ошибок |
-| `opened` | Копии вложений для открытия внешними программами |
+| `workspace.sqlite` | Text, boards, cards, checklists, and settings |
+| `attachments` | Original imported files |
+| `previews` | Reduced-size images |
+| `backups` | Backups saved in the default suggested location |
+| `runtime` | Electron support files and the error log |
+| `opened` | Attachment copies for opening in external programs |
 
-При добавлении файл копируется в хранилище: перемещение исходника не ломает вложение. Совпадающие по содержимому файлы используют один оригинал. Архивные карточки и шаблоны продолжают удерживать свои вложения; очистка их не удаляет.
+Importing copies the file into storage: moving its source does not break the attachment. Identical file contents share one original. Archived cards and templates retain their references; cleanup does not remove their attachments.
 
-Максимальный размер одного вложения в первой версии — 100 МБ. Для изображений до 25 МБ приложение пробует создать лёгкое превью; оригиналы остаются без изменений. Тексты сохраняются в SQLite, а не в браузерном localStorage.
+The first version limits one attachment to 100 MB. For images below 25 MB, the app attempts to create a lightweight preview; originals remain unchanged. Text is stored in SQLite, not browser localStorage.
 
-Статистика в настройках показывает папку **данных**. Файлы программы, исходники, `node_modules`, кэш установки и тестовые данные `work` в этот показатель не входят. Резервные копии в другом выбранном месте тоже считаются отдельно.
+Settings show the size of the **data directory**. Application files, source code, `node_modules`, installation caches, and test data under `work` are not included. Backups saved to another selected location are counted separately as well.
 
-Данные не отправляются в облако. Локальный HTTP-сервер не запускается. Обычная версия не открывает порт отладки. Интерфейс изолирован от Node.js, системные команды доступны через ограниченные проверяемые операции. Локальное хранение само по себе не шифрует данные и не защищает их от программ, запущенных под той же учётной записью Windows.
+Data is not sent to the cloud. There is no local HTTP server, and normal launches do not open a debugging port. The interface is isolated from Node.js and system operations use restricted, validated commands. Local storage does not itself encrypt data or protect it from other programs running under the same Windows account.
 
-## Продолжение разработки
+## Development
 
-Стек: Electron 45.5, React 19, TypeScript, Vite, встроенная SQLite, Tiptap, dnd-kit. Точные версии зафиксированы в `package-lock.json`.
+Stack: Electron 45.5, React 19, TypeScript, Vite, built-in SQLite, Tiptap, and dnd-kit. Exact versions are pinned in `package-lock.json`.
 
 ```powershell
 Set-Location 'A:\MyWorkspace'
-npm run dev       # собрать и открыть окно
-npm test          # проверки базы и правил
-npm run test:ui   # интеграционные проверки Electron
-npm run make      # собрать приложение и переносимый ZIP
+npm run dev       # build and open the window
+npm test          # model, persistence, and rule checks
+npm run test:ui   # Electron integration scenarios
+npm run make      # package the application and portable ZIP
 ```
 
-`scripts\io-test.cjs` проверяет вставку изображения и настоящий File drag/drop. Предыдущее содержимое системного буфера восстанавливается. Проверки используют отдельные базы под `work`, не пользовательскую папку `data`.
+`scripts\io-test.cjs` verifies image paste and native File drag and drop. It restores the clipboard's previous contents. Tests use separate databases under `work`, not the user's `data` directory, except for the legacy-script caveat below.
 
-### Сборка и дополнительные проверки
+### Build and additional checks
 
-| Команда | Назначение |
+| Command | Purpose |
 | --- | --- |
-| `npm run build` | Проверка TypeScript, Vite → `dist`, esbuild → `dist-electron` |
-| `npm start` | Открывает уже собранные исходники; без предварительной сборки может показать предыдущую версию |
-| `npm run dev` | Собирает и запускает Electron; постоянного dev-сервера/HMR сейчас нет |
-| `npm test` | Node-тесты модели/SQLite и локализации, отдельные тестовые базы |
-| `npm run test:ui` | Сценарии карточек, drag and drop, шаблонов, копий, восстановления и перезапуска в Electron |
-| `node scripts/language-test.cjs` | Переключение RU/EN, сохранение выбора, тексты и заголовки диалогов |
-| `node scripts/io-test.cjs` | Вставка картинки и добавление реального File через drag and drop |
-| `npm run package` | Проверка/сборка исходников и упаковка самостоятельного EXE |
-| `npm run make` | То же, плюс переносимый ZIP через Electron Forge |
+| `npm run build` | TypeScript checking, Vite -> `dist`, esbuild -> `dist-electron` |
+| `npm start` | Opens the previously built sources; without rebuilding it may show the previous version |
+| `npm run dev` | Builds and launches Electron; there is currently no persistent dev server/HMR |
+| `npm test` | Model/SQLite and localization Node tests using separate test databases |
+| `npm run test:ui` | Electron card, drag and drop, template, backup, restore, and restart scenarios |
+| `node scripts/language-test.cjs` | RU/EN switching, persisted selection, text, and dialog titles |
+| `node scripts/io-test.cjs` | Image paste and importing a real File through drag and drop |
+| `npm run package` | Source checking/building and standalone EXE packaging |
+| `npm run make` | The same steps plus a portable ZIP through Electron Forge |
 
-`scripts/language-test.cjs` поддерживает `ROOM_TEST_EXE`: с этой переменной проверяется выбранный упакованный `.exe`, без неё — локальная dev-сборка. Тестовая база выбирается отдельно через `MYWORKSPACE_DATA_DIR`.
+`scripts/language-test.cjs` supports `ROOM_TEST_EXE`: when set, it tests the selected packaged `.exe`; otherwise it tests the local development build. An isolated data directory is supplied through `MYWORKSPACE_DATA_DIR`.
 
-**Известные ограничения старых проверок:** `scripts/ui-smoke.cjs` использует фиксированную папку `work/ui-smoke-data` и предполагает первый запуск. Основной поддерживаемый UI-сценарий — `npm run test:ui`. `scripts/packaged-test.cjs` из первой версии в конце открывает настоящий путь данных и проверяет пустую базу. На пользовательском рабочем пространстве его запускать нельзя: перед дальнейшим использованием нужно изолировать и этот последний шаг. Этот документ не утверждает, что скрипт уже исправлен.
+**Known legacy-test limitations:** `scripts/ui-smoke.cjs` uses a fixed `work/ui-smoke-data` directory and assumes a first launch. The primary supported UI scenario is `npm run test:ui`. The first-version `scripts/packaged-test.cjs` ends by opening the real data path and asserting that the database is empty. Do not run it against a user's workspace: isolate that final step before further use. This documentation does not claim the script has already been fixed.
 
-Проверки документации не требуют запуска приложения. При правках исходников выбирать проверки по затронутым слоям. Прохождение TypeScript/тестов не обновляет пользовательский EXE — для этого требуется упаковка и отдельная проверка результата. Не запускать сборку поверх работающей пользовательской программы и не завершать её принудительно с риском потери черновиков.
+Documentation checks do not require launching the application. For source changes, choose verification based on affected layers. Passing TypeScript/tests does not update the user's EXE: that requires packaging and separate verification of the result. Do not rebuild over a running user application or terminate it forcibly at the risk of losing drafts.
 
-Корень проекта определяется по маркеру `.room-home`, а при его отсутствии — по расположению программы. `MYWORKSPACE_DATA_DIR` — явное переопределение данных, прежде всего для тестов. Файлы сборки и пользовательское хранилище не должны смешиваться.
+The project root is found through the `.room-home` marker; without it, the application location is used. `MYWORKSPACE_DATA_DIR` explicitly overrides the data directory, primarily for tests. Build artifacts and user storage must remain separate.
 
-### Источники принятых правил
+### Sources of the development rules
 
-Подход к composition root, сервисам функций и разделению Model / ViewModel / View адаптирован из правил локального проекта Battle City и [AI Unity Pipeline](https://github.com/SinlessDevil/AI-UnityPipeline/blob/main/AGENTS.md). По [принципам адаптации Pipeline](https://github.com/SinlessDevil/AI-UnityPipeline#step-2-adapt-the-rules-to-the-current-project) здесь записаны фактические технологии и команды этого приложения. Unity, Zenject, Addressables и ограничения игровых сборок к нему не переносятся.
+The composition-root, feature-service, and Model / ViewModel / View approach was adapted from the local Battle City project's rules and [AI Unity Pipeline](https://github.com/SinlessDevil/AI-UnityPipeline/blob/main/AGENTS.md). Following the [Pipeline adaptation principles](https://github.com/SinlessDevil/AI-UnityPipeline#step-2-adapt-the-rules-to-the-current-project), these documents describe this application's actual technologies and commands. Unity, Zenject, Addressables, and game-build constraints are not carried over.
 
-Это первая рабочая версия согласованного режима задач. Расширенные представления, автоматизации, созвездия и подключения к GitHub относятся к следующим этапам.
+This is the first working version of the agreed task-management mode. Advanced views, automations, constellations, and GitHub integrations belong to later stages.
