@@ -2,17 +2,20 @@ import { DatabaseSync } from "node:sqlite";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { EMPTY_DOC, type Snapshot } from "../shared/types";
-import { translate, type Language } from "../shared/i18n";
+import { EMPTY_DOC, type Snapshot } from "../../../shared/types";
+import { translate, type Language } from "../../../shared/i18n";
 import {
   cardIdSchema,
   isTasksCommandName,
   parseTasksCommand,
-} from "../features/tasks/contracts";
-import { placeAt } from "../features/tasks/domain/ordering";
+} from "../contracts";
+import { placeAt } from "../domain/ordering";
+import { migrateTasksSchema } from "./migrations";
+import { readTasksSnapshot } from "./readTasksSnapshot";
 const stamp = () => new Date().toISOString();
 type Row = Record<string, any>;
-export class WorkspaceStore {
+/** SQLite-backed Tasks commands (transaction scripts) and the low-level queries main still uses. */
+export class TasksStore {
   readonly db: DatabaseSync;
   readonly dataDir: string;
   constructor(dataDir: string) {
@@ -37,26 +40,7 @@ export class WorkspaceStore {
       : "ru";
   }
   private migrate() {
-    const version = (this.db.prepare("PRAGMA user_version").get() as Row)
-      .user_version;
-    if (version > 2)
-      throw new Error("Эта база создана более новой версией приложения.");
-    if (version >= 1) return;
-    this.db.exec(`BEGIN;
- CREATE TABLE boards(id TEXT PRIMARY KEY,title TEXT NOT NULL,favorite INTEGER NOT NULL DEFAULT 0,archived INTEGER NOT NULL DEFAULT 0,createdAt TEXT NOT NULL);
- CREATE TABLE lists(id TEXT PRIMARY KEY,boardId TEXT NOT NULL REFERENCES boards(id) ON DELETE CASCADE,title TEXT NOT NULL,position REAL NOT NULL,archived INTEGER NOT NULL DEFAULT 0);
- CREATE TABLE cards(id TEXT PRIMARY KEY,listId TEXT NOT NULL REFERENCES lists(id) ON DELETE CASCADE,title TEXT NOT NULL,description TEXT NOT NULL,position REAL NOT NULL,done INTEGER NOT NULL DEFAULT 0,archived INTEGER NOT NULL DEFAULT 0,isTemplate INTEGER NOT NULL DEFAULT 0,due TEXT,coverId TEXT,createdAt TEXT NOT NULL,updatedAt TEXT NOT NULL);
- CREATE TABLE checklists(id TEXT PRIMARY KEY,cardId TEXT NOT NULL REFERENCES cards(id) ON DELETE CASCADE,title TEXT NOT NULL,position REAL NOT NULL);
- CREATE TABLE items(id TEXT PRIMARY KEY,checklistId TEXT NOT NULL REFERENCES checklists(id) ON DELETE CASCADE,title TEXT NOT NULL,done INTEGER NOT NULL DEFAULT 0,position REAL NOT NULL);
- CREATE TABLE labels(id TEXT PRIMARY KEY,boardId TEXT NOT NULL REFERENCES boards(id) ON DELETE CASCADE,title TEXT NOT NULL,color TEXT NOT NULL);
- CREATE TABLE card_labels(cardId TEXT NOT NULL REFERENCES cards(id) ON DELETE CASCADE,labelId TEXT NOT NULL REFERENCES labels(id) ON DELETE CASCADE,PRIMARY KEY(cardId,labelId));
- CREATE TABLE blobs(hash TEXT PRIMARY KEY,size INTEGER NOT NULL,mime TEXT NOT NULL,hasPreview INTEGER NOT NULL DEFAULT 0);
- CREATE TABLE attachments(id TEXT PRIMARY KEY,cardId TEXT NOT NULL REFERENCES cards(id) ON DELETE CASCADE,blobHash TEXT NOT NULL REFERENCES blobs(hash),name TEXT NOT NULL,createdAt TEXT NOT NULL);
- CREATE TABLE comments(id TEXT PRIMARY KEY,cardId TEXT NOT NULL REFERENCES cards(id) ON DELETE CASCADE,text TEXT NOT NULL,createdAt TEXT NOT NULL);
- CREATE TABLE activity(id TEXT PRIMARY KEY,cardId TEXT NOT NULL REFERENCES cards(id) ON DELETE CASCADE,message TEXT NOT NULL,createdAt TEXT NOT NULL);
- CREATE TABLE settings(key TEXT PRIMARY KEY,value TEXT NOT NULL);
- CREATE INDEX cards_list ON cards(listId,position);CREATE INDEX lists_board ON lists(boardId,position);CREATE INDEX attachments_card ON attachments(cardId);CREATE INDEX items_checklist ON items(checklistId,position);CREATE INDEX activity_card ON activity(cardId,createdAt);
- INSERT INTO settings VALUES('showWelcome','true');INSERT INTO settings VALUES('lastBoardId','null');PRAGMA user_version=1;COMMIT;`);
+    migrateTasksSchema(this.db);
   }
   close() {
     this.db.close();
@@ -96,48 +80,7 @@ export class WorkspaceStore {
     );
   }
   snapshot(): Snapshot {
-    const flags = (rows: Row[], names: string[]) =>
-      rows.map((r) => {
-        for (const k of names) r[k] = Boolean(r[k]);
-        return r;
-      });
-    return {
-      boards: flags(this.all("SELECT * FROM boards ORDER BY createdAt"), [
-        "favorite",
-        "archived",
-      ]),
-      lists: flags(this.all("SELECT * FROM lists ORDER BY position"), [
-        "archived",
-      ]),
-      cards: flags(this.all("SELECT * FROM cards ORDER BY position"), [
-        "done",
-        "archived",
-        "isTemplate",
-      ]),
-      checklists: this.all("SELECT * FROM checklists ORDER BY position"),
-      items: flags(this.all("SELECT * FROM items ORDER BY position"), ["done"]),
-      labels: this.all("SELECT * FROM labels"),
-      cardLabels: this.all("SELECT * FROM card_labels"),
-      attachments: flags(
-        this.all(
-          "SELECT a.*,b.size,b.mime,b.hasPreview FROM attachments a JOIN blobs b ON b.hash=a.blobHash ORDER BY a.createdAt",
-        ),
-        ["hasPreview"],
-      ),
-      comments: this.all("SELECT * FROM comments ORDER BY createdAt"),
-      activity: this.all(
-        "SELECT * FROM activity ORDER BY createdAt DESC LIMIT 5000",
-      ),
-      settings: {
-        language: this.language,
-        showWelcome: JSON.parse(
-          this.get("SELECT value FROM settings WHERE key='showWelcome'")!.value,
-        ),
-        lastBoardId: JSON.parse(
-          this.get("SELECT value FROM settings WHERE key='lastBoardId'")!.value,
-        ),
-      },
-    } as Snapshot;
+    return readTasksSnapshot(this.db, this.language);
   }
   apply(operation: string, input: unknown): Snapshot {
     this.transaction(() => this.mutate(operation, input));

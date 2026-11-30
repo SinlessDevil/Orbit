@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import { WorkspaceStore } from "../src/main/store";
+import { TasksStore } from "../src/features/tasks/infrastructure/SqliteTasksStore";
 import { ConstellationsService } from "../src/features/constellations/application/service";
 import {
   SqliteConstellationsRepository,
@@ -27,7 +27,7 @@ const files: FileStoragePort = {
 };
 function fixture() {
   const directory = path.resolve("work", "constellations-" + randomUUID()),
-    store = new WorkspaceStore(directory);
+    store = new TasksStore(directory);
   return {
     directory,
     store,
@@ -41,7 +41,7 @@ function fixture() {
 }
 test("Schema migration preserves Tasks; spaces, documents and 3D views survive reopening", () => {
   const directory = path.resolve("work", "migration-" + randomUUID());
-  let store = new WorkspaceStore(directory);
+  let store = new TasksStore(directory);
   const before = store.apply("board.create", { title: "Keep my tasks" });
   assert.equal(store.db.prepare("PRAGMA user_version").get()?.user_version, 1);
   let service = new ConstellationsService(
@@ -84,7 +84,7 @@ test("Schema migration preserves Tasks; spaces, documents and 3D views survive r
     viewport: { x: 12, y: 23, zoom: 0.8 },
   });
   store.close();
-  store = new WorkspaceStore(directory);
+  store = new TasksStore(directory);
   service = new ConstellationsService(
     new SqliteConstellationsRepository(store.db),
     files,

@@ -32,7 +32,7 @@ import { DatabaseSync, backup as sqliteBackup } from "node:sqlite";
 import * as yazl from "yazl";
 import * as yauzl from "yauzl";
 import { z } from "zod";
-import { WorkspaceStore } from "./store";
+import { TasksStore } from "../features/tasks/infrastructure/SqliteTasksStore";
 import type { StorageStats } from "../shared/types";
 function findHome() {
   let cursor = app.isPackaged
@@ -86,7 +86,7 @@ protocol.registerSchemesAsPrivileged([
   },
 ]);
 let win: BrowserWindow | null = null,
-  store: WorkspaceStore,
+  store: TasksStore,
   restoring = false;
 let modules: ReturnType<typeof composeModules>;
 let backupReaders = 0;
@@ -392,12 +392,12 @@ async function restoreArchive(file: string) {
   await fsp.rename(current, old);
   try {
     await fsp.rename(dbPath, current);
-    store = new WorkspaceStore(DATA);
+    store = new TasksStore(DATA);
     modules = composeModules(store, DATA, log);
   } catch (e) {
     await fsp.unlink(current).catch(() => {});
     await fsp.rename(old, current);
-    store = new WorkspaceStore(DATA);
+    store = new TasksStore(DATA);
     modules = composeModules(store, DATA, log);
     throw e;
   }
@@ -670,7 +670,7 @@ if (!app.requestSingleInstanceLock()) {
       const existingDatabase = fs.existsSync(
         path.join(DATA, "workspace.sqlite"),
       );
-      store = new WorkspaceStore(DATA);
+      store = new TasksStore(DATA);
       if (
         existingDatabase &&
         Number(store.db.prepare("PRAGMA user_version").get()?.user_version) ===

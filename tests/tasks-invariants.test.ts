@@ -3,17 +3,17 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import { WorkspaceStore } from "../src/main/store";
+import { TasksStore } from "../src/features/tasks/infrastructure/SqliteTasksStore";
 import { translate } from "../src/shared/i18n";
 
 function fresh() {
   const dir = path.resolve("work", "invariants-" + randomUUID());
-  const store = new WorkspaceStore(dir);
+  const store = new TasksStore(dir);
   const s = store.apply("board.create", { title: "Доска" });
   return { dir, store, board: s.boards[0], lists: s.lists };
 }
 
-const activeOrder = (store: WorkspaceStore, listId: string) =>
+const activeOrder = (store: TasksStore, listId: string) =>
   store
     .snapshot()
     .cards.filter((c) => c.listId === listId && !c.archived && !c.isTemplate)
@@ -40,7 +40,7 @@ test("Позиции карточек после перемещений непр
   const before = titles();
   assert.deepEqual(before, ["4", "3", "1"]);
   store.close();
-  const reopened = new WorkspaceStore(dir);
+  const reopened = new TasksStore(dir);
   assert.deepEqual(
     reopened
       .snapshot()
@@ -87,11 +87,7 @@ test("Ошибка команды откатывает транзакцию це
 test("Удаление несуществующих объектов — ошибка, а не тихий успех", () => {
   const { store } = fresh();
   for (const op of ["item.delete", "label.delete", "comment.delete"])
-    assert.throws(
-      () => store.apply(op, { id: randomUUID() }),
-      /не найден/,
-      op,
-    );
+    assert.throws(() => store.apply(op, { id: randomUUID() }), /не найден/, op);
   store.close();
 });
 
@@ -155,7 +151,14 @@ test("Обложка — только изображение этой же ка�
   let s = store.apply("card.create", { listId: lists[0].id, title: "A" });
   s = store.apply("card.create", { listId: lists[0].id, title: "B" });
   const [a, b] = s.cards;
-  store.addAttachment(a.id, "b".repeat(64), "doc.pdf", 5, "application/pdf", false);
+  store.addAttachment(
+    a.id,
+    "b".repeat(64),
+    "doc.pdf",
+    5,
+    "application/pdf",
+    false,
+  );
   store.addAttachment(b.id, "c".repeat(64), "img.png", 5, "image/png", true);
   s = store.snapshot();
   const pdf = s.attachments.find((x) => x.cardId === a.id)!;
@@ -173,7 +176,10 @@ test("Обложка — только изображение этой же ка�
 });
 
 test("У каждой ошибки Tasks есть английский перевод", () => {
-  const source = fs.readFileSync(path.resolve("src/main/store.ts"), "utf8");
+  const source = fs.readFileSync(
+    path.resolve("src/features/tasks/infrastructure/SqliteTasksStore.ts"),
+    "utf8",
+  );
   const messages = [...source.matchAll(/new Error\(\s*"([^"]+)"/g)].map(
     (m) => m[1],
   );

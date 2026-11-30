@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import { WorkspaceStore } from "../src/main/store";
+import { TasksStore } from "../src/features/tasks/infrastructure/SqliteTasksStore";
 const folder = path.resolve("work", "store-test-" + randomUUID());
-const store = new WorkspaceStore(folder);
+const store = new TasksStore(folder);
 test("Доски, порядок, полный цикл карточки, шаблон и сохранение после перезапуска", () => {
   let s = store.snapshot();
   assert.equal(s.boards.length, 0);
@@ -121,7 +121,7 @@ test("Доски, порядок, полный цикл карточки, шаб
   assert.equal(s.cards.find((c) => c.id === card.id)!.archived, true);
   assert.equal(store.unusedBlobs().length, 0);
   store.close();
-  const reopened = new WorkspaceStore(folder);
+  const reopened = new TasksStore(folder);
   s = reopened.snapshot();
   assert.equal(s.boards[0].favorite, true);
   assert.equal(s.cards.find((c) => c.id === card.id)!.description, description);
@@ -131,7 +131,7 @@ test("Доски, порядок, полный цикл карточки, шаб
   reopened.close();
 });
 test("Валидация не позволяет сломать данные или подставить исполняемую ссылку", () => {
-  const db = new WorkspaceStore(
+  const db = new TasksStore(
     path.resolve("work", "validation-" + randomUUID()),
   );
   let s = db.apply("board.create", { title: "Проверка" });
@@ -168,7 +168,7 @@ test("Валидация не позволяет сломать данные и�
   db.close();
 });
 test("Перенос между досками снимает чужие метки и сохраняет содержимое", () => {
-  const db = new WorkspaceStore(path.resolve("work", "move-" + randomUUID()));
+  const db = new TasksStore(path.resolve("work", "move-" + randomUUID()));
   let s = db.apply("board.create", { title: "Одна" });
   const b1 = s.boards[0],
     list = s.lists[0];

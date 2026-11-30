@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { WorkspaceStore } from "../../main/store";
+import type { TasksStore } from "../../features/tasks/infrastructure/SqliteTasksStore";
 import {
   SqliteConstellationsRepository,
   constellationReferences,
@@ -17,7 +17,7 @@ export const fileReferenceSources: readonly FileReferenceSource[] = [
   },
 ];
 export function composeModules(
-  store: WorkspaceStore,
+  store: TasksStore,
   dataDir: string,
   log: (error: unknown) => void,
 ) {
