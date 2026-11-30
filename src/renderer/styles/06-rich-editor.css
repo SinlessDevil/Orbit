@@ -1,0 +1,90 @@
+/* Shared rich text editor (Tiptap). */
+.rich-editor {
+  margin-left: 29px;
+  border: 1px solid var(--gray-07);
+  border-radius: 7px;
+  overflow: hidden;
+  background: var(--gray-03);
+}
+.editor-toolbar {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 5px 6px;
+  border-bottom: 1px solid var(--gray-06);
+  background: var(--gray-04);
+}
+.editor-toolbar .icon-button {
+  width: 27px;
+  min-height: 27px;
+}
+.editor-toolbar .icon-button.active {
+  background: var(--green-05);
+  color: var(--green-16);
+}
+.toolbar-divider {
+  height: 16px;
+  border-left: 1px solid var(--gray-08);
+  margin: 0 4px;
+}
+.tiptap {
+  font-size: 13px;
+  line-height: 1.8;
+  min-height: 120px;
+  padding: 13px 15px;
+  color: var(--gray-16);
+  overflow-wrap: anywhere;
+  outline-offset: -2px !important;
+}
+.tiptap p {
+  margin: 0 0 10px;
+}
+.tiptap p:last-child {
+  margin: 0;
+}
+.tiptap h2 {
+  font-size: 18px;
+  margin: 15px 0 8px;
+}
+.tiptap h3 {
+  font-size: 15px;
+  margin: 12px 0 7px;
+}
+.tiptap ul,
+.tiptap ol {
+  padding-left: 22px;
+  margin: 7px 0;
+}
+.tiptap li p {
+  margin: 0;
+}
+.tiptap blockquote {
+  border-left: 3px solid var(--green-08);
+  margin: 12px 0;
+  padding-left: 13px;
+  color: var(--green-13);
+}
+.tiptap pre {
+  background: var(--gray-02);
+  padding: 12px;
+  border-radius: 4px;
+  font:
+    12px/1.7 Consolas,
+    monospace;
+  overflow: auto;
+}
+.tiptap code {
+  font-family: Consolas, monospace;
+  background: var(--gray-02);
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+.tiptap a {
+  text-decoration: underline;
+}
+.tiptap p:only-child:empty:before {
+  content: attr(data-placeholder);
+  color: var(--blue-04);
+  pointer-events: none;
+}

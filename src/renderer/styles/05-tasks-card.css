@@ -1,0 +1,232 @@
+/* Tasks: card dialog layout, quick actions, labels, sections. */
+.card-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(1120px, 100%);
+  max-height: calc(100vh - 52px);
+  height: 850px;
+  border: 1px solid var(--gray-07);
+  border-radius: 12px;
+  background: var(--gray-04);
+  box-shadow: 0 25px 100px var(--overlay-05);
+  overflow: hidden;
+}
+.card-dialog-header {
+  height: 51px;
+  min-height: 51px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 15px 0 22px;
+  border-bottom: 1px solid var(--gray-06);
+  background: var(--gray-04);
+}
+.card-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-size: 11px;
+  color: var(--gray-13);
+  min-width: 0;
+}
+.card-breadcrumb > span:first-child {
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.card-breadcrumb select {
+  font-size: 11px;
+  max-width: 240px;
+  padding: 4px 7px;
+  background: var(--gray-05);
+  border-color: var(--gray-08);
+}
+.chip {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: var(--amber-01);
+  color: var(--amber-04);
+  font-size: 10px;
+}
+.card-dialog-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+}
+.card-main {
+  padding: 23px 27px 25px;
+  overflow: auto;
+  min-width: 0;
+}
+.card-title-row {
+  display: flex;
+  gap: 13px;
+  align-items: flex-start;
+  margin-bottom: 13px;
+}
+.card-title-input {
+  border: 0;
+  background: transparent;
+  padding: 2px 0;
+  font-size: 25px;
+  line-height: 1.35;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+  flex: 1;
+  min-width: 0;
+  resize: vertical;
+  min-height: 72px;
+}
+.card-title-input:focus-visible {
+  outline-offset: 4px;
+}
+.card-quick-actions {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 0 0 17px 36px;
+}
+.card-quick-actions > button,
+.card-quick-actions summary {
+  font-size: 11px;
+  min-height: 29px;
+  padding: 5px 8px;
+  white-space: nowrap;
+}
+.date-control {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 5px 0 8px;
+  background: var(--gray-04);
+  border: 1px solid var(--gray-06);
+  border-radius: 6px;
+  height: 29px;
+  color: var(--gray-14);
+}
+.date-control input {
+  border: 0;
+  background: transparent;
+  padding: 3px 0;
+  font-size: 11px;
+  width: 113px;
+}
+.card-labels {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 0 0 20px 36px;
+}
+.label-fill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 4px;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 500;
+}
+.label-sage {
+  background: var(--green-05) !important;
+  color: var(--green-16) !important;
+}
+.label-blue {
+  background: var(--blue-02) !important;
+  color: var(--blue-09) !important;
+}
+.label-violet {
+  background: var(--violet-01) !important;
+  color: var(--violet-02) !important;
+}
+.label-amber {
+  background: var(--amber-02) !important;
+  color: var(--amber-05) !important;
+}
+.label-rose {
+  background: var(--red-02) !important;
+  color: var(--red-06) !important;
+}
+.label-gray {
+  background: var(--gray-08) !important;
+  color: var(--gray-17) !important;
+}
+.label-panel {
+  left: 0;
+  right: auto;
+  width: 265px;
+  max-height: 390px;
+  overflow: auto;
+}
+.label-choice {
+  display: flex;
+  gap: 5px;
+}
+.label-choice > button:first-child {
+  flex: 1;
+  justify-content: space-between;
+  border: 0;
+  text-align: left;
+  min-height: 31px;
+}
+.label-choice > .icon-button {
+  width: 24px;
+}
+.new-label {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  border-top: 1px solid var(--gray-08);
+  padding: 13px 5px 4px;
+  margin-top: 8px;
+}
+.new-label input {
+  font-size: 12px;
+  width: 100%;
+}
+.color-choices {
+  display: flex;
+  gap: 6px;
+}
+.color-choices button {
+  width: 29px;
+  height: 25px;
+  min-height: 25px;
+  padding: 0;
+  border: 1px solid transparent;
+}
+.color-choices button.selected {
+  outline: 1px solid var(--gray-17);
+  outline-offset: 2px;
+}
+.new-label > button {
+  font-size: 12px;
+}
+.card-section {
+  margin: 24px 0 0;
+}
+.card-section h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--gray-17);
+  font-size: 13px;
+  margin-bottom: 13px;
+  min-height: 25px;
+}
+.card-section h3 > svg {
+  color: var(--gray-14);
+  flex-shrink: 0;
+}
+.section-note {
+  font-size: 10px;
+  color: var(--gray-12);
+  margin-left: auto;
+  font-weight: 400;
+}

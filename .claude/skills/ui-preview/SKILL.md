@@ -19,4 +19,4 @@ Save it in the user's project or `work/mockups/<name>.html` (never in `data/`), 
 ## B. Screenshots of the app
 - Main screens: `npm run build`, then `node scripts/ui-screens.cjs <name>` → `work/screens/<name>/` (welcome, board, card, 3D).
 - Idea space with hubs and images: `node scripts/space-demo.cjs <name>`.
-Both use isolated data directories. Colors come only from the token blocks at the top of `styles.css` / `constellations.css`.
+Both use isolated data directories. Colors come only from `src/renderer/styles/00-tokens.css` and the token block at the top of `constellations.css`.

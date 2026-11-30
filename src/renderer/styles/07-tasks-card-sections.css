@@ -1,0 +1,309 @@
+/* Tasks: checklists, attachments, footer, journal, image viewer. */
+.checklist-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.checklist-heading h3 {
+  margin: 0;
+  min-width: 0;
+}
+.checklist-heading h3 .heading-button {
+  font-size: 13px;
+  font-weight: 600;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  justify-content: flex-start;
+  min-height: 25px;
+}
+.checklist-heading > div {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.checklist-heading > div > .text-button {
+  font-size: 10px;
+}
+.checklist-progress {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 10px 0 14px;
+}
+.checklist-progress > span {
+  font-size: 10px;
+  color: var(--gray-14);
+  min-width: 25px;
+}
+.checklist-progress > div {
+  height: 4px;
+  flex: 1;
+  background: var(--gray-07);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.checklist-progress i {
+  display: block;
+  height: 100%;
+  background: var(--green-14);
+  border-radius: 3px;
+  transition: width 0.2s;
+}
+.check-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 6px 3px;
+  border-radius: 4px;
+}
+.check-item:hover {
+  background: var(--gray-05);
+}
+.check-item > label {
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+.check-item input {
+  margin: 3px 0 0;
+}
+.check-item label > span {
+  font-size: 12px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.check-item.done label > span {
+  color: var(--gray-12);
+  text-decoration: line-through;
+}
+.item-actions {
+  display: flex;
+  gap: 0;
+}
+.item-actions .icon-button {
+  width: 22px;
+  min-height: 23px;
+  padding: 3px;
+  opacity: 0.45;
+}
+.check-item:hover .item-actions .icon-button,
+.item-actions:focus-within .icon-button {
+  opacity: 1;
+}
+.checklist-add {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 0 0;
+  padding: 4px 3px;
+  color: var(--green-11);
+}
+.checklist-add input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: 12px;
+  padding: 5px 4px;
+}
+.checklist-add input:focus {
+  background: var(--gray-03);
+  border-color: var(--green-07);
+}
+.attachments-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-left: 29px;
+}
+.attachment {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+}
+.attachment-preview {
+  background: var(--gray-03);
+  border: 1px solid var(--gray-06);
+  width: 92px;
+  height: 66px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  padding: 0;
+  overflow: hidden;
+  color: var(--blue-05);
+}
+.attachment-preview img {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+}
+.attachment-info {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.attachment-info > span {
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.attachment-info > small {
+  font-size: 10px;
+  color: var(--blue-05);
+}
+.attachment-actions {
+  display: flex;
+  gap: 8px;
+}
+.attachment-actions .text-button {
+  font-size: 10px;
+}
+.attachment-empty {
+  border: 1px dashed var(--blue-01);
+  border-radius: 6px;
+  padding: 16px;
+  font-size: 11px;
+  color: var(--blue-05);
+  margin-left: 29px;
+  line-height: 1.7;
+}
+.section-buttons {
+  display: flex;
+  gap: 7px;
+  margin: 12px 0 0 29px;
+}
+.section-buttons button {
+  font-size: 11px;
+  min-height: 29px;
+  padding: 5px 8px;
+}
+.card-footer {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--gray-07);
+  margin-top: 26px;
+  padding-top: 18px;
+  padding-left: 29px;
+}
+.card-footer > button {
+  font-size: 11px;
+  min-height: 29px;
+  padding: 5px 8px;
+}
+.card-journal {
+  border-left: 1px solid var(--gray-07);
+  background: var(--gray-04);
+  padding: 21px 20px;
+  overflow: auto;
+}
+.card-journal > h3 {
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 18px;
+}
+.card-journal > form {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  align-items: flex-end;
+}
+.card-journal textarea {
+  font-size: 12px;
+  width: 100%;
+  background: var(--gray-04);
+  border-color: var(--gray-08);
+  padding: 10px;
+  line-height: 1.6;
+  min-height: 75px;
+}
+.card-journal > form > button {
+  font-size: 10px;
+  min-height: 27px;
+  padding: 4px 8px;
+}
+.journal-entries {
+  display: flex;
+  flex-direction: column;
+  gap: 19px;
+  margin-top: 25px;
+}
+.journal-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+.entry-symbol {
+  color: var(--green-10);
+  flex-shrink: 0;
+  padding-top: 3px;
+}
+.journal-entry p {
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--gray-14);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.journal-entry.comment p {
+  color: var(--gray-17);
+}
+.journal-entry time {
+  display: block;
+  font-size: 9px;
+  color: var(--blue-05);
+  margin-top: 5px;
+}
+.journal-entry .text-button {
+  font-size: 9px;
+  padding: 1px 0;
+  min-height: 18px;
+}
+.lightbox {
+  position: fixed;
+  inset: 0;
+  background: var(--overlay-06);
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  padding: 24px;
+  gap: 25px;
+  backdrop-filter: blur(8px);
+}
+.lightbox > header {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  width: 100%;
+  font-size: 13px;
+}
+.lightbox > header > span {
+  margin-right: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lightbox > header > button {
+  font-size: 11px;
+}
+.lightbox > img {
+  max-width: 100%;
+  max-height: calc(100vh - 130px);
+  object-fit: contain;
+  min-height: 0;
+}

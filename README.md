@@ -120,7 +120,8 @@ MyWorkspace/
 │     ├─ StoragePanel.tsx           settings, storage statistics, backup and restore
 │     ├─ i18n.tsx                   useT (shell) and language selector
 │     ├─ env.d.ts                   Vite declarations
-│     └─ styles.css                 current styling
+│     ├─ styles.css                 imports styles/ parts in cascade order
+│     └─ styles/                    00-tokens … 11-html-preview: tokens, base, shell, Tasks board/card, editor, panels, responsive
 ├─ tests/                          model, persistence, localization, and Tasks invariant checks
 ├─ scripts/                        build tools, Electron checks, ui-screens.cjs reference screenshots
 ├─ assets/app.ico                  application icon

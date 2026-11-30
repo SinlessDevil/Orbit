@@ -3,10 +3,13 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
-const files = [
-  "src/renderer/styles.css",
-  "src/features/constellations/ui/constellations.css",
-];
+function cssFiles(dir: string): string[] {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = path.join(dir, e.name);
+    return e.isDirectory() ? cssFiles(p) : e.name.endsWith(".css") ? [p] : [];
+  });
+}
+const files = cssFiles(path.resolve("src"));
 const HEX = /#[0-9a-fA-F]{3,8}\b/g;
 const TOKEN = /^\s*--[a-z0-9-]+-\d{2}:\s*#[0-9a-fA-F]{3,8};\s*$/;
 

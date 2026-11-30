@@ -1,0 +1,73 @@
+/* Responsive overrides (must stay after the rules they override). */
+@media (max-width: 1100px) {
+  .sidebar {
+    width: 195px;
+    min-width: 195px;
+  }
+  .workspace-topbar {
+    padding: 0 20px;
+  }
+  .board-toolbar {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+  .board-filterbar {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+  .board-canvas {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+  .board-column {
+    width: 263px;
+    min-width: 263px;
+  }
+  .card-dialog-columns {
+    grid-template-columns: minmax(0, 1fr) 260px;
+  }
+  .card-main {
+    padding: 20px;
+  }
+  .card-journal {
+    padding: 20px 15px;
+  }
+  .card-title-input {
+    font-size: 23px;
+  }
+  .card-quick-actions {
+    margin-left: 0;
+  }
+  .section-note {
+    display: none;
+  }
+}
+@media (max-width: 950px) {
+  .autosave-state {
+    font-size: 9px;
+  }
+  .workspace-location > span:last-child {
+    max-width: 190px;
+  }
+  .board-heading h1 {
+    font-size: 22px;
+  }
+  .board-task-count {
+    display: none;
+  }
+  .card-dialog-columns {
+    grid-template-columns: minmax(0, 1fr) 230px;
+  }
+  .modal-backdrop {
+    padding: 16px;
+  }
+  .card-dialog {
+    max-height: calc(100vh - 32px);
+  }
+  .card-journal {
+    padding: 18px 12px;
+  }
+  .checklist-heading {
+    flex-wrap: wrap;
+  }
+}

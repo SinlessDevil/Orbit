@@ -1,0 +1,61 @@
+/* Prompt dialog and toast. */
+.prompt-layer {
+  z-index: 150;
+}
+.prompt-dialog {
+  width: 440px;
+  max-width: 100%;
+  background: var(--gray-04);
+  border: 1px solid var(--blue-03);
+  border-radius: 11px;
+  padding: 22px;
+  box-shadow: 0 20px 90px var(--overlay-04);
+}
+.prompt-dialog > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 13px;
+}
+.prompt-dialog h2 {
+  font-size: 18px;
+}
+.prompt-dialog .field {
+  margin-top: 18px;
+}
+.prompt-dialog .field input {
+  width: 100%;
+}
+.prompt-dialog > footer {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 23px;
+}
+.prompt-dialog > footer button {
+  font-size: 12px;
+}
+.toast {
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(680px, calc(100vw - 44px));
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 12px 15px;
+  background: var(--green-03);
+  border: 1px solid var(--green-07);
+  box-shadow: 0 5px 30px var(--overlay-03);
+  border-radius: 9px;
+  color: var(--gray-18);
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.toast > .icon-button {
+  flex-shrink: 0;
+}

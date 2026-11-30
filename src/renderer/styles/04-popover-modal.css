@@ -1,0 +1,79 @@
+/* Shared popovers and modal backdrop. */
+.popover {
+  position: relative;
+}
+.popover > summary {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--gray-06);
+  border-radius: 6px;
+  padding: 6px 9px;
+  list-style: none;
+  min-height: 32px;
+  background: var(--gray-04);
+  cursor: pointer;
+  font-size: 12px;
+}
+.popover > summary::-webkit-details-marker {
+  display: none;
+}
+.popover[open] > summary,
+.popover > summary:hover {
+  background: var(--gray-06);
+}
+.popover-panel {
+  position: absolute;
+  z-index: 35;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 210px;
+  padding: 6px;
+  background: var(--gray-04);
+  border: 1px solid var(--gray-08);
+  border-radius: 8px;
+  box-shadow: 0 8px 30px var(--overlay-02);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.popover-panel > button {
+  justify-content: flex-start;
+  font-size: 12px;
+  border-color: transparent;
+  background: transparent;
+  padding: 7px 9px;
+  text-align: left;
+}
+.popover-panel > button:hover {
+  background: var(--gray-06);
+}
+.popover-panel h4 {
+  padding: 5px 6px 10px;
+  color: var(--gray-15);
+}
+.column-menu > .popover-panel {
+  right: -5px;
+}
+.board-menu > .popover-panel {
+  right: 0;
+}
+.column-menu > summary {
+  border-color: transparent;
+  background: transparent;
+}
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--overlay-04);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 26px;
+  backdrop-filter: blur(3px);
+  z-index: 50;
+}
+.card-layer {
+  z-index: 50;
+}
