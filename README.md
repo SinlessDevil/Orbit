@@ -103,7 +103,7 @@ MyWorkspace/
 │  │     ├─ application/             TasksService (command rules, no SQL), ports.ts (TasksRepository, clock)
 │  │     ├─ presentation/            TasksContext, useTasksController, useCardEditor, board/card selectors, activityText
 │  │     ├─ infrastructure/          SqliteTasksRepository, migrations, readTasksSnapshot, createTasksService, file references
-│  │     └─ ui/                      Board, CardDialog + card-editor/ sections, DescriptionEditor, Templates/Archive panels
+│  │     └─ ui/                      Board (+ board/: Column, CardTile, NewCardForm, useBoardDnd), CardDialog + card-editor/, DescriptionEditor, TasksWorkspace, BoardNavigation, Templates/Archive panels
 │  ├─ platform/
 │  │  ├─ preview/                  HTML preview contract, room-preview protocol (main), viewer dialog (ui)
 │  │  ├─ files/                    shared file port, Electron adapter, reference registry, media URLs

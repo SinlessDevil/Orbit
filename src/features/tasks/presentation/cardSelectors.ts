@@ -1,5 +1,6 @@
 // Pure card-editor selectors. No React; unit-tested directly.
-import type { Snapshot } from "../../../shared/types";
+import type { Card, Snapshot } from "../../../shared/types";
+import { documentText } from "../../../platform/text/document";
 
 export interface JournalEntry {
   id: string;
@@ -46,3 +47,28 @@ export const cardLabels = (data: Snapshot, cardId: string) =>
     .filter((cl) => cl.cardId === cardId)
     .map((cl) => data.labels.find((l) => l.id === cl.labelId))
     .filter((l): l is Snapshot["labels"][number] => Boolean(l));
+
+/** What a card tile shows: cover, labels, checklist progress and indicators. */
+export function cardSummary(data: Snapshot, card: Card, now: Date) {
+  const attachments = data.attachments.filter((a) => a.cardId === card.id);
+  const checklistIds = new Set(
+    data.checklists.filter((c) => c.cardId === card.id).map((c) => c.id),
+  );
+  const items = data.items.filter((i) => checklistIds.has(i.checklistId));
+  const hasDescription = documentText(card.description).trim().length > 0;
+  return {
+    cover: attachments.find((a) => a.id === card.coverId),
+    labels: cardLabels(data, card.id),
+    attachmentCount: attachments.length,
+    checklistTotal: items.length,
+    checklistDone: items.filter((i) => i.done).length,
+    hasDescription,
+    /** Due date has passed (end of that day, local time). */
+    overdue: card.due ? new Date(card.due + "T23:59:59") < now : false,
+    hasIndicators:
+      hasDescription ||
+      items.length > 0 ||
+      attachments.length > 0 ||
+      !!card.due,
+  };
+}

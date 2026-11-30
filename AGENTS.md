@@ -71,7 +71,7 @@ Write `AGENTS.md` and `README.md` in English. Chat responses and user-facing rep
 ## Size limits
 
 - A source file above ~400 lines or a React component above ~250 lines must not grow further. Before adding code there, extract the responsibility you are touching (a hook, a section component, a domain function) in the same task.
-- Legacy files that already exceed the limit (`src/renderer/styles.css`, `src/features/tasks/ui/Board.tsx`) shrink over time; they never receive a new independent responsibility.
+- Legacy files that already exceed the limit (`src/renderer/styles.css`) shrink over time; they never receive a new independent responsibility.
 
 ## Recipe: adding or changing a Tasks command
 

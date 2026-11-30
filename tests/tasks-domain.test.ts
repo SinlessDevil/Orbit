@@ -152,3 +152,58 @@ test("События карточки: кодирование, старые за
   assert.match(activityText("en", due), /^Due date set: December 15, 2026$/);
   assert.match(activityText("ru", due), /^Установлен срок: 15 декабря 2026/);
 });
+
+test("Сводка плитки карточки: обложка, прогресс, просрочка, индикаторы", async () => {
+  const { cardSummary } =
+    await import("../src/features/tasks/presentation/cardSelectors");
+  const doc = (text: string) =>
+    JSON.stringify({
+      type: "doc",
+      content: [
+        { type: "paragraph", content: text ? [{ type: "text", text }] : [] },
+      ],
+    });
+  const data = {
+    attachments: [
+      { id: "a1", cardId: "c", blobHash: "h", hasPreview: true },
+      { id: "a2", cardId: "c", blobHash: "h2", hasPreview: false },
+    ],
+    checklists: [
+      { id: "k", cardId: "c" },
+      { id: "k2", cardId: "other" },
+    ],
+    items: [
+      { id: "i1", checklistId: "k", done: true },
+      { id: "i2", checklistId: "k", done: false },
+      { id: "i3", checklistId: "k2", done: true },
+    ],
+    labels: [],
+    cardLabels: [],
+  } as never;
+  const now = new Date("2026-12-10T12:00:00");
+  const card = {
+    id: "c",
+    coverId: "a1",
+    description: doc("Текст"),
+    due: "2026-12-09",
+  } as never;
+  const s = cardSummary(data, card, now);
+  assert.equal(s.cover?.id, "a1");
+  assert.equal(s.attachmentCount, 2);
+  assert.deepEqual([s.checklistDone, s.checklistTotal], [1, 2]);
+  assert.equal(s.overdue, true);
+  assert.equal(s.hasDescription, true);
+  const empty = cardSummary(
+    { ...(data as object), attachments: [], items: [] } as never,
+    {
+      id: "c",
+      coverId: null,
+      description: doc(""),
+      due: "2026-12-10",
+    } as never,
+    now,
+  );
+  assert.equal(empty.overdue, false, "due today is not overdue");
+  assert.equal(empty.hasDescription, false);
+  assert.equal(empty.hasIndicators, true, "a due date alone is an indicator");
+});
