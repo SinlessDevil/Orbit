@@ -39,7 +39,7 @@ In **3D**, drag the background to orbit, use the right mouse button to pan, and 
 
 The reader supports formatted text, links (Ctrl+click to open externally), image/file import, native file drop, clipboard images, covers, and a full reading view. Images live in shared local storage; they are not embedded as base64 in text. **Map** is an optional flat view of the same X/Y positions; dragging there preserves Z.
 
-The 3D scene renders on demand, during interaction and short camera flights. It does not run a permanent star animation or simulation while idle. The WebGL module loads when the 3D view is used. Unsupported graphics can fall back to the map. Data is local; no external image, font, server, AI or network API is required.
+The scene shows glowing stars sized by role (main star, hub with children, leaf), colored nebulae around the cluster, dashed extra links, and the node's image attachments floating around it (up to 8, cover first; click one to select its node). Visual effects live in `src/features/constellations/ui/SpaceEffects.tsx` and use additive sprites, not post-processing. The 3D scene renders on demand, during interaction and short camera flights. It does not run a permanent star animation or simulation while idle. The WebGL module loads when the 3D view is used. Unsupported graphics can fall back to the map. Data is local; no external image, font, server, AI or network API is required.
 
 ## Functional systems
 

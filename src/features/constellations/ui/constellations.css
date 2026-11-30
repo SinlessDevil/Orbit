@@ -687,7 +687,8 @@
   flex-direction: column;
   text-align: center;
   background:
-    radial-gradient(ellipse at 50% 40%, var(--space-tint-05), transparent 65%), var(--space-blue-02);
+    radial-gradient(ellipse at 50% 40%, var(--space-tint-05), transparent 65%),
+    var(--space-blue-02);
   padding: 40px;
 }
 .const-empty-orbit {
@@ -883,4 +884,38 @@
 
 .const-projected-label {
   display: none;
+}
+.const-floating-image {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: auto;
+  transform-origin: center;
+}
+.const-floating-image img {
+  display: block;
+  max-width: 92px;
+  max-height: 92px;
+  object-fit: contain;
+  border-radius: 10px;
+  cursor: pointer;
+  filter: drop-shadow(0 6px 14px var(--space-overlay-01));
+  transition: filter 140ms ease;
+}
+.const-floating-image.cover img {
+  max-width: 128px;
+  max-height: 128px;
+}
+.const-floating-image img:hover {
+  filter: drop-shadow(0 0 14px var(--space-violet-09));
+}
+.const-planet-label strong {
+  text-shadow:
+    0 0 8px var(--space-overlay-01),
+    0 1px 2px var(--space-overlay-01);
+}
+.const-planet-label.hub strong {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--space-violet-13);
 }

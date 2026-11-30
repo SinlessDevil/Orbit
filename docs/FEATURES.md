@@ -11,7 +11,7 @@ My Workspace is a local Windows application with separate Tasks and Constellatio
 | Task content | Rich text, checklists, labels, due dates, independent completion, personal notes/activity | Model tests and Electron scenarios |
 | Templates | Copy text/checklists/labels/attachments; reset task completion | Model and UI checks |
 | Idea spaces | Multiple spaces, favorites, archive and restoration | Model and packaged UI checks |
-| Constellations | Real WebGL 3D scene, orbit/pan/zoom, fly to selection, draggable spheres with persisted XYZ | Packaged Electron test projects a node through the saved camera and drags the actual sphere |
+| Constellations | Real WebGL 3D scene with nebulae, glowing stars and floating image attachments; orbit/pan/zoom, fly to selection, draggable spheres with persisted XYZ | Packaged Electron test projects a node through the saved camera and drags the actual sphere |
 | Idea structure | Main star, child nodes, nested subsystems, parent changes, additional links, subtree deletion | Cycle/cross-space/root-protection/deletion tests; UI branch navigation |
 | Navigation | Search titles/text, node list, branch breadcrumbs, optional flat map | Electron scenarios |
 | Reading | Shared formatted editor, side reader and expanded reading view | Text persistence and UI scenarios |
@@ -28,6 +28,7 @@ The 3D scene uses on-demand rendering, with no continuous idle animation. Images
 ## Verification commands
 
 - `npm run build` — TypeScript, renderer and main/preload bundles.
+- `node scripts/space-demo.cjs <name>` — seeds a demo idea space with generated images in an isolated directory and screenshots the 3D view into `work/screens/<name>`.
 - `node scripts/ui-screens.cjs <name>` — reference screenshots of welcome, board, card and 3D screens into `work/screens/<name>`.
 - `npm test` — 17 persistence, validation, localization, relationship, Tasks invariant and color-token tests.
 - `npm run verify` — build + unit tests; also runs in GitHub Actions (`.github/workflows/verify.yml`) on every push to `main`.

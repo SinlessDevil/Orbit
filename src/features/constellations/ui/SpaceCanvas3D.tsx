@@ -1,6 +1,5 @@
 import {
   Component,
-  memo,
   useEffect,
   useMemo,
   useRef,
@@ -27,7 +26,15 @@ import type {
 import { documentText } from "../domain/rules";
 import { mediaUrl } from "../../../platform/files/presentation/media";
 import { useTranslator } from "../../../platform/localization/presentation/LanguageProvider";
-import { planetColors } from "./palette";
+import { planetColors, spaceColors } from "./palette";
+import {
+  ClusterNebula,
+  GlowLines,
+  GlowSprite,
+  Nebulae,
+  Starfield,
+  type SceneEdge,
+} from "./SpaceEffects";
 const vector = (p: Position3) =>
   new THREE.Vector3(p.x / 50, -p.y / 50, p.z / 50);
 interface Props {
@@ -45,10 +52,44 @@ interface Props {
   onFallback: () => void;
 }
 type CameraAction = { type: "fit" | "in" | "out"; revision: number };
+const MAX_GALLERY = 8;
+/** Image attachments of each node, placed around it in space (golden-angle spiral). */
+function galleryItems(nodes: IdeaNode[], attachments: IdeaAttachment[]) {
+  const hubs = new Set(nodes.map((n) => n.parentId).filter(Boolean));
+  return nodes.flatMap((n) => {
+    const images = attachments
+      .filter((a) => a.nodeId === n.id && a.hasPreview)
+      .sort((a, b) => Number(b.id === n.coverId) - Number(a.id === n.coverId))
+      .slice(0, MAX_GALLERY);
+    const base = !n.parentId ? 1.9 : hubs.has(n.id) ? 1.5 : 1.15;
+    return images.map((a, i) => {
+      const angle = i * 2.39996 + n.id.charCodeAt(0),
+        radius = base + 0.32 * Math.sqrt(i);
+      return {
+        id: a.id,
+        nodeId: n.id,
+        hash: a.hash,
+        name: a.name,
+        cover: a.id === n.coverId,
+        offset: new THREE.Vector3(
+          Math.cos(angle) * radius,
+          Math.sin(angle) * radius,
+          ((i % 3) - 1) * 0.25,
+        ),
+      };
+    });
+  });
+}
+type GalleryItem = ReturnType<typeof galleryItems>[number];
 export function SpaceCanvas3D(props: Props) {
   const t = useTranslator(),
     [action, setAction] = useState<CameraAction>({ type: "fit", revision: 0 }),
-    labels = useRef(new Map<string, HTMLDivElement>());
+    labels = useRef(new Map<string, HTMLDivElement>()),
+    images = useRef(new Map<string, HTMLDivElement>()),
+    gallery = useMemo(
+      () => galleryItems(props.nodes, props.attachments),
+      [props.nodes, props.attachments],
+    );
   return (
     <div className="const-space-canvas" data-testid="space-3d">
       <SpaceError
@@ -61,16 +102,40 @@ export function SpaceCanvas3D(props: Props) {
           camera={{ position: [0, 4, 13], fov: 43, near: 0.05, far: 5000 }}
           gl={{ antialias: true, alpha: false }}
         >
-          <color attach="background" args={["#090d1a"]} />
+          <color attach="background" args={[spaceColors.background]} />
           <ambientLight intensity={1.3} />
           <directionalLight position={[3, 8, 10]} intensity={1.8} />
           <Scene {...props} action={action} />
-          <ProjectedLabels nodes={props.nodes} labels={labels} />
+          <ProjectedLabels
+            nodes={props.nodes}
+            labels={labels}
+            gallery={gallery}
+            images={images}
+          />
         </Canvas>
       </SpaceError>
       <div className="const-label-layer">
+        {gallery.map((g) => (
+          <div
+            key={g.id}
+            ref={(el) => {
+              if (el) images.current.set(g.id, el);
+              else images.current.delete(g.id);
+            }}
+            className={"const-floating-image" + (g.cover ? " cover" : "")}
+          >
+            <img
+              src={mediaUrl(g.hash)}
+              alt={g.name}
+              title={g.name}
+              draggable={false}
+              onClick={() => props.onSelect(g.nodeId)}
+            />
+          </div>
+        ))}
         {props.nodes.map((n) => {
-          const cover = props.attachments.find((a) => a.id === n.coverId);
+          const hub =
+            !n.parentId || props.nodes.some((c) => c.parentId === n.id);
           return (
             <div
               key={n.id}
@@ -84,6 +149,7 @@ export function SpaceCanvas3D(props: Props) {
                 type="button"
                 className={
                   "const-planet-label " +
+                  (hub ? "hub " : "") +
                   (n.id === props.selectedId ? "selected" : "")
                 }
                 aria-label={t("Открыть узел ") + n.title}
@@ -93,9 +159,6 @@ export function SpaceCanvas3D(props: Props) {
                 <strong>{n.title}</strong>
                 {n.id === props.selectedId && documentText(n.document) && (
                   <span>{documentText(n.document).slice(0, 105)}</span>
-                )}
-                {cover?.hasPreview && (
-                  <img src={mediaUrl(cover.hash)} alt="" draggable={false} />
                 )}
               </button>
             </div>
@@ -162,31 +225,50 @@ class SpaceError extends Component<
 function Scene(props: Props & { action: CameraAction }) {
   const [dragging, setDragging] = useState(false),
     controls = useRef<ComponentRef<typeof OrbitControls>>(null);
-  const geometricEdges = useMemo(
-    () =>
-      props.nodes
-        .filter(
-          (n) => n.parentId && props.nodes.some((p) => p.id === n.parentId),
-        )
-        .map((n) => ({
-          id: "parent-" + n.id,
-          sourceId: n.parentId!,
-          targetId: n.id,
-        }))
-        .concat(props.links),
-    [props.nodes, props.links],
-  );
+  const { hierarchy, extra, hubs, cluster } = useMemo(() => {
+    const byId = new Map(props.nodes.map((n) => [n.id, n]));
+    const edge = (a: IdeaNode, b: IdeaNode): SceneEdge => ({
+      from: vector(a.position),
+      to: vector(b.position),
+      color: planetColors[a.color],
+    });
+    const hierarchy: SceneEdge[] = [],
+      extra: SceneEdge[] = [];
+    for (const n of props.nodes) {
+      const parent = n.parentId ? byId.get(n.parentId) : undefined;
+      if (parent) hierarchy.push(edge(parent, n));
+    }
+    for (const l of props.links) {
+      const a = byId.get(l.sourceId),
+        b = byId.get(l.targetId);
+      if (a && b) extra.push(edge(a, b));
+    }
+    const hubs = new Set(props.nodes.map((n) => n.parentId).filter(Boolean));
+    const box = new THREE.Box3().setFromPoints(
+      props.nodes.map((n) => vector(n.position)),
+    );
+    const cluster = {
+      center: box.isEmpty()
+        ? new THREE.Vector3()
+        : box.getCenter(new THREE.Vector3()),
+      radius: box.isEmpty() ? 6 : box.getSize(new THREE.Vector3()).length() / 2,
+    };
+    return { hierarchy, extra, hubs, cluster };
+  }, [props.nodes, props.links]);
   return (
     <>
+      <Nebulae />
+      <ClusterNebula center={cluster.center} radius={cluster.radius} />
       <Starfield />
-      <ConnectionLines nodes={props.nodes} edges={geometricEdges} />
-      <Orbits nodes={props.nodes} />
+      <GlowLines edges={hierarchy} />
+      <GlowLines edges={extra} dashed />
       {props.nodes.map((n) => (
         <Planet
           key={n.id}
           node={n}
           selected={n.id === props.selectedId}
           root={n.id === props.rootId}
+          hub={hubs.has(n.id)}
           onSelect={props.onSelect}
           onEnter={props.onEnter}
           onMove={props.onMove}
@@ -361,6 +443,7 @@ function Planet({
   node,
   selected,
   root,
+  hub,
   onSelect,
   onEnter,
   onMove,
@@ -369,6 +452,7 @@ function Planet({
   node: IdeaNode;
   selected: boolean;
   root: boolean;
+  hub: boolean;
   onSelect: Props["onSelect"];
   onEnter: Props["onEnter"];
   onMove: Props["onMove"];
@@ -382,8 +466,16 @@ function Planet({
       startX: number;
       startY: number;
     } | null>(null),
-    radius = root ? 0.72 : 0.42,
-    color = planetColors[node.color];
+    radius = root ? 0.5 : hub ? 0.34 : 0.2,
+    color = planetColors[node.color],
+    core = useMemo(
+      () =>
+        "#" +
+        new THREE.Color(color)
+          .lerp(new THREE.Color("#ffffff"), 0.6)
+          .getHexString(),
+      [color],
+    );
   useEffect(() => {
     if (!drag.current) setPosition(vector(node.position));
   }, [node.position.x, node.position.y, node.position.z]);
@@ -456,144 +548,46 @@ function Planet({
           onEnter(node.id);
         }}
       >
-        <sphereGeometry args={[radius, 32, 24]} />
-        <meshStandardMaterial
-          color={color}
-          emissive={color}
-          emissiveIntensity={root ? 0.9 : 0.55}
-          roughness={0.36}
-          metalness={0.15}
-        />
+        {/* Invisible hit target keeps small stars easy to click and drag. */}
+        <sphereGeometry args={[Math.max(radius, 0.42), 16, 12]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
       <mesh raycast={() => {}}>
-        <sphereGeometry args={[radius * 1.42, 24, 16]} />
-        <meshBasicMaterial
-          color={color}
-          transparent
-          opacity={selected ? 0.14 : 0.065}
-          depthWrite={false}
-        />
+        <sphereGeometry args={[radius * 0.62, 32, 24]} />
+        <meshBasicMaterial color={core} />
       </mesh>
-      {selected && (
-        <mesh rotation={[Math.PI / 2, 0, 0]} raycast={() => {}}>
-          <torusGeometry args={[radius * 1.7, 0.015, 8, 64]} />
-          <meshBasicMaterial color={color} />
-        </mesh>
+      <GlowSprite color={core} scale={radius * 3.4} opacity={0.95} />
+      <GlowSprite
+        color={color}
+        scale={radius * (selected ? 14 : 11)}
+        opacity={selected ? 0.95 : 0.75}
+      />
+      <GlowSprite
+        color={color}
+        scale={radius * 30}
+        opacity={root ? 0.22 : hub ? 0.16 : 0.07}
+      />
+      {(root || hub || selected) && (
+        <GlowSprite
+          kind="ring"
+          color={color}
+          scale={radius * (selected ? 6.4 : 5.2)}
+          opacity={selected ? 0.85 : 0.35}
+        />
       )}
     </group>
   );
 }
-const Starfield = memo(function Starfield() {
-  const positions = useMemo(() => {
-    let seed = 71;
-    const random = () => {
-      seed = (seed * 16807) % 2147483647;
-      return seed / 2147483647;
-    };
-    return new Float32Array(
-      Array.from({ length: 2400 }, () => (random() - 0.5) * 240),
-    );
-  }, []);
-  return (
-    <points raycast={() => {}}>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
-      </bufferGeometry>
-      <pointsMaterial
-        size={0.1}
-        color="#aab9df"
-        transparent
-        opacity={0.7}
-        sizeAttenuation
-      />
-    </points>
-  );
-});
-function ConnectionLines({
-  nodes,
-  edges,
-}: {
-  nodes: IdeaNode[];
-  edges: { sourceId: string; targetId: string }[];
-}) {
-  const positions = useMemo(() => {
-    const list: number[] = [];
-    for (const e of edges) {
-      const a = nodes.find((n) => n.id === e.sourceId),
-        b = nodes.find((n) => n.id === e.targetId);
-      if (a && b)
-        list.push(
-          ...vector(a.position).toArray(),
-          ...vector(b.position).toArray(),
-        );
-    }
-    return new Float32Array(list);
-  }, [nodes, edges]);
-  return (
-    <lineSegments raycast={() => {}}>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
-      </bufferGeometry>
-      <lineBasicMaterial color="#8190b2" transparent opacity={0.45} />
-    </lineSegments>
-  );
-}
-function Orbits({ nodes }: { nodes: IdeaNode[] }) {
-  return (
-    <>
-      {nodes
-        .filter((p) => nodes.some((n) => n.parentId === p.id))
-        .map((p) => (
-          <Orbit
-            key={p.id}
-            parent={p}
-            childrenNodes={nodes.filter((n) => n.parentId === p.id)}
-          />
-        ))}
-    </>
-  );
-}
-function Orbit({
-  parent,
-  childrenNodes,
-}: {
-  parent: IdeaNode;
-  childrenNodes: IdeaNode[];
-}) {
-  const positions = useMemo(() => {
-    const center = vector(parent.position),
-      radius =
-        childrenNodes.reduce(
-          (s, n) => s + vector(n.position).distanceTo(center),
-          0,
-        ) / childrenNodes.length;
-    const list: number[] = [];
-    for (let i = 0; i < 128; i++) {
-      const a = (i / 128) * Math.PI * 2;
-      list.push(Math.cos(a) * radius, Math.sin(a) * radius, 0);
-    }
-    return new Float32Array(list);
-  }, [parent, childrenNodes]);
-  return (
-    <lineLoop position={vector(parent.position)} raycast={() => {}}>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
-      </bufferGeometry>
-      <lineBasicMaterial
-        color={planetColors[parent.color]}
-        transparent
-        opacity={0.12}
-      />
-    </lineLoop>
-  );
-}
-
 function ProjectedLabels({
   nodes,
   labels,
+  gallery,
+  images,
 }: {
   nodes: IdeaNode[];
   labels: React.RefObject<Map<string, HTMLDivElement>>;
+  gallery: GalleryItem[];
+  images: React.RefObject<Map<string, HTMLDivElement>>;
 }) {
   const { camera, size } = useThree();
   const point = new THREE.Vector3(),
@@ -620,6 +614,33 @@ function ProjectedLabels({
         ((-point.y + 1) * size.height) / 2 +
         "px) translateX(-50%)";
       el.dataset.detailed = String(delta.length() < 20);
+    }
+    const byId = new Map(nodes.map((n) => [n.id, n]));
+    for (const g of gallery) {
+      const el = images.current.get(g.id),
+        n = byId.get(g.nodeId);
+      if (!el || !n) continue;
+      const p = vector(n.position).add(g.offset);
+      delta.copy(p).sub(camera.position);
+      point.copy(p).project(camera);
+      const distance = delta.length(),
+        visible =
+          delta.dot(direction) > 0 &&
+          distance < 90 &&
+          Math.abs(point.x) < 1.2 &&
+          Math.abs(point.y) < 1.2;
+      el.style.display = visible ? "block" : "none";
+      if (!visible) continue;
+      const scale = Math.min(1.1, Math.max(0.22, 9 / distance));
+      el.style.transform =
+        "translate(" +
+        ((point.x + 1) * size.width) / 2 +
+        "px," +
+        ((-point.y + 1) * size.height) / 2 +
+        "px) translate(-50%,-50%) scale(" +
+        scale.toFixed(3) +
+        ")";
+      el.style.zIndex = String(1000 - Math.round(distance * 5));
     }
   });
   return null;
