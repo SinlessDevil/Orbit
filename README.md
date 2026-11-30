@@ -55,7 +55,7 @@ The application evolves as a **modular monolith**: one local program containing 
 | --- | --- | --- |
 | **Tasks** | All boards, lists, cards, checklists, labels, templates, archives, and task representations | Implemented in `src/features/tasks`: contract, domain, application service + repository port, SQLite infrastructure, ViewModel hooks/selectors and views |
 | **Constellations** | Idea spaces, hierarchical nodes, documents, links, attachments, positions and camera state | Implemented in `src/features/constellations` |
-| **App shell** | Welcome screen, board/mode selection, panels, messages, and interface settings | `src/renderer/main.tsx` (App), `StoragePanel.tsx`, `i18n.tsx`; shared `src/app/presentation` (Panel, SaveCoordinator, interactions) |
+| **App shell** | Welcome screen, board/mode selection, panels, messages, and interface settings | `src/renderer/main.tsx` (composition root), `AppSidebar.tsx`, `WelcomeScreen.tsx`, `StoragePanel.tsx`, `i18n.tsx`; shared `src/app/presentation` (Panel, PromptDialog/usePrompt, Toast, SaveCoordinator, interactions) |
 | **Storage / files** | Shared originals/previews, disk statistics, backups and restoration | File port/adapter in `src/platform/files`; backup orchestration in `src/main/main.ts` |
 | **Localization** | RU/EN, date and unit formatting, system labels, and events | Implemented in `src/shared/i18n.ts`, `src/renderer/i18n.tsx`, and settings |
 
@@ -113,7 +113,9 @@ MyWorkspace/
 │  │  ├─ types.ts                   snapshot entities, DTOs, and Bridge
 │  │  └─ i18n.ts                    translations, locales, and system events
 │  └─ renderer/
-│     ├─ main.tsx                   App: welcome, sidebar, navigation, prompts; composes Tasks and Ideas
+│     ├─ main.tsx                   App composition root: loading, mode, panels; composes Tasks and Ideas
+│     ├─ AppSidebar.tsx             brand, mode switch, system navigation slot, archive/settings
+│     ├─ WelcomeScreen.tsx          welcome screen and "open boards directly" preference
 │     ├─ StoragePanel.tsx           settings, storage statistics, backup and restore
 │     ├─ i18n.tsx                   useT (shell) and language selector
 │     ├─ env.d.ts                   Vite declarations
@@ -133,7 +135,7 @@ MyWorkspace/
 └─ out/                            packaged application and ZIP
 ```
 
-Tasks follows the same layering as Constellations: `TasksService` applies command rules through the `TasksRepository` port, `SqliteTasksRepository` holds the Tasks SQL, and `createTasksService` wires them onto the shared connection from `src/app/main/openWorkspaceDatabase.ts`. The shared `blobs` table is file storage used by both systems; main accesses it directly for cleanup and media. `App` (`src/renderer/main.tsx`, ~700 lines) still combines the welcome screen, sidebar and navigation state.
+Tasks follows the same layering as Constellations: `TasksService` applies command rules through the `TasksRepository` port, `SqliteTasksRepository` holds the Tasks SQL, and `createTasksService` wires them onto the shared connection from `src/app/main/openWorkspaceDatabase.ts`. The shared `blobs` table is file storage used by both systems; main accesses it directly for cleanup and media. `App` (`src/renderer/main.tsx`) only composes: Tasks navigation lives in `useBoardNavigation`, the Tasks main area in `features/tasks/ui/TasksWorkspace.tsx`, and prompts/toasts in `src/app/presentation`.
 
 Future feature changes should extract the relevant responsibility instead of expanding these files without boundaries. An application-wide refactor is separate work, not an effect of this documentation change.
 

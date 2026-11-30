@@ -1,74 +1,56 @@
+// Renderer composition root: loads the workspace, wires shell state (mode,
+// panels, prompts, toasts) and composes the Tasks and Constellations systems.
+import { useEffect, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { LoaderCircle, PanelsTopLeft } from "lucide-react";
 import { ApplicationProviders } from "../app/presentation/ApplicationProviders";
 import { SaveCoordinator } from "../app/presentation/SaveCoordinator";
+import { PromptDialog, usePrompt } from "../app/presentation/PromptDialog";
+import { Toast } from "../app/presentation/Toast";
 import { ConstellationsSidebar } from "../features/constellations/ui/ConstellationsSidebar";
 import { ConstellationsWorkspace } from "../features/constellations/ui/ConstellationsWorkspace";
-import { useTranslator as useT } from "../platform/localization/presentation/LanguageProvider";
-import { LanguageSelect } from "./i18n";
-import { createTranslator, cardCount } from "../shared/i18n";
-import React, { useEffect, useRef, useState } from "react";
-import { createRoot } from "react-dom/client";
-import {
-  PanelsTopLeft,
-  Orbit,
-  Star,
-  Plus,
-  Search,
-  MoreHorizontal,
-  Archive,
-  LayoutTemplate,
-  Settings2,
-  HardDrive,
-  ChevronRight,
-  X,
-  Check,
-  CheckCheck,
-  FolderPlus,
-  LoaderCircle,
-} from "lucide-react";
 import { useTasksController } from "../features/tasks/presentation/useTasksController";
-import { boardTaskCount } from "../features/tasks/presentation/boardSelectors";
-import {
-  WorkspaceContext,
-  type AskOptions,
-} from "../features/tasks/presentation/TasksContext";
-import { BoardCanvas } from "../features/tasks/ui/Board";
+import { useBoardNavigation } from "../features/tasks/presentation/useBoardNavigation";
+import { WorkspaceContext } from "../features/tasks/presentation/TasksContext";
+import { BoardNavigation } from "../features/tasks/ui/BoardNavigation";
+import { TasksWorkspace } from "../features/tasks/ui/TasksWorkspace";
 import { CardDialog } from "../features/tasks/ui/CardDialog";
 import { ArchivePanel, TemplatesPanel } from "../features/tasks/ui/Panels";
+import { createTranslator } from "../shared/i18n";
+import { AppSidebar, type WorkspaceMode } from "./AppSidebar";
 import { StoragePanel } from "./StoragePanel";
+import { WelcomeScreen } from "./WelcomeScreen";
 import "./styles.css";
+
+type PanelName = "storage" | "archive" | "templates";
+
 function App() {
-  const [mode, setMode] = useState<"tasks" | "constellations">("tasks");
-  const [resetVersion, setResetVersion] = useState(0);
-  const [saves] = useState(() => new SaveCoordinator());
-  const tasks = useTasksController(saves);
-  const { data, act, enqueue, notify, pending, toast } = tasks;
-  const [started, setStarted] = useState(false),
-    [boardId, setBoardId] = useState<string | null>(null),
-    [cardId, setCardId] = useState<string | null>(null),
-    [search, setSearch] = useState(""),
-    [status, setStatus] = useState("all"),
-    [labelId, setLabelId] = useState(""),
-    [panel, setPanel] = useState<null | "storage" | "archive" | "templates">(
-      null,
-    ),
+  const [mode, setMode] = useState<WorkspaceMode>("tasks"),
+    [resetVersion, setResetVersion] = useState(0),
+    [saves] = useState(() => new SaveCoordinator()),
+    [started, setStarted] = useState(false),
+    [panel, setPanel] = useState<PanelName | null>(null),
     [templateList, setTemplateList] = useState(""),
     [error, setError] = useState("");
+  const tasks = useTasksController(saves);
+  const { data, act, enqueue, notify, pending, toast } = tasks;
   const translateText = createTranslator(data?.settings?.language || "ru");
-  const [prompt, setPrompt] = useState<
-    | (AskOptions & {
-        resolve: (value: string | null) => void;
-      })
-    | null
-  >(null);
-  const ask = (options: AskOptions) =>
-    new Promise<string | null>((resolve) => setPrompt({ ...options, resolve }));
-  const load = async () => {
-    const s = await tasks.reload();
-    setBoardId(s.settings.lastBoardId);
-    setStarted(!s.settings.showWelcome);
-  };
+  const prompts = usePrompt();
+  const nav = useBoardNavigation({
+    data,
+    act,
+    ask: prompts.ask,
+    translate: translateText,
+  });
+
   useEffect(() => {
-    void load().catch((e) => setError(String(e)));
+    tasks
+      .reload()
+      .then((s) => {
+        nav.reset(s);
+        setStarted(!s.settings.showWelcome);
+      })
+      .catch((e) => setError(String(e)));
   }, []);
   useEffect(
     () =>
@@ -91,39 +73,16 @@ function App() {
     document.documentElement.lang = data?.settings.language || "ru";
     document.title = translateText("Моё рабочее место");
   }, [data?.settings.language]);
-  const board =
-    data?.boards.find((b) => b.id === boardId && !b.archived) ||
-    data?.boards.find((b) => !b.archived);
-  const changeBoard = (id: string) => {
-    setBoardId(id);
-    setSearch("");
-    setStatus("all");
-    setLabelId("");
-    void act("settings.update", { lastBoardId: id });
-  };
-  const newBoard = async () => {
-    const name = await ask({
-      title: translateText("Новая доска"),
-      label: translateText("Название доски"),
-      initial: "",
-      description: translateText(
-        "Три стартовые колонки можно переименовать или заменить.",
-      ),
-    });
-    if (name) {
-      const result = await act("board.create", { title: name });
-      if (result?.settings.lastBoardId) setBoardId(result.settings.lastBoardId);
-    }
-  };
+
   const onRestored = async () => {
     setResetVersion((v) => v + 1);
-    const s = await tasks.reload();
-    setBoardId(s.settings.lastBoardId);
-    setCardId(null);
-    setSearch("");
-    setStatus("all");
-    setLabelId("");
+    nav.reset(await tasks.reload());
   };
+  const openTemplates = (listId: string) => {
+    setTemplateList(listId);
+    setPanel("templates");
+  };
+
   if (error)
     return (
       <div className="startup-error">
@@ -139,436 +98,77 @@ function App() {
     return (
       <div className="loading-screen">
         <LoaderCircle className="spinner" size={24} />
-        <span>{translateText("Открываем рабочее место\u2026")}</span>
+        <span>{translateText("Открываем рабочее место…")}</span>
       </div>
     );
-  const closePrompt = (value: string | null) => {
-    prompt?.resolve(value);
-    setPrompt(null);
-  };
+  const { board } = nav;
   return (
     <WorkspaceContext.Provider
-      value={{ data, act, files: enqueue, ask, notify, openCard: setCardId }}
+      value={{
+        data,
+        act,
+        files: enqueue,
+        ask: prompts.ask,
+        notify,
+        openCard: nav.openCard,
+      }}
     >
       <ApplicationProviders
         language={data.settings.language}
-        interactions={{ ask, notify }}
+        interactions={{ ask: prompts.ask, notify }}
         saves={saves}
         constellationsActive={started && mode === "constellations"}
         resetVersion={resetVersion}
       >
         {!started ? (
-          <main className="welcome-screen">
-            <div className="welcome-grid" aria-hidden="true" />
-            <div className="welcome-language">
-              <LanguageSelect />
-            </div>
-            <div className="welcome-content">
-              <div className="welcome-mark">
-                <PanelsTopLeft size={30} strokeWidth={1.4} />
-              </div>
-              <div className="eyebrow">
-                {translateText("ПРОСТРАНСТВО ДЛЯ ВАШИХ ИДЕЙ")}
-              </div>
-              <h1>{translateText("Моё рабочее место")}</h1>
-              <p>
-                {translateText(
-                  "Собрать мысли. Навести порядок. Довести до конца.",
-                )}
-              </p>
-              <button
-                type="button"
-                className="welcome-start"
-                onClick={() => setStarted(true)}
-              >
-                {translateText("Начать")}
-                <ChevronRight size={17} />
-              </button>
-              <label className="welcome-skip">
-                <input
-                  type="checkbox"
-                  checked={!data.settings.showWelcome}
-                  onChange={(e) =>
-                    void act("settings.update", {
-                      showWelcome: !e.target.checked,
-                    })
-                  }
-                />
-                {translateText("В следующий раз сразу открывать доски")}
-              </label>
-            </div>
-            <footer>
-              <span className="local-dot" />
-              {translateText("Всё хранится на вашем компьютере")}
-            </footer>
-          </main>
+          <WelcomeScreen
+            showWelcome={data.settings.showWelcome}
+            onShowWelcomeChange={(showWelcome) =>
+              void act("settings.update", { showWelcome })
+            }
+            onStart={() => setStarted(true)}
+          />
         ) : (
           <div className="app-shell">
-            <aside className="sidebar">
-              <button
-                type="button"
-                className="brand"
-                onClick={() => setStarted(false)}
-              >
-                <span className="brand-mark">
-                  <PanelsTopLeft size={20} />
-                </span>
-                <span>{translateText("Моё пространство")}</span>
-              </button>
-              <nav
-                className="workspace-mode-nav"
-                aria-label={translateText("Рабочие пространства")}
-              >
-                <button
-                  type="button"
-                  aria-pressed={mode === "tasks"}
-                  onClick={() => setMode("tasks")}
-                >
-                  <PanelsTopLeft size={14} />
-                  {translateText("Задачи")}
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={mode === "constellations"}
-                  onClick={() => setMode("constellations")}
-                >
-                  <Orbit size={14} />
-                  {translateText("Созвездия")}
-                </button>
-              </nav>
+            <AppSidebar
+              mode={mode}
+              onMode={setMode}
+              onHome={() => setStarted(false)}
+              onArchive={() => setPanel("archive")}
+              onSettings={() => setPanel("storage")}
+            >
               {mode === "tasks" ? (
-                <>
-                  {" "}
-                  <div className="sidebar-section-label">
-                    <span>{translateText("РАБОЧИЕ ДОСКИ")}</span>
-                    <button
-                      type="button"
-                      className="icon-button"
-                      aria-label={translateText("Создать доску")}
-                      onClick={() => void newBoard()}
-                    >
-                      <Plus size={17} />
-                    </button>
-                  </div>
-                  <nav
-                    aria-label={translateText("Доски")}
-                    className="board-navigation"
-                  >
-                    {data.boards.some((b) => b.favorite && !b.archived) && (
-                      <div className="nav-section">
-                        <span className="nav-section-title">
-                          <Star size={12} />
-                          {translateText("Избранное")}
-                        </span>
-                        {data.boards
-                          .filter((b) => b.favorite && !b.archived)
-                          .map((b) => (
-                            <button
-                              key={b.id}
-                              type="button"
-                              className={
-                                "board-nav-item " +
-                                (b.id === board?.id ? "selected" : "")
-                              }
-                              onClick={() => changeBoard(b.id)}
-                            >
-                              <span className="board-marker" />
-                              {b.title}
-                            </button>
-                          ))}
-                      </div>
-                    )}
-                    <div className="nav-section">
-                      {data.boards.some((b) => b.favorite && !b.archived) && (
-                        <span className="nav-section-title">
-                          {translateText("Все доски")}
-                        </span>
-                      )}
-                      {data.boards
-                        .filter((b) => !b.archived)
-                        .map((b) => (
-                          <button
-                            key={b.id}
-                            type="button"
-                            className={
-                              "board-nav-item " +
-                              (b.id === board?.id ? "selected" : "")
-                            }
-                            onClick={() => changeBoard(b.id)}
-                          >
-                            <span className="board-marker" />
-                            <span>{b.title}</span>
-                            {b.favorite && (
-                              <Star size={12} className="nav-star" />
-                            )}
-                          </button>
-                        ))}
-                    </div>
-                  </nav>
-                  <button
-                    type="button"
-                    className="sidebar-add"
-                    onClick={() => void newBoard()}
-                  >
-                    <Plus size={16} />
-                    {translateText("Новая доска")}
-                  </button>
-                </>
+                <BoardNavigation
+                  selectedId={board?.id}
+                  onSelect={nav.changeBoard}
+                  onNewBoard={() => void nav.newBoard()}
+                />
               ) : (
                 <ConstellationsSidebar />
               )}
-              <div className="sidebar-bottom">
-                {mode === "tasks" && (
-                  <button type="button" onClick={() => setPanel("archive")}>
-                    <Archive size={16} />
-                    {translateText("Архив")}
-                  </button>
-                )}
-                <button type="button" onClick={() => setPanel("storage")}>
-                  <Settings2 size={16} />
-                  {translateText("Настройки и данные")}
-                </button>
-                <div className="local-status">
-                  <span className="local-dot" />
-                  {translateText("Локальное пространство")}
-                </div>
-              </div>
-            </aside>
+            </AppSidebar>
             <div className="workspace-main">
               {mode === "constellations" ? (
                 <ConstellationsWorkspace />
               ) : (
-                <>
-                  <header className="workspace-topbar">
-                    <div className="workspace-location">
-                      <PanelsTopLeft size={16} />
-                      {translateText("Доски")}
-                      {board && (
-                        <>
-                          <span>/</span>
-                          <span>{board.title}</span>
-                        </>
-                      )}
-                    </div>
-                    <div className="autosave-state" role="status">
-                      {pending ? (
-                        <>
-                          <LoaderCircle size={13} className="spinner" />
-                          {translateText("Сохранение\u2026")}
-                        </>
-                      ) : (
-                        <>
-                          <Check size={13} />
-                          {translateText("Сохранено на компьютере")}
-                        </>
-                      )}
-                    </div>
-                  </header>
-                  {board ? (
-                    <>
-                      <div className="board-toolbar">
-                        <div className="board-heading">
-                          <h1>{board.title}</h1>
-                          <button
-                            type="button"
-                            className={
-                              "icon-button favorite " +
-                              (board.favorite ? "is-favorite" : "")
-                            }
-                            aria-label={
-                              board.favorite
-                                ? translateText("Убрать доску из избранного")
-                                : translateText("Добавить доску в избранное")
-                            }
-                            aria-pressed={board.favorite}
-                            onClick={() =>
-                              void act("board.update", {
-                                id: board.id,
-                                favorite: !board.favorite,
-                              })
-                            }
-                          >
-                            <Star size={18} />
-                          </button>
-                        </div>
-                        <div className="board-tools">
-                          <button
-                            type="button"
-                            className="quiet-button"
-                            onClick={() => {
-                              setTemplateList(
-                                data.lists.find(
-                                  (l) => l.boardId === board.id && !l.archived,
-                                )?.id || "",
-                              );
-                              setPanel("templates");
-                            }}
-                          >
-                            <LayoutTemplate size={15} />
-                            {translateText("Шаблоны")}
-                          </button>
-                          <details className="popover board-menu">
-                            <summary aria-label={translateText("Меню доски")}>
-                              <MoreHorizontal size={20} />
-                            </summary>
-                            <div className="popover-panel">
-                              <button
-                                type="button"
-                                onClick={async () => {
-                                  const title = await ask({
-                                    title: translateText("Название доски"),
-                                    label: translateText("Название"),
-                                    initial: board.title,
-                                  });
-                                  if (title)
-                                    await act("board.update", {
-                                      id: board.id,
-                                      title,
-                                    });
-                                }}
-                              >
-                                {translateText("Переименовать доску")}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setPanel("archive")}
-                              >
-                                {translateText("Открыть архив")}
-                              </button>
-                              <hr />
-                              <button
-                                type="button"
-                                onClick={async () => {
-                                  if (
-                                    await ask({
-                                      title: translateText(
-                                        "Архивировать доску?",
-                                      ),
-                                      description: translateText(
-                                        "Колонки, задачи и вложения сохранятся. Доску можно восстановить из архива.",
-                                      ),
-                                      confirm: true,
-                                      submit: translateText("В архив"),
-                                    })
-                                  )
-                                    await act("board.update", {
-                                      id: board.id,
-                                      archived: true,
-                                    });
-                                }}
-                              >
-                                {translateText("Архивировать доску")}
-                              </button>
-                            </div>
-                          </details>
-                        </div>
-                      </div>
-                      <div className="board-filterbar">
-                        <label className="search-input">
-                          <Search size={15} />
-                          <input
-                            aria-label={translateText("Поиск карточек")}
-                            placeholder={translateText("Найти на доске\u2026")}
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                          />
-                          {search && (
-                            <button
-                              type="button"
-                              className="icon-button"
-                              aria-label={translateText("Очистить поиск")}
-                              onClick={() => setSearch("")}
-                            >
-                              <X size={13} />
-                            </button>
-                          )}
-                        </label>
-                        <select
-                          aria-label={translateText("Фильтр выполнения")}
-                          value={status}
-                          onChange={(e) => setStatus(e.target.value)}
-                        >
-                          <option value="all">
-                            {translateText("Все задачи")}
-                          </option>
-                          <option value="open">
-                            {translateText("Невыполненные")}
-                          </option>
-                          <option value="done">
-                            {translateText("Выполненные")}
-                          </option>
-                        </select>
-                        {data.labels.some((l) => l.boardId === board.id) && (
-                          <select
-                            aria-label={translateText("Фильтр по метке")}
-                            value={labelId}
-                            onChange={(e) => setLabelId(e.target.value)}
-                          >
-                            <option value="">
-                              {translateText("Все метки")}
-                            </option>
-                            {data.labels
-                              .filter((l) => l.boardId === board.id)
-                              .map((l) => (
-                                <option key={l.id} value={l.id}>
-                                  {l.title}
-                                </option>
-                              ))}
-                          </select>
-                        )}
-                        <span className="board-task-count">
-                          {cardCount(
-                            data.settings.language,
-                            boardTaskCount(data, board.id),
-                          )}
-                        </span>
-                      </div>
-                      <BoardCanvas
-                        key={board.id}
-                        boardId={board.id}
-                        search={search}
-                        status={status}
-                        labelId={labelId}
-                        onTemplates={(listId) => {
-                          setTemplateList(listId);
-                          setPanel("templates");
-                        }}
-                      />
-                    </>
-                  ) : (
-                    <main className="empty-workspace">
-                      <div className="empty-mark">
-                        <PanelsTopLeft size={32} strokeWidth={1.3} />
-                      </div>
-                      <span className="eyebrow">
-                        {translateText("ВАШЕ ЛИЧНОЕ ПРОСТРАНСТВО")}
-                      </span>
-                      <h1>{translateText("С чего начнём?")}</h1>
-                      <p>
-                        {translateText(
-                          "Создайте доску для проекта, планов или повседневных дел.",
-                        )}
-                      </p>
-                      <button
-                        type="button"
-                        className="primary"
-                        onClick={() => void newBoard()}
-                      >
-                        <Plus size={17} />
-                        {translateText("Создать первую доску")}
-                      </button>
-                    </main>
-                  )}
-                </>
+                <TasksWorkspace
+                  board={board}
+                  pending={pending}
+                  filter={nav.filter}
+                  onFilter={nav.updateFilter}
+                  onNewBoard={() => void nav.newBoard()}
+                  onTemplates={openTemplates}
+                  onArchive={() => setPanel("archive")}
+                />
               )}
             </div>
           </div>
         )}
-        {cardId && data.cards.some((c) => c.id === cardId) && (
+        {nav.cardId && data.cards.some((c) => c.id === nav.cardId) && (
           <CardDialog
-            key={cardId}
-            id={cardId}
-            onClose={() => setCardId(null)}
+            key={nav.cardId}
+            id={nav.cardId}
+            onClose={nav.closeCard}
           />
         )}
         {panel === "storage" && (
@@ -588,108 +188,15 @@ function App() {
           <ArchivePanel
             boardId={board?.id || null}
             onClose={() => setPanel(null)}
-            onBoardRestored={changeBoard}
+            onBoardRestored={nav.changeBoard}
           />
         )}
-        {prompt && <Prompt options={prompt} close={closePrompt} />}
-        {toast && (
-          <div className="toast" role="status">
-            <span>{toast}</span>
-            <button
-              type="button"
-              className="icon-button"
-              aria-label={translateText("Закрыть сообщение")}
-              onClick={tasks.dismissToast}
-            >
-              <X size={15} />
-            </button>
-          </div>
+        {prompts.prompt && (
+          <PromptDialog options={prompts.prompt} close={prompts.close} />
         )}
+        {toast && <Toast message={toast} onClose={tasks.dismissToast} />}
       </ApplicationProviders>
     </WorkspaceContext.Provider>
-  );
-}
-function Prompt({
-  options,
-  close,
-}: {
-  options: AskOptions;
-  close: (value: string | null) => void;
-}) {
-  const translateText = useT();
-  const [value, setValue] = useState(options.initial || "");
-  const input = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    input.current?.select();
-  }, []);
-  return (
-    <div
-      className="modal-backdrop prompt-layer"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) close(null);
-      }}
-    >
-      <form
-        className="prompt-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-label={options.title}
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (options.confirm || value.trim())
-            close(options.confirm ? "yes" : value.trim());
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") {
-            e.stopPropagation();
-            close(null);
-          }
-        }}
-      >
-        <header>
-          <h2>{options.title}</h2>
-          <button
-            type="button"
-            className="icon-button"
-            aria-label={translateText("Закрыть диалог")}
-            onClick={() => close(null)}
-          >
-            <X size={19} />
-          </button>
-        </header>
-        {options.description && <p className="muted">{options.description}</p>}
-        {!options.confirm && (
-          <label className="field">
-            {options.label || translateText("Название")}
-            <input
-              ref={input}
-              autoFocus
-              value={value}
-              maxLength={2000}
-              onChange={(e) => setValue(e.target.value)}
-            />
-          </label>
-        )}
-        <footer>
-          <button type="button" onClick={() => close(null)}>
-            {translateText("Отмена")}
-          </button>
-          <button
-            type="submit"
-            className={options.danger ? "destructive" : "primary"}
-            disabled={!options.confirm && !value.trim()}
-            autoFocus={options.confirm}
-          >
-            {options.submit ||
-              (options.danger
-                ? translateText("Удалить")
-                : options.confirm
-                  ? translateText("Подтвердить")
-                  : translateText("Сохранить"))}
-          </button>
-        </footer>
-      </form>
-    </div>
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);
