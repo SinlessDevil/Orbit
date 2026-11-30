@@ -1,0 +1,183 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { randomUUID } from "node:crypto";
+import { WorkspaceStore } from "../src/main/store";
+import { translate } from "../src/shared/i18n";
+
+function fresh() {
+  const dir = path.resolve("work", "invariants-" + randomUUID());
+  const store = new WorkspaceStore(dir);
+  const s = store.apply("board.create", { title: "Доска" });
+  return { dir, store, board: s.boards[0], lists: s.lists };
+}
+
+const activeOrder = (store: WorkspaceStore, listId: string) =>
+  store
+    .snapshot()
+    .cards.filter((c) => c.listId === listId && !c.archived && !c.isTemplate)
+    .map((c) => c.position);
+
+test("Позиции карточек после перемещений непрерывны и переживают перезапуск", () => {
+  const { dir, store, lists } = fresh();
+  const [a, b] = lists;
+  const ids: string[] = [];
+  for (const title of ["1", "2", "3", "4"]) {
+    const s = store.apply("card.create", { listId: a.id, title });
+    ids.push(s.cards.find((c) => c.title === title)!.id);
+  }
+  store.apply("card.move", { id: ids[3], listId: a.id, index: 0 });
+  store.apply("card.move", { id: ids[1], listId: b.id, index: 5 });
+  store.apply("card.move", { id: ids[0], listId: a.id, index: 99 });
+  assert.deepEqual(activeOrder(store, a.id), [0, 1, 2]);
+  assert.deepEqual(activeOrder(store, b.id), [0]);
+  const titles = () =>
+    store
+      .snapshot()
+      .cards.filter((c) => c.listId === a.id)
+      .map((c) => c.title);
+  const before = titles();
+  assert.deepEqual(before, ["4", "3", "1"]);
+  store.close();
+  const reopened = new WorkspaceStore(dir);
+  assert.deepEqual(
+    reopened
+      .snapshot()
+      .cards.filter((c) => c.listId === a.id)
+      .map((c) => c.title),
+    before,
+  );
+  reopened.close();
+});
+
+test("Перенос в колонку «Готово» не отмечает задачу выполненной", () => {
+  const { store, lists } = fresh();
+  const done = lists[2];
+  let s = store.apply("card.create", { listId: lists[0].id, title: "Задача" });
+  const id = s.cards[0].id;
+  s = store.apply("card.move", { id, listId: done.id, index: 0 });
+  assert.equal(s.cards[0].done, false);
+  store.close();
+});
+
+test("Ошибка команды откатывает транзакцию целиком", () => {
+  const { store, lists } = fresh();
+  let s = store.apply("card.create", { listId: lists[0].id, title: "Задача" });
+  const card = s.cards[0];
+  s = store.apply("board.create", { title: "Чужая" });
+  const other = s.boards.find((b) => b.title === "Чужая")!;
+  s = store.apply("label.create", {
+    boardId: other.id,
+    title: "Чужая метка",
+    color: "sage",
+  });
+  const before = store.snapshot();
+  assert.throws(() =>
+    store.apply("card.label", {
+      cardId: card.id,
+      labelId: s.labels[0].id,
+      enabled: true,
+    }),
+  );
+  assert.deepEqual(store.snapshot(), before);
+  store.close();
+});
+
+test("Удаление несуществующих объектов — ошибка, а не тихий успех", () => {
+  const { store } = fresh();
+  for (const op of ["item.delete", "label.delete", "comment.delete"])
+    assert.throws(
+      () => store.apply(op, { id: randomUUID() }),
+      /не найден/,
+      op,
+    );
+  store.close();
+});
+
+test("Карточку нельзя переместить в архивную колонку", () => {
+  const { store, lists } = fresh();
+  let s = store.apply("card.create", { listId: lists[0].id, title: "Задача" });
+  const id = s.cards[0].id;
+  store.apply("list.update", { id: lists[1].id, archived: true });
+  assert.throws(() =>
+    store.apply("card.move", { id, listId: lists[1].id, index: 0 }),
+  );
+  s = store.snapshot();
+  assert.equal(s.cards[0].listId, lists[0].id);
+  store.close();
+});
+
+test("Задача из шаблона: всё снято, метки копируются только в пределах доски", () => {
+  const { store, board, lists } = fresh();
+  let s = store.apply("card.create", { listId: lists[0].id, title: "Шаблон" });
+  const source = s.cards[0];
+  s = store.apply("checklist.create", { cardId: source.id, title: "Шаги" });
+  s = store.apply("item.create", {
+    checklistId: s.checklists[0].id,
+    title: "Шаг",
+  });
+  store.apply("item.update", { id: s.items[0].id, done: true });
+  store.apply("card.update", { id: source.id, done: true });
+  s = store.apply("label.create", {
+    boardId: board.id,
+    title: "Метка",
+    color: "sage",
+  });
+  store.apply("card.label", {
+    cardId: source.id,
+    labelId: s.labels[0].id,
+    enabled: true,
+  });
+  s = store.apply("card.copy", { id: source.id, listId: lists[1].id });
+  const copy = s.cards.find((c) => c.id !== source.id)!;
+  assert.equal(copy.done, false);
+  const copyItems = s.items.filter((i) =>
+    s.checklists.some((c) => c.id === i.checklistId && c.cardId === copy.id),
+  );
+  assert.equal(copyItems.length, 1);
+  assert(copyItems.every((i) => !i.done));
+  assert.equal(s.cardLabels.filter((l) => l.cardId === copy.id).length, 1);
+
+  s = store.apply("board.create", { title: "Другая" });
+  const foreign = s.lists.find((l) => l.boardId !== board.id)!;
+  s = store.apply("card.copy", { id: source.id, listId: foreign.id });
+  const foreignCopy = s.cards.find((c) => c.listId === foreign.id)!;
+  assert.equal(
+    s.cardLabels.filter((l) => l.cardId === foreignCopy.id).length,
+    0,
+  );
+  store.close();
+});
+
+test("Обложка — только изображение этой же карточки", () => {
+  const { store, lists } = fresh();
+  let s = store.apply("card.create", { listId: lists[0].id, title: "A" });
+  s = store.apply("card.create", { listId: lists[0].id, title: "B" });
+  const [a, b] = s.cards;
+  store.addAttachment(a.id, "b".repeat(64), "doc.pdf", 5, "application/pdf", false);
+  store.addAttachment(b.id, "c".repeat(64), "img.png", 5, "image/png", true);
+  s = store.snapshot();
+  const pdf = s.attachments.find((x) => x.cardId === a.id)!;
+  const foreignImage = s.attachments.find((x) => x.cardId === b.id)!;
+  assert.throws(() =>
+    store.apply("attachment.cover", { cardId: a.id, attachmentId: pdf.id }),
+  );
+  assert.throws(() =>
+    store.apply("attachment.cover", {
+      cardId: a.id,
+      attachmentId: foreignImage.id,
+    }),
+  );
+  store.close();
+});
+
+test("У каждой ошибки Tasks есть английский перевод", () => {
+  const source = fs.readFileSync(path.resolve("src/main/store.ts"), "utf8");
+  const messages = [...source.matchAll(/new Error\(\s*"([^"]+)"/g)].map(
+    (m) => m[1],
+  );
+  assert(messages.length > 0);
+  const missing = messages.filter((m) => translate("en", m) === m);
+  assert.deepEqual(missing, []);
+});

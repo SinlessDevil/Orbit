@@ -305,6 +305,8 @@ export class WorkspaceStore {
           card = this.require("cards", p.id),
           list = this.require("lists", p.listId),
           source = this.require("lists", card.listId);
+        if (list.archived && list.id !== source.id)
+          throw new Error("Нельзя переместить карточку в архивную колонку.");
         const ids = this.all(
           "SELECT id FROM cards WHERE listId=? AND archived=0 AND isTemplate=0 AND id<>? ORDER BY position",
           p.listId,
@@ -493,6 +495,7 @@ export class WorkspaceStore {
       }
       case "item.delete": {
         const p = z.object({ id }).strict().parse(input);
+        this.require("items", p.id);
         this.run("DELETE FROM items WHERE id=?", p.id);
         break;
       }
@@ -513,6 +516,7 @@ export class WorkspaceStore {
       }
       case "label.delete": {
         const p = z.object({ id }).strict().parse(input);
+        this.require("labels", p.id);
         this.run("DELETE FROM labels WHERE id=?", p.id);
         break;
       }
@@ -557,6 +561,7 @@ export class WorkspaceStore {
       }
       case "comment.delete": {
         const p = z.object({ id }).strict().parse(input);
+        this.require("comments", p.id);
         this.run("DELETE FROM comments WHERE id=?", p.id);
         break;
       }

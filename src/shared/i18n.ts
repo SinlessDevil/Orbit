@@ -307,6 +307,8 @@ export const english: Record<string, string> = {
   "Скрыть выполненные": "Hide completed",
   "Служебные данные": "App support files",
   "Сначала отправьте карточку в архив.": "Archive the card first.",
+  "Нельзя переместить карточку в архивную колонку.":
+    "A card cannot be moved into an archived list.",
   "Собрать мысли. Навести порядок. Довести до конца.":
     "Gather your thoughts. Get organized. Get things done.",
   "Создавать в колонке": "Create in list",
