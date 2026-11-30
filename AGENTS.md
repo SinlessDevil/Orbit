@@ -60,11 +60,52 @@ Write `AGENTS.md` and `README.md` in English. Chat responses and user-facing rep
 - Missing-data checks must represent valid product states. Validate files, IPC, and imports; do not conceal an internal wiring error behind an empty screen or fabricated data.
 - Keep dependency versions pinned by the lockfile. Do not upgrade the stack, add a dependency framework, or change the platform unless required for the agreed task.
 
+## Size limits
+
+- A source file above ~400 lines or a React component above ~250 lines must not grow further. Before adding code there, extract the responsibility you are touching (a hook, a section component, a domain function) in the same task.
+- Legacy files that already exceed the limit (`src/main/store.ts`, `src/main/main.ts`, `src/renderer/main.tsx`, `src/renderer/CardDialog.tsx`, `src/renderer/styles.css`) shrink over time; they never receive a new independent responsibility.
+
+## Recipe: adding or changing a Tasks command
+
+Until Tasks is extracted into `src/features/tasks`, a command goes through these places, in this order:
+
+1. Input schema and rule in `WorkspaceStore.mutate()` (`src/main/store.ts`); reject invalid state with an error, never a silent no-op.
+2. Invariant test in `tests/store.test.ts` (one test per rule, isolated `work/` directory).
+3. Renderer call through `act("<operation>", payload)`; no business rule in the click handler.
+4. New user-visible strings in both languages in `src/shared/i18n.ts`.
+5. README/FEATURES update when a contract, path, or capability changes.
+
+After extraction the same steps map to `features/tasks/contracts.ts` → `domain` → `application` → `infrastructure` → `presentation` hook → `ui`, following `src/features/constellations`.
+
+## Glossary for Unity developers
+
+| Here | Unity analogue |
+| --- | --- |
+| Domain | Plain C# classes without `MonoBehaviour` |
+| Port | An interface the domain/application needs |
+| Infrastructure | Its implementation (SQLite instead of `PlayerPrefs`/files) |
+| ViewModel / controller hook | Presenter/controller between model and view |
+| View (React component) | UI prefab script that only displays and forwards input |
+| Composition root | Zenject installer / bootstrap scene |
+| Snapshot | Read-only state the view renders |
+
+## Definition of Done
+
+A task is finished only when every applicable item holds:
+
+- [ ] `npm run verify` passes (build + unit tests); for UI, files, localization or lifecycle changes the relevant Electron scenario from `docs/FEATURES.md` also passes.
+- [ ] New system strings exist in Russian and English.
+- [ ] Persistence changes have invariant tests; migrations preserve existing data.
+- [ ] `data/` and the user's database were not opened, modified, or committed.
+- [ ] No unrelated system, dependency version, global style, or schema was changed.
+- [ ] README/FEATURES reflect changed paths, contracts, or capabilities; planned work is not described as implemented.
+- [ ] The report states what was verified and what was not.
+
 ## Verification and Git
 
 - Check `git status` before working and preserve unrelated changes. The current main branch is `main`; inspect actual branches before switching. Use `feature/<short-name>` for a substantial independent feature, without creating a new worktree by default.
 - Use concise English local commit titles with `feat:`, `fix:`, `edit:`, `add:`, `upd:`, or `opt:`. Do not push, publish, or replace user data without a corresponding task.
-- Verify the affected areas: `npm run build` for source changes; `npm test` for model/persistence changes; the relevant Electron scenarios in the README for UI, files, localization, and lifecycle.
+- Verify the affected areas: `npm run verify` (build + unit tests) for source changes; `npm test` for model/persistence changes; the relevant Electron scenarios in the README for UI, files, localization, and lifecycle.
 - Documentation changes require code/document consistency, existing paths/commands, and `git diff --check`; do not rebuild the EXE for Markdown changes.
 - Do not add tests that merely mirror implementation. Changes to persistence, migrations, deletion, templates, and relationships require invariant and data-preservation checks. Repeat unchanged checks only when there is a new reason.
 - Distinguish source verification from packaged-application verification. A successful build does not automatically update the user's `.exe`.

@@ -28,7 +28,8 @@ The 3D scene uses on-demand rendering, with no continuous idle animation. Images
 ## Verification commands
 
 - `npm run build` — TypeScript, renderer and main/preload bundles.
-- `npm test` — 8 persistence, validation, localization and relationship tests.
+- `npm test` — 16 persistence, validation, localization, relationship and Tasks invariant tests.
+- `npm run verify` — build + unit tests; also runs in GitHub Actions (`.github/workflows/verify.yml`) on every push to `main`.
 - `node scripts/ui-test.cjs` — Tasks, rich text, drag and drop, templates, images, backups and restart.
 - `node scripts/language-test.cjs` — Russian/English and preserved user text.
 - `node scripts/io-test.cjs` — native clipboard image paste and native File drop; restores previous clipboard.

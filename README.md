@@ -79,6 +79,8 @@ Renderer does not import `fs`, SQLite, or main-process modules. Preload exposes 
 ```text
 MyWorkspace/
 ├─ AGENTS.md                       project development rules
+├─ CLAUDE.md                       imports AGENTS.md for Claude Code
+├─ .github/workflows/verify.yml    CI: build + unit tests on Windows
 ├─ README.md                       architecture and project workflow
 ├─ docs/FEATURES.md                 feature status
 ├─ src/
@@ -108,7 +110,7 @@ MyWorkspace/
 │     ├─ i18n.tsx                   useT and language selector
 │     ├─ env.d.ts                   Vite declarations
 │     └─ styles.css                 current styling
-├─ tests/                          model, persistence, and localization checks
+├─ tests/                          model, persistence, localization, and Tasks invariant checks
 ├─ scripts/                        build tools and Electron checks
 ├─ assets/app.ico                  application icon
 ├─ index.html                      local renderer entry point and CSP
