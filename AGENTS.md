@@ -23,9 +23,9 @@ Write `AGENTS.md` and `README.md` in English. Chat responses and user-facing rep
 
 - This is a local Windows application using **TypeScript + React + Electron**, **SQLite**, Tiptap, and dnd-kit. Read exact versions from `package.json` and `package-lock.json`. It is neither a Java application nor a Unity project.
 - Repository: `A:\MyWorkspace`. Default data directory: `A:\MyWorkspace\data`. Do not relocate it to another drive as a side effect of a task.
-- `src/main/main.ts` currently assembles Electron, IPC, and file operations; `src/features/tasks/infrastructure/SqliteTasksStore.ts` combines Tasks commands and SQLite; `src/renderer/main.tsx` combines the shell and controller. This is the initial implementation, not a template for indefinitely expanding these files.
+- `src/main/main.ts` currently assembles Electron, IPC, and file operations; Tasks is layered in `src/features/tasks` (service, repository port, SQLite repository, hooks, views); `src/renderer/main.tsx` combines the shell and controller. This is the initial implementation, not a template for indefinitely expanding these files.
 - Apply the rules above to new code. Extract the necessary responsibility in a small, verifiable step within the area being changed. A complete migration of existing code is a separate task; changing one label must not trigger an application-wide rewrite.
-- Do not append a new independent system to the shared `App`, `TasksStore.mutate()`, or `shared/types.ts`. Follow the module layout in the README; do not create empty modules in advance.
+- Do not append a new independent system to the shared `App`, `TasksService`, or `shared/types.ts`. Follow the module layout in the README; do not create empty modules in advance.
 - For a compound feature, define data ownership, the command, its result, and responsibility boundaries before designing its screen.
 
 ## Layers and composition
@@ -70,19 +70,17 @@ Write `AGENTS.md` and `README.md` in English. Chat responses and user-facing rep
 ## Size limits
 
 - A source file above ~400 lines or a React component above ~250 lines must not grow further. Before adding code there, extract the responsibility you are touching (a hook, a section component, a domain function) in the same task.
-- Legacy files that already exceed the limit (`SqliteTasksStore.ts`, `src/main/main.ts`, `src/renderer/main.tsx`, `src/renderer/styles.css`) shrink over time; they never receive a new independent responsibility.
+- Legacy files that already exceed the limit (`src/main/main.ts`, `src/renderer/main.tsx`, `src/renderer/styles.css`, `src/features/tasks/ui/Board.tsx`) shrink over time; they never receive a new independent responsibility.
 
 ## Recipe: adding or changing a Tasks command
 
 Until Tasks is extracted into `src/features/tasks`, a command goes through these places, in this order:
 
-1. Input schema in `src/features/tasks/contracts.ts`; pure rules (ordering etc.) in `src/features/tasks/domain`; the persistence case in `TasksStore.mutate()` (`src/features/tasks/infrastructure/SqliteTasksStore.ts`); card history entries are typed `CardEvent`s from `domain/events.ts`, never concatenated text. Reject invalid state with an error, never a silent no-op.
-2. Invariant test in `tests/store.test.ts` (one test per rule, isolated `work/` directory).
-3. Renderer call through `act("<operation>", payload)` from `useTasksController`; screen data comes from `presentation/boardSelectors.ts`, not inline filters in JSX.
+1. Input schema in `src/features/tasks/contracts.ts`; pure rules in `domain/`; the use case in `TasksService.execute()` (`application/TasksService.ts`, no SQL); new persistence needs as a method on the `TasksRepository` port implemented in `infrastructure/SqliteTasksRepository.ts`. Card history entries are typed `CardEvent`s, never concatenated text. Reject invalid state with an error, never a silent no-op.
+2. Invariant test in `tests/tasks-invariants.test.ts` via `tests/helpers/openTasks.ts` (one test per rule, isolated `work/` directory); pure rules in `tests/tasks-domain.test.ts`.
+3. Views in `features/tasks/ui` call `act("<operation>", payload)` via `TasksContext`; screen data comes from `presentation/*Selectors.ts` or hooks, not inline filters in JSX.
 4. New user-visible strings in both languages in `src/shared/i18n.ts`.
 5. README/FEATURES update when a contract, path, or capability changes.
-
-After extraction the same steps map to `features/tasks/contracts.ts` → `domain` → `application` → `infrastructure` → `presentation` hook → `ui`, following `src/features/constellations`.
 
 ## Glossary for Unity developers
 

@@ -350,7 +350,8 @@ small,
   justify-content: center;
   overflow: hidden;
   background:
-    radial-gradient(ellipse at 50% 33%, var(--gray-03) 0, transparent 60%), var(--gray-01);
+    radial-gradient(ellipse at 50% 33%, var(--gray-03) 0, transparent 60%),
+    var(--gray-01);
 }
 .welcome-grid {
   position: absolute;

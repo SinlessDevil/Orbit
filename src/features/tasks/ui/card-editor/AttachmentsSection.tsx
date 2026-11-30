@@ -1,8 +1,10 @@
 import { ExternalLink, Image, Paperclip, Plus, X } from "lucide-react";
-import type { Attachment } from "../../shared/types";
-import type { CardEditor } from "../../features/tasks/presentation/useCardEditor";
-import { useT } from "../i18n";
-import { useWorkspace, bytes, media } from "../context";
+import type { Attachment } from "../../../../shared/types";
+import type { CardEditor } from "../../presentation/useCardEditor";
+import { useTranslator as useT } from "../../../../platform/localization/presentation/LanguageProvider";
+import { formatBytes as bytes } from "../../../../platform/localization/format";
+import { mediaUrl as media } from "../../../../platform/files/presentation/media";
+import { useWorkspace } from "../../presentation/TasksContext";
 export function AttachmentsSection({
   editor,
   onView,

@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { Clock, CornerDownLeft, MessageSquare } from "lucide-react";
-import { localeFor } from "../../shared/i18n";
-import { activityText } from "../../features/tasks/presentation/activityText";
-import { cardJournal } from "../../features/tasks/presentation/cardSelectors";
-import { useT } from "../i18n";
-import { useWorkspace } from "../context";
+import { localeFor } from "../../../../shared/i18n";
+import { activityText } from "../../presentation/activityText";
+import { cardJournal } from "../../presentation/cardSelectors";
+import { useTranslator as useT } from "../../../../platform/localization/presentation/LanguageProvider";
+import { useWorkspace } from "../../presentation/TasksContext";
 /** Personal notes form and the card's notes/events timeline. */
 export function JournalPanel({ cardId: id }: { cardId: string }) {
   const translateText = useT();

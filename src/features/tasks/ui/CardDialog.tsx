@@ -10,11 +10,11 @@ import {
   Copy,
   LayoutTemplate,
 } from "lucide-react";
-import type { Attachment } from "../shared/types";
-import { useCardEditor } from "../features/tasks/presentation/useCardEditor";
-import { useT } from "./i18n";
-import { useWorkspace } from "./context";
-import { DescriptionEditor } from "./Editor";
+import type { Attachment } from "../../../shared/types";
+import { useCardEditor } from "../presentation/useCardEditor";
+import { useTranslator as useT } from "../../../platform/localization/presentation/LanguageProvider";
+import { useWorkspace } from "../presentation/TasksContext";
+import { DescriptionEditor } from "./DescriptionEditor";
 import { ChecklistSection } from "./card-editor/ChecklistSection";
 import { LabelPicker, CardLabelChips } from "./card-editor/LabelsSection";
 import {

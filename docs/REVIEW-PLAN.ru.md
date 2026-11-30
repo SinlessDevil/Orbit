@@ -27,7 +27,8 @@
 - ✅ Токены цветов: 333 цвета-литерала → 108 токенов-шкал (`--gray-*`, `--green-*`, `--space-*`), семантические алиасы сохранены, внешний вид сверен скриншотами (`scripts/ui-screens.cjs`), тест запрещает новые литералы.
 - ✅ Рефакторинг Tasks, шаги 3.1–3.4: `contracts.ts` (типизированные команды), `domain/ordering.ts`, `useTasksController`, `boardSelectors.ts`; поведение не менялось (UI-сценарий `ui-test.cjs` пройден).
 - ✅ Рефакторинг Tasks 3.5–3.7: `CardDialog` 814 → 266 строк + секции в `renderer/card-editor/`, `useCardEditor`, `cardSelectors`; персистентность в `features/tasks/infrastructure/` (migrations, readTasksSnapshot, SqliteTasksStore); история карточки — версионированные JSON-события, старые записи не тронуты.
-- ⏳ Осталось по Tasks: отделить SQL команд в репозиторий с портом + `TasksService` (как в Constellations), вынести `Board.tsx`/`Panels.tsx` в `features/tasks/ui`.
+- ✅ Слои Tasks добиты: `TasksService` (правила без SQL) + порт `TasksRepository` + `SqliteTasksRepository`; View перенесены в `features/tasks/ui`, контекст — в `presentation/TasksContext`, `Panels` разделён (Tasks-панели ↔ `StoragePanel` приложения), общий `Panel` — в `app/presentation`.
+- ⏳ По архитектуре осталось: `App` в `renderer/main.tsx` (~700 строк) — вынести сайдбар/приветствие/навигацию; `main.ts` (~750) — вынести бэкап/восстановление в `platform`.
 - ⏳ Дальше: тёмная тема → визуал Constellations → Previews.
 
 ---

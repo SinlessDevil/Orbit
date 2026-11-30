@@ -1,10 +1,10 @@
-import { dropIndex } from "../features/tasks/domain/ordering";
+import { dropIndex } from "../domain/ordering";
 import {
   activeCards,
   activeLists,
   visibleCards,
-} from "../features/tasks/presentation/boardSelectors";
-import { useT } from "./i18n";
+} from "../presentation/boardSelectors";
+import { useTranslator as useT } from "../../../platform/localization/presentation/LanguageProvider";
 import { useState } from "react";
 import {
   DndContext,
@@ -40,8 +40,11 @@ import {
   LayoutTemplate,
   X,
 } from "lucide-react";
-import type { Card, BoardList } from "../shared/types";
-import { useWorkspace, media, shortDate, docText } from "./context";
+import type { Card, BoardList } from "../../../shared/types";
+import { mediaUrl as media } from "../../../platform/files/presentation/media";
+import { formatShortDate as shortDate } from "../../../platform/localization/format";
+import { documentText as docText } from "../../../platform/text/document";
+import { useWorkspace } from "../presentation/TasksContext";
 export function BoardCanvas({
   boardId,
   search,

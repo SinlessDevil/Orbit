@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Check, Tag, X } from "lucide-react";
-import { LABEL_COLORS } from "../../shared/types";
-import { cardLabels } from "../../features/tasks/presentation/cardSelectors";
-import { useT } from "../i18n";
-import { useWorkspace } from "../context";
+import { LABEL_COLORS } from "../../../../shared/types";
+import { cardLabels } from "../../presentation/cardSelectors";
+import { useTranslator as useT } from "../../../../platform/localization/presentation/LanguageProvider";
+import { useWorkspace } from "../../presentation/TasksContext";
 /** Popover to assign, create and delete the board's labels. */
 export function LabelPicker({
   cardId: id,

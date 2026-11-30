@@ -8,10 +8,10 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import type { Checklist } from "../../shared/types";
-import { checklistProgress } from "../../features/tasks/presentation/cardSelectors";
-import { useT } from "../i18n";
-import { useWorkspace } from "../context";
+import type { Checklist } from "../../../../shared/types";
+import { checklistProgress } from "../../presentation/cardSelectors";
+import { useTranslator as useT } from "../../../../platform/localization/presentation/LanguageProvider";
+import { useWorkspace } from "../../presentation/TasksContext";
 export function ChecklistSection({
   checklist,
   hiddenDone,

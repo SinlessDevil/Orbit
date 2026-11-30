@@ -2,7 +2,8 @@ import { ApplicationProviders } from "../app/presentation/ApplicationProviders";
 import { SaveCoordinator } from "../app/presentation/SaveCoordinator";
 import { ConstellationsSidebar } from "../features/constellations/ui/ConstellationsSidebar";
 import { ConstellationsWorkspace } from "../features/constellations/ui/ConstellationsWorkspace";
-import { useT, LanguageSelect } from "./i18n";
+import { useTranslator as useT } from "../platform/localization/presentation/LanguageProvider";
+import { LanguageSelect } from "./i18n";
 import { createTranslator, cardCount } from "../shared/i18n";
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -26,10 +27,14 @@ import {
 } from "lucide-react";
 import { useTasksController } from "../features/tasks/presentation/useTasksController";
 import { boardTaskCount } from "../features/tasks/presentation/boardSelectors";
-import { WorkspaceContext, type AskOptions } from "./context";
-import { BoardCanvas } from "./Board";
-import { CardDialog } from "./CardDialog";
-import { ArchivePanel, TemplatesPanel, StoragePanel } from "./Panels";
+import {
+  WorkspaceContext,
+  type AskOptions,
+} from "../features/tasks/presentation/TasksContext";
+import { BoardCanvas } from "../features/tasks/ui/Board";
+import { CardDialog } from "../features/tasks/ui/CardDialog";
+import { ArchivePanel, TemplatesPanel } from "../features/tasks/ui/Panels";
+import { StoragePanel } from "./StoragePanel";
 import "./styles.css";
 function App() {
   const [mode, setMode] = useState<"tasks" | "constellations">("tasks");

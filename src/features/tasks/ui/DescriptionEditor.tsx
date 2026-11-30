@@ -1,6 +1,6 @@
-import { RichTextEditor } from "../platform/editor/ui/RichTextEditor";
-import { useWorkspace } from "./context";
-import { useT } from "./i18n";
+import { RichTextEditor } from "../../../platform/editor/ui/RichTextEditor";
+import { useWorkspace } from "../presentation/TasksContext";
+import { useTranslator as useT } from "../../../platform/localization/presentation/LanguageProvider";
 export function DescriptionEditor({
   cardId,
   content,
