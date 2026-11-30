@@ -29,7 +29,8 @@
 - ✅ Рефакторинг Tasks 3.5–3.7: `CardDialog` 814 → 266 строк + секции в `renderer/card-editor/`, `useCardEditor`, `cardSelectors`; персистентность в `features/tasks/infrastructure/` (migrations, readTasksSnapshot, SqliteTasksStore); история карточки — версионированные JSON-события, старые записи не тронуты.
 - ✅ Слои Tasks добиты: `TasksService` (правила без SQL) + порт `TasksRepository` + `SqliteTasksRepository`; View перенесены в `features/tasks/ui`, контекст — в `presentation/TasksContext`, `Panels` разделён (Tasks-панели ↔ `StoragePanel` приложения), общий `Panel` — в `app/presentation`.
 - ⏳ По архитектуре осталось: `App` в `renderer/main.tsx` (~700 строк) — вынести сайдбар/приветствие/навигацию; `main.ts` (~750) — вынести бэкап/восстановление в `platform`.
-- ⏳ Дальше: тёмная тема → визуал Constellations → Previews.
+- ✅ Тёмная тема: шкалы пересчитаны в OKLab — фон почти чёрный (#060607), слои различимы, текст светлее, серые нейтральнее, акценты насыщеннее; без новых зависимостей. Шрифт (Inter/Geist) не менялся — это новая зависимость, отдельное решение.
+- ⏳ Дальше: → визуал Constellations → Previews.
 
 ---
 
