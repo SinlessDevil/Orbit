@@ -602,7 +602,7 @@ function NewLabel({ boardId }: { boardId: string }) {
   const translateText = useT();
   const { act } = useWorkspace();
   const [name, setName] = useState(""),
-    [color, setColor] = useState<string>("sage");
+    [color, setColor] = useState<(typeof LABEL_COLORS)[number]>("sage");
   return (
     <form
       className="new-label"

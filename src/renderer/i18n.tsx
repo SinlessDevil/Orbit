@@ -13,7 +13,9 @@ export function LanguageSelect() {
         aria-label={t("Язык интерфейса")}
         value={data.settings.language}
         onChange={(e) =>
-          void act("settings.update", { language: e.target.value })
+          void act("settings.update", {
+            language: e.target.value === "en" ? "en" : "ru",
+          })
         }
       >
         <option value="ru">Русский</option>

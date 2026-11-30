@@ -1,0 +1,50 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { dropIndex, placeAt } from "../src/features/tasks/domain/ordering";
+import {
+  isTasksCommandName,
+  parseTasksCommand,
+} from "../src/features/tasks/contracts";
+
+test("placeAt: вставка в начало, середину, за конец; без дублей", () => {
+  assert.deepEqual(placeAt(["a", "b", "c"], "x", 0), ["x", "a", "b", "c"]);
+  assert.deepEqual(placeAt(["a", "b", "c"], "x", 2), ["a", "b", "x", "c"]);
+  assert.deepEqual(placeAt(["a", "b"], "x", 99), ["a", "b", "x"]);
+  assert.deepEqual(placeAt(["a", "x", "b"], "x", 0), ["x", "a", "b"]);
+  assert.deepEqual(placeAt([], "x", 3), ["x"]);
+  assert.throws(() => placeAt(["a"], "x", -1));
+  assert.throws(() => placeAt(["a"], "x", 1.5));
+});
+
+test("dropIndex + placeAt: вниз — после цели, вверх — перед целью, на колонку — в конец", () => {
+  const list = ["a", "b", "c", "d"];
+  const move = (dragged: string, over: string | null) =>
+    placeAt(
+      list.filter((id) => id !== dragged),
+      dragged,
+      dropIndex(list, dragged, over),
+    );
+  assert.deepEqual(move("a", "c"), ["b", "c", "a", "d"]);
+  assert.deepEqual(move("d", "b"), ["a", "d", "b", "c"]);
+  assert.deepEqual(move("b", null), ["a", "c", "d", "b"]);
+  assert.deepEqual(move("b", "b"), list);
+  // From another list: the dragged card is not in the target order.
+  assert.equal(dropIndex(["a", "b"], "z", "b"), 1);
+  assert.equal(dropIndex(["a", "b"], "z", null), 2);
+});
+
+test("Контракт команд: известные имена, валидация и значения по умолчанию", () => {
+  assert(isTasksCommandName("card.move"));
+  assert(!isTasksCommandName("card.updte"));
+  assert(!isTasksCommandName("toString"));
+  const id = "00000000-0000-4000-8000-000000000000";
+  assert.equal(
+    parseTasksCommand("card.copy", { id, listId: id }).asTemplate,
+    false,
+  );
+  assert.throws(() => parseTasksCommand("card.move", { id, listId: id, index: -1 }));
+  assert.throws(() => parseTasksCommand("board.create", { title: "   " }));
+  assert.throws(() =>
+    parseTasksCommand("label.create", { boardId: id, title: "x", color: "pink" }),
+  );
+});

@@ -1,3 +1,4 @@
+import { dropIndex } from "../features/tasks/domain/ordering";
 import { useT } from "./i18n";
 import { useState } from "react";
 import {
@@ -89,16 +90,13 @@ export function BoardCanvas({
       const index = lists.findIndex((l) => l.id === o?.listId);
       if (index >= 0) void act("list.move", { id: a.listId, index });
     } else if (a?.kind === "card" && o?.listId) {
-      const target = data.cards.filter(
-        (c) => c.listId === o.listId && !c.archived && !c.isTemplate,
-      );
-      const index = o.cardId
-        ? target.findIndex((c) => c.id === o.cardId)
-        : target.filter((c) => c.id !== a.cardId).length;
+      const target = data.cards
+        .filter((c) => c.listId === o.listId && !c.archived && !c.isTemplate)
+        .map((c) => c.id);
       void act("card.move", {
         id: a.cardId,
         listId: o.listId,
-        index: Math.max(0, index),
+        index: dropIndex(target, a.cardId, o.cardId ?? null),
       });
     }
   };

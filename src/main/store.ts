@@ -1,28 +1,15 @@
-import { richDocument } from "../platform/text/document";
 import { DatabaseSync } from "node:sqlite";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { z } from "zod";
-import { EMPTY_DOC, LABEL_COLORS, type Snapshot } from "../shared/types";
+import { EMPTY_DOC, type Snapshot } from "../shared/types";
 import { translate, type Language } from "../shared/i18n";
-const id = z.string().uuid();
-const title = z
-  .string()
-  .trim()
-  .min(1, "Название не может быть пустым")
-  .max(200);
-const bool = z.boolean();
-const date = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/)
-  .refine(
-    (s) =>
-      !Number.isNaN(Date.parse(s)) &&
-      new Date(s).toISOString().slice(0, 10) === s,
-  )
-  .nullable();
-const description = richDocument;
+import {
+  cardIdSchema,
+  isTasksCommandName,
+  parseTasksCommand,
+} from "../features/tasks/contracts";
+import { placeAt } from "../features/tasks/domain/ordering";
 const stamp = () => new Date().toISOString();
 type Row = Record<string, any>;
 export class WorkspaceStore {
@@ -157,9 +144,10 @@ export class WorkspaceStore {
     return this.snapshot();
   }
   private mutate(op: string, input: unknown) {
+    if (!isTasksCommandName(op)) throw new Error("Неизвестная операция");
     switch (op) {
       case "board.create": {
-        const p = z.object({ title }).strict().parse(input),
+        const p = parseTasksCommand("board.create", input),
           board = randomUUID();
         this.run(
           "INSERT INTO boards(id,title,createdAt) VALUES(?,?,?)",
@@ -183,21 +171,13 @@ export class WorkspaceStore {
         break;
       }
       case "board.update": {
-        const p = z
-          .object({
-            id,
-            title: title.optional(),
-            favorite: bool.optional(),
-            archived: bool.optional(),
-          })
-          .strict()
-          .parse(input);
+        const p = parseTasksCommand("board.update", input);
         this.require("boards", p.id);
         this.patch("boards", p);
         break;
       }
       case "list.create": {
-        const p = z.object({ boardId: id, title }).strict().parse(input);
+        const p = parseTasksCommand("list.create", input);
         this.require("boards", p.boardId);
         this.run(
           "INSERT INTO lists(id,boardId,title,position) VALUES(?,?,?,?)",
@@ -209,33 +189,26 @@ export class WorkspaceStore {
         break;
       }
       case "list.update": {
-        const p = z
-          .object({ id, title: title.optional(), archived: bool.optional() })
-          .strict()
-          .parse(input);
+        const p = parseTasksCommand("list.update", input);
         this.require("lists", p.id);
         this.patch("lists", p);
         break;
       }
       case "list.move": {
-        const p = z
-            .object({ id, index: z.number().int().nonnegative() })
-            .strict()
-            .parse(input),
+        const p = parseTasksCommand("list.move", input),
           list = this.require("lists", p.id),
           ids = this.all(
             "SELECT id FROM lists WHERE boardId=? AND archived=0 AND id<>? ORDER BY position",
             list.boardId,
             p.id,
           ).map((r) => r.id);
-        ids.splice(Math.min(p.index, ids.length), 0, p.id);
-        ids.forEach((v, i) =>
+        placeAt(ids, p.id, p.index).forEach((v, i) =>
           this.run("UPDATE lists SET position=? WHERE id=?", i, v),
         );
         break;
       }
       case "card.create": {
-        const p = z.object({ listId: id, title }).strict().parse(input);
+        const p = parseTasksCommand("card.create", input);
         this.require("lists", p.listId);
         const key = randomUUID(),
           at = stamp();
@@ -253,18 +226,7 @@ export class WorkspaceStore {
         break;
       }
       case "card.update": {
-        const p = z
-          .object({
-            id,
-            title: title.optional(),
-            description: description.optional(),
-            done: bool.optional(),
-            archived: bool.optional(),
-            due: date.optional(),
-            isTemplate: bool.optional(),
-          })
-          .strict()
-          .parse(input);
+        const p = parseTasksCommand("card.update", input);
         const before = this.require("cards", p.id);
         this.patch("cards", { ...p, updatedAt: stamp() });
         if (p.done !== undefined && Number(p.done) !== before.done)
@@ -298,10 +260,7 @@ export class WorkspaceStore {
         break;
       }
       case "card.move": {
-        const p = z
-            .object({ id, listId: id, index: z.number().int().nonnegative() })
-            .strict()
-            .parse(input),
+        const p = parseTasksCommand("card.move", input),
           card = this.require("cards", p.id),
           list = this.require("lists", p.listId),
           source = this.require("lists", card.listId);
@@ -312,14 +271,13 @@ export class WorkspaceStore {
           p.listId,
           p.id,
         ).map((r) => r.id);
-        ids.splice(Math.min(p.index, ids.length), 0, p.id);
         this.run(
           "UPDATE cards SET listId=?,updatedAt=? WHERE id=?",
           p.listId,
           stamp(),
           p.id,
         );
-        ids.forEach((key, i) =>
+        placeAt(ids, p.id, p.index).forEach((key, i) =>
           this.run("UPDATE cards SET position=? WHERE id=?", i, key),
         );
         if (source.boardId !== list.boardId)
@@ -329,10 +287,7 @@ export class WorkspaceStore {
         break;
       }
       case "card.copy": {
-        const p = z
-            .object({ id, listId: id, asTemplate: bool.default(false) })
-            .strict()
-            .parse(input),
+        const p = parseTasksCommand("card.copy", input),
           source = this.require("cards", p.id),
           target = this.require("lists", p.listId),
           origin = this.require("lists", source.listId),
@@ -411,14 +366,14 @@ export class WorkspaceStore {
         break;
       }
       case "card.delete": {
-        const p = z.object({ id }).strict().parse(input);
+        const p = parseTasksCommand("card.delete", input);
         const c = this.require("cards", p.id);
         if (!c.archived) throw new Error("Сначала отправьте карточку в архив.");
         this.run("DELETE FROM cards WHERE id=?", p.id);
         break;
       }
       case "checklist.create": {
-        const p = z.object({ cardId: id, title }).strict().parse(input);
+        const p = parseTasksCommand("checklist.create", input);
         this.require("cards", p.cardId);
         this.run(
           "INSERT INTO checklists VALUES(?,?,?,?)",
@@ -431,26 +386,20 @@ export class WorkspaceStore {
         break;
       }
       case "checklist.update": {
-        const p = z.object({ id, title }).strict().parse(input);
+        const p = parseTasksCommand("checklist.update", input);
         this.require("checklists", p.id);
         this.patch("checklists", p);
         break;
       }
       case "checklist.delete": {
-        const p = z.object({ id }).strict().parse(input),
+        const p = parseTasksCommand("checklist.delete", input),
           c = this.require("checklists", p.id);
         this.run("DELETE FROM checklists WHERE id=?", p.id);
         this.event(c.cardId, "Удалён чек-лист «" + c.title + "»");
         break;
       }
       case "item.create": {
-        const p = z
-          .object({
-            checklistId: id,
-            title: z.string().trim().min(1).max(2000),
-          })
-          .strict()
-          .parse(input);
+        const p = parseTasksCommand("item.create", input);
         this.require("checklists", p.checklistId);
         this.run(
           "INSERT INTO items VALUES(?,?,?,?,?)",
@@ -464,46 +413,32 @@ export class WorkspaceStore {
         break;
       }
       case "item.update": {
-        const p = z
-          .object({
-            id,
-            title: z.string().trim().min(1).max(2000).optional(),
-            done: bool.optional(),
-          })
-          .strict()
-          .parse(input);
+        const p = parseTasksCommand("item.update", input);
         this.require("items", p.id);
         this.patch("items", p);
         break;
       }
       case "item.move": {
-        const p = z
-            .object({ id, index: z.number().int().nonnegative() })
-            .strict()
-            .parse(input),
+        const p = parseTasksCommand("item.move", input),
           item = this.require("items", p.id),
           ids = this.all(
             "SELECT id FROM items WHERE checklistId=? AND id<>? ORDER BY position",
             item.checklistId,
             p.id,
           ).map((r) => r.id);
-        ids.splice(Math.min(p.index, ids.length), 0, p.id);
-        ids.forEach((key, i) =>
+        placeAt(ids, p.id, p.index).forEach((key, i) =>
           this.run("UPDATE items SET position=? WHERE id=?", i, key),
         );
         break;
       }
       case "item.delete": {
-        const p = z.object({ id }).strict().parse(input);
+        const p = parseTasksCommand("item.delete", input);
         this.require("items", p.id);
         this.run("DELETE FROM items WHERE id=?", p.id);
         break;
       }
       case "label.create": {
-        const p = z
-          .object({ boardId: id, title, color: z.enum(LABEL_COLORS) })
-          .strict()
-          .parse(input);
+        const p = parseTasksCommand("label.create", input);
         this.require("boards", p.boardId);
         this.run(
           "INSERT INTO labels VALUES(?,?,?,?)",
@@ -515,16 +450,13 @@ export class WorkspaceStore {
         break;
       }
       case "label.delete": {
-        const p = z.object({ id }).strict().parse(input);
+        const p = parseTasksCommand("label.delete", input);
         this.require("labels", p.id);
         this.run("DELETE FROM labels WHERE id=?", p.id);
         break;
       }
       case "card.label": {
-        const p = z
-            .object({ cardId: id, labelId: id, enabled: bool })
-            .strict()
-            .parse(input),
+        const p = parseTasksCommand("card.label", input),
           c = this.require("cards", p.cardId),
           l = this.require("labels", p.labelId),
           list = this.require("lists", c.listId);
@@ -545,10 +477,7 @@ export class WorkspaceStore {
         break;
       }
       case "comment.add": {
-        const p = z
-          .object({ cardId: id, text: z.string().trim().min(1).max(100000) })
-          .strict()
-          .parse(input);
+        const p = parseTasksCommand("comment.add", input);
         this.require("cards", p.cardId);
         this.run(
           "INSERT INTO comments VALUES(?,?,?,?)",
@@ -560,13 +489,13 @@ export class WorkspaceStore {
         break;
       }
       case "comment.delete": {
-        const p = z.object({ id }).strict().parse(input);
+        const p = parseTasksCommand("comment.delete", input);
         this.require("comments", p.id);
         this.run("DELETE FROM comments WHERE id=?", p.id);
         break;
       }
       case "attachment.remove": {
-        const p = z.object({ id }).strict().parse(input),
+        const p = parseTasksCommand("attachment.remove", input),
           a = this.require("attachments", p.id);
         this.run("UPDATE cards SET coverId=NULL WHERE coverId=?", p.id);
         this.run("DELETE FROM attachments WHERE id=?", p.id);
@@ -574,10 +503,7 @@ export class WorkspaceStore {
         break;
       }
       case "attachment.cover": {
-        const p = z
-          .object({ cardId: id, attachmentId: id.nullable() })
-          .strict()
-          .parse(input);
+        const p = parseTasksCommand("attachment.cover", input);
         this.require("cards", p.cardId);
         if (p.attachmentId) {
           const a = this.require("attachments", p.attachmentId),
@@ -593,14 +519,7 @@ export class WorkspaceStore {
         break;
       }
       case "settings.update": {
-        const p = z
-          .object({
-            showWelcome: bool.optional(),
-            language: z.enum(["ru", "en"]).optional(),
-            lastBoardId: id.nullable().optional(),
-          })
-          .strict()
-          .parse(input);
+        const p = parseTasksCommand("settings.update", input);
         if (p.lastBoardId) this.require("boards", p.lastBoardId);
         for (const [k, v] of Object.entries(p))
           this.run(
@@ -632,7 +551,7 @@ export class WorkspaceStore {
     mime: string,
     hasPreview: boolean,
   ) {
-    id.parse(cardId);
+    cardIdSchema.parse(cardId);
     this.require("cards", cardId);
     if (
       this.get(

@@ -25,6 +25,10 @@ import {
   LoaderCircle,
 } from "lucide-react";
 import type { Snapshot } from "../shared/types";
+import type {
+  TasksCommandInput,
+  TasksCommandName,
+} from "../features/tasks/contracts";
 import { WorkspaceContext, type AskOptions } from "./context";
 import { BoardCanvas } from "./Board";
 import { CardDialog } from "./CardDialog";
@@ -87,8 +91,10 @@ function App() {
     queue.current = result.then(() => {});
     return result;
   };
-  const act = (op: string, payload: Record<string, unknown>) =>
-    enqueue(() => window.workspace.mutate(op, payload));
+  const act = <K extends TasksCommandName>(
+    op: K,
+    payload: TasksCommandInput<K>,
+  ) => enqueue(() => window.workspace.mutate(op, payload));
   const load = async () => {
     const s = await window.workspace.load();
     setData(s);

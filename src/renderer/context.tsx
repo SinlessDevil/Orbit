@@ -1,13 +1,17 @@
 import { createContext, useContext } from "react";
 import type { Snapshot } from "../shared/types";
+import type {
+  TasksCommandInput,
+  TasksCommandName,
+} from "../features/tasks/contracts";
 import { localeFor, type Language } from "../shared/i18n";
 import type { AskOptions } from "../app/presentation/interactions";
 export type { AskOptions } from "../app/presentation/interactions";
 export interface WorkspaceContextValue {
   data: Snapshot;
-  act: (
-    op: string,
-    payload: Record<string, unknown>,
+  act: <K extends TasksCommandName>(
+    op: K,
+    payload: TasksCommandInput<K>,
   ) => Promise<Snapshot | null>;
   files: (fn: () => Promise<Snapshot | null>) => Promise<Snapshot | null>;
   ask: (options: AskOptions) => Promise<string | null>;

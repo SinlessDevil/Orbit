@@ -1,3 +1,7 @@
+import type {
+  TasksCommandInput,
+  TasksCommandName,
+} from "../features/tasks/contracts";
 export interface Board {
   id: string;
   title: string;
@@ -102,9 +106,9 @@ export interface StorageStats {
 }
 export interface Bridge {
   load(): Promise<Snapshot>;
-  mutate(
-    operation: string,
-    payload: Record<string, unknown>,
+  mutate<K extends TasksCommandName>(
+    operation: K,
+    payload: TasksCommandInput<K>,
   ): Promise<Snapshot>;
   addFiles(cardId: string): Promise<Snapshot | null>;
   dropFiles(cardId: string, files: File[]): Promise<Snapshot>;
