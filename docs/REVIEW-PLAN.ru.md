@@ -29,7 +29,8 @@
 - ✅ Рефакторинг Tasks 3.5–3.7: `CardDialog` 814 → 266 строк + секции в `renderer/card-editor/`, `useCardEditor`, `cardSelectors`; персистентность в `features/tasks/infrastructure/` (migrations, readTasksSnapshot, SqliteTasksStore); история карточки — версионированные JSON-события, старые записи не тронуты.
 - ✅ Слои Tasks добиты: `TasksService` (правила без SQL) + порт `TasksRepository` + `SqliteTasksRepository`; View перенесены в `features/tasks/ui`, контекст — в `presentation/TasksContext`, `Panels` разделён (Tasks-панели ↔ `StoragePanel` приложения), общий `Panel` — в `app/presentation`.
 - ✅ `App` разгружен: 695 → 202 строки (`AppSidebar`, `WelcomeScreen`, `PromptDialog`/`usePrompt`, `Toast`, Tasks: `useBoardNavigation`, `BoardNavigation`, `TasksWorkspace`).
-- ⏳ По архитектуре осталось: `main.ts` (~750) — вынести бэкап/восстановление в `platform`.
+- ✅ `main.ts` разгружен: 757 → 262 строки (`app/main`: paths, ipcGuard, mainWindow, appProtocol, shellIpc; `platform/backup`, `platform/files/storageMaintenance`; Tasks IPC в `features/tasks/infrastructure/registerIpc.ts`).
+- ⏳ По архитектуре осталось: `Board.tsx` (~480 строк).
 - ✅ Тёмная тема: шкалы пересчитаны в OKLab — фон почти чёрный (#060607), слои различимы, текст светлее, серые нейтральнее, акценты насыщеннее; без новых зависимостей. Шрифт (Inter/Geist) не менялся — это новая зависимость, отдельное решение.
 - ✅ Космос в стиле «библиотеки»: туманности вокруг кластера и на фоне, светящиеся звёзды трёх размеров с ореолами и кольцами у хабов, цветные связи (доп. связи пунктиром), картинки узлов висят вокруг звёзд. Без новых зависимостей (спрайты вместо bloom). Скриншоты: `node scripts/space-demo.cjs`.
 - ✅ Модуль Previews: `.html`-вложение к карточке или идее → кнопка «Превью» → просмотр на ширине телефона/планшета/компьютера; офлайн, в песочнице (`room-preview://` + CSP + `sandbox="allow-scripts"`), изоляция проверяется `scripts/preview-test.cjs`.

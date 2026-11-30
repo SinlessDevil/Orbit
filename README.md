@@ -56,7 +56,7 @@ The application evolves as a **modular monolith**: one local program containing 
 | **Tasks** | All boards, lists, cards, checklists, labels, templates, archives, and task representations | Implemented in `src/features/tasks`: contract, domain, application service + repository port, SQLite infrastructure, ViewModel hooks/selectors and views |
 | **Constellations** | Idea spaces, hierarchical nodes, documents, links, attachments, positions and camera state | Implemented in `src/features/constellations` |
 | **App shell** | Welcome screen, board/mode selection, panels, messages, and interface settings | `src/renderer/main.tsx` (composition root), `AppSidebar.tsx`, `WelcomeScreen.tsx`, `StoragePanel.tsx`, `i18n.tsx`; shared `src/app/presentation` (Panel, PromptDialog/usePrompt, Toast, SaveCoordinator, interactions) |
-| **Storage / files** | Shared originals/previews, disk statistics, backups and restoration | File port/adapter in `src/platform/files`; backup orchestration in `src/main/main.ts` |
+| **Storage / files** | Shared originals/previews, disk statistics, backups and restoration | File port/adapter and `storageMaintenance.ts` in `src/platform/files`; ZIP backup/restore staging in `src/platform/backup/main/backupArchive.ts`; the live database swap in `src/main/main.ts` |
 | **Localization** | RU/EN, date and unit formatting, system labels, and events | Implemented in `src/shared/i18n.ts`, `src/renderer/i18n.tsx`, and settings |
 
 Tasks is one system: a future calendar, table, or additional screen uses the same tasks and commands rather than creating independent card copies.
@@ -91,9 +91,10 @@ MyWorkspace/
 ├─ docs/FEATURES.md                 feature status
 ├─ src/
 │  ├─ main/
-│  │  ├─ main.ts                    startup, window, IPC, files, backup/restore
+│  │  ├─ main.ts                    main composition root: paths, database, modules, protocols, IPC, window, restore swap
 │  │  └─ preload.ts                 restricted window.workspace API
 │  ├─ app/                         main/renderer composition and save coordination
+│  │  └─ main/                     paths, ipcGuard (sender checks, operation counting), mainWindow (security, close handshake), appProtocol (room://), shellIpc (links, storage, backup, restore)
 │  ├─ features/
 │  │  ├─ constellations/            contracts, domain, application, infrastructure, ViewModel, UI
 │  │  └─ tasks/

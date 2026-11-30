@@ -23,7 +23,7 @@ Write `AGENTS.md` and `README.md` in English. Chat responses and user-facing rep
 
 - This is a local Windows application using **TypeScript + React + Electron**, **SQLite**, Tiptap, and dnd-kit. Read exact versions from `package.json` and `package-lock.json`. It is neither a Java application nor a Unity project.
 - Repository: `A:\MyWorkspace`. Default data directory: `A:\MyWorkspace\data`. Do not relocate it to another drive as a side effect of a task.
-- `src/main/main.ts` currently assembles Electron, IPC, and file operations; Tasks is layered in `src/features/tasks` (service, repository port, SQLite repository, hooks, views); `src/renderer/main.tsx` is the renderer composition root. This is the initial implementation, not a template for indefinitely expanding these files.
+- `src/main/main.ts` is the main composition root (window, IPC guard, protocols and backup live in `src/app/main` and `src/platform`); Tasks is layered in `src/features/tasks` (service, repository port, SQLite repository, hooks, views); `src/renderer/main.tsx` is the renderer composition root. This is the initial implementation, not a template for indefinitely expanding these files.
 - Apply the rules above to new code. Extract the necessary responsibility in a small, verifiable step within the area being changed. A complete migration of existing code is a separate task; changing one label must not trigger an application-wide rewrite.
 - Do not append a new independent system to the shared `App`, `TasksService`, or `shared/types.ts`. Follow the module layout in the README; do not create empty modules in advance.
 - For a compound feature, define data ownership, the command, its result, and responsibility boundaries before designing its screen.
@@ -71,7 +71,7 @@ Write `AGENTS.md` and `README.md` in English. Chat responses and user-facing rep
 ## Size limits
 
 - A source file above ~400 lines or a React component above ~250 lines must not grow further. Before adding code there, extract the responsibility you are touching (a hook, a section component, a domain function) in the same task.
-- Legacy files that already exceed the limit (`src/main/main.ts`, `src/renderer/styles.css`, `src/features/tasks/ui/Board.tsx`) shrink over time; they never receive a new independent responsibility.
+- Legacy files that already exceed the limit (`src/renderer/styles.css`, `src/features/tasks/ui/Board.tsx`) shrink over time; they never receive a new independent responsibility.
 
 ## Recipe: adding or changing a Tasks command
 
