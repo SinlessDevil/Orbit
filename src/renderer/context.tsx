@@ -51,12 +51,4 @@ export function shortDate(value: string, language: Language = "ru") {
     month: "short",
   });
 }
-export function docText(value: string) {
-  try {
-    const collect = (n: any): string =>
-      [n.text || "", ...(n.content || []).map(collect)].join(" ");
-    return collect(JSON.parse(value));
-  } catch {
-    return "";
-  }
-}
+export { documentText as docText } from "../platform/text/document";

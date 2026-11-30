@@ -75,9 +75,9 @@ Write `AGENTS.md` and `README.md` in English. Chat responses and user-facing rep
 
 Until Tasks is extracted into `src/features/tasks`, a command goes through these places, in this order:
 
-1. Input schema and rule in `WorkspaceStore.mutate()` (`src/main/store.ts`); reject invalid state with an error, never a silent no-op.
+1. Input schema in `src/features/tasks/contracts.ts`; pure rules (ordering etc.) in `src/features/tasks/domain`; the persistence case in `WorkspaceStore.mutate()` (`src/main/store.ts`). Reject invalid state with an error, never a silent no-op.
 2. Invariant test in `tests/store.test.ts` (one test per rule, isolated `work/` directory).
-3. Renderer call through `act("<operation>", payload)`; no business rule in the click handler.
+3. Renderer call through `act("<operation>", payload)` from `useTasksController`; screen data comes from `presentation/boardSelectors.ts`, not inline filters in JSX.
 4. New user-visible strings in both languages in `src/shared/i18n.ts`.
 5. README/FEATURES update when a contract, path, or capability changes.
 

@@ -48,3 +48,23 @@ test("Контракт команд: известные имена, валида
     parseTasksCommand("label.create", { boardId: id, title: "x", color: "pink" }),
   );
 });
+
+test("Фильтр доски: статус, метка и поиск по тексту описания", async () => {
+  const { cardMatches } = await import(
+    "../src/features/tasks/presentation/boardSelectors"
+  );
+  const doc = JSON.stringify({
+    type: "doc",
+    content: [{ type: "paragraph", content: [{ type: "text", text: "Босс Дракон" }] }],
+  });
+  const card = { id: "c1", title: "Бой", description: doc, done: false } as never;
+  const labels = [{ cardId: "c1", labelId: "L" }];
+  const f = (search = "", status = "all", labelId = "") => ({ search, status, labelId });
+  assert(cardMatches(card, f(), labels));
+  assert(cardMatches(card, f("дракон"), labels));
+  assert(!cardMatches(card, f("меню"), labels));
+  assert(!cardMatches(card, f("", "done"), labels));
+  assert(cardMatches(card, f("", "open"), labels));
+  assert(cardMatches(card, f("", "all", "L"), labels));
+  assert(!cardMatches(card, f("", "all", "X"), labels));
+});

@@ -47,7 +47,7 @@ The application evolves as a **modular monolith**: one local program containing 
 
 | System | Responsibility and data | Status |
 | --- | --- | --- |
-| **Tasks** | All boards, lists, cards, checklists, labels, templates, archives, and task representations | Implemented in the current files below; not yet extracted into a dedicated module directory |
+| **Tasks** | All boards, lists, cards, checklists, labels, templates, archives, and task representations | Partially extracted into `src/features/tasks` (contract, ordering domain, controller, board selectors); SQL and most views remain in the legacy files below |
 | **Constellations** | Idea spaces, hierarchical nodes, documents, links, attachments, positions and camera state | Implemented in `src/features/constellations` |
 | **App shell** | Welcome screen, board/mode selection, panels, messages, and interface settings | Implemented in `src/renderer/main.tsx` and components |
 | **Storage / files** | Shared originals/previews, disk statistics, backups and restoration | File port/adapter in `src/platform/files`; backup orchestration in `src/main/main.ts` |
@@ -62,7 +62,7 @@ Constellations is a separate system. A future integration such as creating a tas
 ### Process boundaries
 
 ```text
-Tasks View -> legacy App/controller -> window.workspace
+Tasks View -> useTasksController ViewModel -> window.workspace
 Ideas View -> useConstellations ViewModel -> window.constellations
                                     |
                         restricted preload / validated IPC
@@ -91,7 +91,11 @@ MyWorkspace/
 │  ├─ app/                         main/renderer composition and save coordination
 │  ├─ features/
 │  │  ├─ constellations/            contracts, domain, application, infrastructure, ViewModel, UI
-│  │  └─ tasks/infrastructure/      Tasks attachment-reference adapter
+│  │  └─ tasks/
+│  │     ├─ contracts.ts             typed command names + zod schemas (main validates, renderer type-checks)
+│  │     ├─ domain/ordering.ts       pure list/card/item reordering and drop-index rules
+│  │     ├─ presentation/            useTasksController (queue, pending, toasts), boardSelectors
+│  │     └─ infrastructure/          Tasks attachment-reference adapter
 │  ├─ platform/
 │  │  ├─ files/                    shared file port, Electron adapter, reference registry, media URLs
 │  │  ├─ editor/ui/                shared Tiptap editor
@@ -153,13 +157,13 @@ Card completion and list position are independent data. A list named “Done” 
 ### Mutation and persistence flow
 
 1. A component reports intent: create a card, edit text, move an item, and so on.
-2. The current `App.enqueue()` serializes commands sent through `window.workspace`. This will belong to a controller/ViewModel as responsibilities are extracted.
+2. `useTasksController` (`src/features/tasks/presentation`) serializes commands sent through `window.workspace` and registers its queue with the shared `SaveCoordinator`.
 3. `preload.ts` forwards the specific call through IPC.
 4. Main validates the sender; `WorkspaceStore.apply()` validates the command and executes the mutation in a transaction. Separate main handlers execute file-related use cases.
 5. A confirmed `Snapshot` returns to renderer and updates `WorkspaceContext`. Attachment originals do not travel in the snapshot; only their metadata does.
 6. React renders the new state. A draft or operation state must not become an independent committed entity before confirmation.
 
-The current `Bridge.mutate(operation: string, payload: Record<string, unknown>)` is generic. New systems and contract extensions need typed commands or a typed facade over this entry point; a TypeScript signature alone does not replace main-process validation.
+`Bridge.mutate` is typed by `src/features/tasks/contracts.ts`: the command name selects its payload type in the renderer, and `WorkspaceStore` parses the same zod schema in main. A TypeScript signature alone does not replace that main-process validation. New Tasks commands are added to the contract first.
 
 On close, main requests pending saves to finish, the shared `SaveCoordinator` flushes both system queues and the debounced camera/viewport save, and main waits for active operations. The window then closes, SQLite is released, and application processes exit. Preserve this order when extracting controllers.
 

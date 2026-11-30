@@ -71,3 +71,14 @@ export const richDocument = z
       return false;
     }
   }, "Некорректное содержимое описания");
+
+/** Plain text of a serialized Tiptap document (for search); "" if unreadable. */
+export function documentText(value: string): string {
+  try {
+    const collect = (n: { text?: string; content?: unknown[] }): string =>
+      [n.text || "", ...(n.content || []).map((c) => collect(c as typeof n))].join(" ");
+    return collect(JSON.parse(value));
+  } catch {
+    return "";
+  }
+}

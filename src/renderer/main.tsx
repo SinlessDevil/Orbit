@@ -25,6 +25,7 @@ import {
   LoaderCircle,
 } from "lucide-react";
 import { useTasksController } from "../features/tasks/presentation/useTasksController";
+import { boardTaskCount } from "../features/tasks/presentation/boardSelectors";
 import { WorkspaceContext, type AskOptions } from "./context";
 import { BoardCanvas } from "./Board";
 import { CardDialog } from "./CardDialog";
@@ -513,17 +514,7 @@ function App() {
                         <span className="board-task-count">
                           {cardCount(
                             data.settings.language,
-                            data.cards.filter(
-                              (c) =>
-                                !c.archived &&
-                                !c.isTemplate &&
-                                data.lists.some(
-                                  (l) =>
-                                    l.id === c.listId &&
-                                    l.boardId === board.id &&
-                                    !l.archived,
-                                ),
-                            ).length,
+                            boardTaskCount(data, board.id),
                           )}
                         </span>
                       </div>

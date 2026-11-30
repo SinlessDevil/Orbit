@@ -1,4 +1,9 @@
 import { dropIndex } from "../features/tasks/domain/ordering";
+import {
+  activeCards,
+  activeLists,
+  visibleCards,
+} from "../features/tasks/presentation/boardSelectors";
 import { useT } from "./i18n";
 import { useState } from "react";
 import {
@@ -56,7 +61,7 @@ export function BoardCanvas({
       kind: string;
       id: string;
     } | null>(null);
-  const lists = data.lists.filter((l) => l.boardId === boardId && !l.archived);
+  const lists = activeLists(data, boardId);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 7 } }),
     useSensor(KeyboardSensor, {
@@ -90,9 +95,7 @@ export function BoardCanvas({
       const index = lists.findIndex((l) => l.id === o?.listId);
       if (index >= 0) void act("list.move", { id: a.listId, index });
     } else if (a?.kind === "card" && o?.listId) {
-      const target = data.cards
-        .filter((c) => c.listId === o.listId && !c.archived && !c.isTemplate)
-        .map((c) => c.id);
+      const target = activeCards(data, o.listId).map((c) => c.id);
       void act("card.move", {
         id: a.cardId,
         listId: o.listId,
@@ -100,17 +103,6 @@ export function BoardCanvas({
       });
     }
   };
-  const matches = (c: Card) =>
-    (status === "all" || (status === "done" ? c.done : !c.done)) &&
-    (!labelId ||
-      data.cardLabels.some(
-        (cl) => cl.cardId === c.id && cl.labelId === labelId,
-      )) &&
-    (!search ||
-      [c.title, docText(c.description)]
-        .join(" ")
-        .toLocaleLowerCase()
-        .includes(search.toLocaleLowerCase()));
   const draggingCard =
     drag?.kind === "card" ? data.cards.find((c) => c.id === drag.id) : null;
   return (
@@ -133,13 +125,7 @@ export function BoardCanvas({
             <Column
               key={list.id}
               list={list}
-              cards={data.cards.filter(
-                (c) =>
-                  c.listId === list.id &&
-                  !c.archived &&
-                  !c.isTemplate &&
-                  matches(c),
-              )}
+              cards={visibleCards(data, list.id, { search, status, labelId })}
               onTemplates={() => onTemplates(list.id)}
             />
           ))}
