@@ -69,7 +69,10 @@
   --violet-02: #efd9ff;
 }
 :root {
-  font-family: "Segoe UI", system-ui, sans-serif;
+  /* Inter is bundled locally (@fontsource-variable/inter, OFL); Segoe UI is the fallback. */
+  font-family: "Inter Variable", "Segoe UI", system-ui, sans-serif;
+  /* Inter: straight-sided digits and disambiguated l/I/1 read better in dense UI. */
+  font-feature-settings: "cv05", "cv08";
   color: var(--gray-17);
   background: var(--gray-01);
   font-synthesis: none;

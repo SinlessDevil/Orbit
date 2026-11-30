@@ -32,6 +32,17 @@ fs.mkdirSync(out, { recursive: true });
     };
     await page.waitForSelector(".welcome-start", { timeout: 20000 });
     await shot("1-welcome");
+    await page.evaluate(() => document.fonts.ready);
+    const inter = await page.evaluate(() =>
+      [...document.fonts].some(
+        (f) =>
+          f.family.replace(/"/g, "") === "Inter Variable" &&
+          f.status === "loaded",
+      ),
+    );
+    if (!inter)
+      throw new Error("Inter Variable font did not load (fallback in use)");
+    console.log("Font: Inter Variable loaded from the local bundle");
     await page.getByRole("button", { name: "Начать", exact: true }).click();
     await page.getByRole("button", { name: "Создать первую доску" }).click();
     await answer("Новая доска", "Моя игра");
@@ -46,9 +57,14 @@ fs.mkdirSync(out, { recursive: true });
     await todo.getByRole("button", { name: "Отменить добавление" }).click();
     await shot("2-board");
     await todo
-      .getByRole("button", { name: "Открыть карточку Прототип боя", exact: true })
+      .getByRole("button", {
+        name: "Открыть карточку Прототип боя",
+        exact: true,
+      })
       .click();
-    await page.getByRole("dialog", { name: "Карточка задачи", exact: true }).waitFor();
+    await page
+      .getByRole("dialog", { name: "Карточка задачи", exact: true })
+      .waitFor();
     await shot("3-card");
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Созвездия", exact: true }).click();

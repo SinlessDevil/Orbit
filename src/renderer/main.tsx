@@ -20,6 +20,7 @@ import { createTranslator } from "../shared/i18n";
 import { AppSidebar, type WorkspaceMode } from "./AppSidebar";
 import { StoragePanel } from "./StoragePanel";
 import { WelcomeScreen } from "./WelcomeScreen";
+import "@fontsource-variable/inter";
 import "./styles.css";
 
 type PanelName = "storage" | "archive" | "templates";
