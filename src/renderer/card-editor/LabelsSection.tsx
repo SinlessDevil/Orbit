@@ -1,0 +1,134 @@
+import { useState } from "react";
+import { Check, Tag, X } from "lucide-react";
+import { LABEL_COLORS } from "../../shared/types";
+import { cardLabels } from "../../features/tasks/presentation/cardSelectors";
+import { useT } from "../i18n";
+import { useWorkspace } from "../context";
+/** Popover to assign, create and delete the board's labels. */
+export function LabelPicker({
+  cardId: id,
+  boardId,
+}: {
+  cardId: string;
+  boardId: string;
+}) {
+  const translateText = useT();
+  const { data, act, ask } = useWorkspace();
+  const board = { id: boardId };
+  return (
+    <details className="popover">
+      <summary>
+        <Tag size={15} />
+        {translateText("Метки")}
+      </summary>
+      <div className="popover-panel label-panel">
+        <h4>{translateText("Метки доски")}</h4>
+        {data.labels
+          .filter((l) => l.boardId === board.id)
+          .map((l) => {
+            const enabled = data.cardLabels.some(
+              (cl) => cl.cardId === id && cl.labelId === l.id,
+            );
+            return (
+              <div className="label-choice" key={l.id}>
+                <button
+                  type="button"
+                  className={"label-fill label-" + l.color}
+                  onClick={() =>
+                    void act("card.label", {
+                      cardId: id,
+                      labelId: l.id,
+                      enabled: !enabled,
+                    })
+                  }
+                  aria-pressed={enabled}
+                >
+                  {l.title}
+                  {enabled && <Check size={14} />}
+                </button>
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-label={translateText("Удалить метку ") + l.title}
+                  onClick={async () => {
+                    if (
+                      await ask({
+                        title: translateText("Удалить метку?"),
+                        confirm: true,
+                        danger: true,
+                        description: translateText(
+                          "Она будет убрана со всех карточек этой доски.",
+                        ),
+                      })
+                    )
+                      await act("label.delete", { id: l.id });
+                  }}
+                >
+                  <X size={13} />
+                </button>
+              </div>
+            );
+          })}
+        <NewLabel boardId={board.id} />
+      </div>
+    </details>
+  );
+}
+/** Read-only chips of the card's labels. */
+export function CardLabelChips({ cardId }: { cardId: string }) {
+  const { data } = useWorkspace();
+  const labels = cardLabels(data, cardId);
+  if (!labels.length) return null;
+  return (
+    <div className="card-labels">
+      {labels.map((l) => (
+        <span className={"label-fill label-" + l.color} key={l.id}>
+          {l.title}
+        </span>
+      ))}
+    </div>
+  );
+}
+function NewLabel({ boardId }: { boardId: string }) {
+  const translateText = useT();
+  const { act } = useWorkspace();
+  const [name, setName] = useState(""),
+    [color, setColor] = useState<(typeof LABEL_COLORS)[number]>("sage");
+  return (
+    <form
+      className="new-label"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (name.trim()) {
+          await act("label.create", { boardId, title: name, color });
+          setName("");
+        }
+      }}
+    >
+      <input
+        aria-label={translateText("Название метки")}
+        placeholder={translateText("Новая метка")}
+        value={name}
+        maxLength={200}
+        onChange={(e) => setName(e.target.value)}
+      />
+      <div className="color-choices">
+        {LABEL_COLORS.map((c) => (
+          <button
+            type="button"
+            className={"label-" + c + " " + (color === c ? "selected" : "")}
+            aria-label={translateText("Цвет ") + c}
+            aria-pressed={color === c}
+            key={c}
+            onClick={() => setColor(c)}
+          >
+            {color === c && <Check size={13} />}
+          </button>
+        ))}
+      </div>
+      <button type="submit" disabled={!name.trim()}>
+        {translateText("Создать метку")}
+      </button>
+    </form>
+  );
+}

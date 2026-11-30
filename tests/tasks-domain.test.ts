@@ -68,3 +68,35 @@ test("Фильтр доски: статус, метка и поиск по те�
   assert(cardMatches(card, f("", "all", "L"), labels));
   assert(!cardMatches(card, f("", "all", "X"), labels));
 });
+
+test("Журнал карточки и прогресс чек-листа", async () => {
+  const { cardJournal, checklistProgress, cardLabels } = await import(
+    "../src/features/tasks/presentation/cardSelectors"
+  );
+  const data = {
+    comments: [{ id: "n1", cardId: "c", text: "заметка", createdAt: "2026-01-02" }],
+    activity: [
+      { id: "e1", cardId: "c", message: "Карточка создана", createdAt: "2026-01-01" },
+      { id: "e2", cardId: "other", message: "x", createdAt: "2026-01-03" },
+    ],
+    items: [
+      { id: "i1", checklistId: "k", done: true },
+      { id: "i2", checklistId: "k", done: false },
+      { id: "i3", checklistId: "k", done: false },
+    ],
+    labels: [{ id: "L", title: "Важно", color: "rose" }],
+    cardLabels: [
+      { cardId: "c", labelId: "L" },
+      { cardId: "c", labelId: "gone" },
+    ],
+  } as never;
+  assert.deepEqual(
+    cardJournal(data, "c").map((e) => [e.id, e.kind]),
+    [["n1", "comment"], ["e1", "event"]],
+  );
+  const p = checklistProgress(data, "k");
+  assert.equal(p.done, 1);
+  assert.equal(p.percent, 33);
+  assert.equal(checklistProgress(data, "empty").percent, 0);
+  assert.deepEqual(cardLabels(data, "c").map((l) => l.id), ["L"]);
+});

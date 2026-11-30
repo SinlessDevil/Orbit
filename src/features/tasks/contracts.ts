@@ -69,9 +69,7 @@ export const tasksCommandSchemas = {
     .object({ boardId: id, title, color: z.enum(LABEL_COLORS) })
     .strict(),
   "label.delete": z.object({ id }).strict(),
-  "card.label": z
-    .object({ cardId: id, labelId: id, enabled: bool })
-    .strict(),
+  "card.label": z.object({ cardId: id, labelId: id, enabled: bool }).strict(),
   "comment.add": z
     .object({ cardId: id, text: z.string().trim().min(1).max(100000) })
     .strict(),

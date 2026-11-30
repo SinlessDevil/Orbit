@@ -16,9 +16,7 @@ export const activeLists = (data: Snapshot, boardId: string) =>
 
 /** Cards that live on a list's board surface: not archived, not templates. */
 export const activeCards = (data: Snapshot, listId: string) =>
-  data.cards.filter(
-    (c) => c.listId === listId && !c.archived && !c.isTemplate,
-  );
+  data.cards.filter((c) => c.listId === listId && !c.archived && !c.isTemplate);
 
 export function cardMatches(
   card: Card,
@@ -44,7 +42,10 @@ export const visibleCards = (
   data: Snapshot,
   listId: string,
   filter: BoardFilter,
-) => activeCards(data, listId).filter((c) => cardMatches(c, filter, data.cardLabels));
+) =>
+  activeCards(data, listId).filter((c) =>
+    cardMatches(c, filter, data.cardLabels),
+  );
 
 /** Number of active cards on the board's active lists (ignores filters). */
 export const boardTaskCount = (data: Snapshot, boardId: string) =>

@@ -1,0 +1,157 @@
+import { ExternalLink, Image, Paperclip, Plus, X } from "lucide-react";
+import type { Attachment } from "../../shared/types";
+import type { CardEditor } from "../../features/tasks/presentation/useCardEditor";
+import { useT } from "../i18n";
+import { useWorkspace, bytes, media } from "../context";
+export function AttachmentsSection({
+  editor,
+  onView,
+}: {
+  editor: CardEditor;
+  onView: (attachment: Attachment) => void;
+}) {
+  const translateText = useT();
+  const { data, act, ask } = useWorkspace();
+  const { card, attachments } = editor;
+  const id = card.id;
+  return (
+    <section className="card-section">
+      <h3>
+        <Paperclip size={18} />
+        {translateText("Вложения")}
+        <span className="section-note">{attachments.length || ""}</span>
+      </h3>
+      {attachments.length > 0 ? (
+        <div className="attachments-grid">
+          {attachments.map((a) => (
+            <div className="attachment" key={a.id}>
+              <button
+                type="button"
+                className="attachment-preview"
+                aria-label={translateText("Посмотреть ") + a.name}
+                onClick={() =>
+                  a.mime.startsWith("image/")
+                    ? onView(a)
+                    : editor.openAttachment(a.id)
+                }
+              >
+                {a.hasPreview ? (
+                  <img src={media(a.blobHash)} loading="lazy" alt={a.name} />
+                ) : a.mime.startsWith("image/") ? (
+                  <Image size={28} />
+                ) : (
+                  <Paperclip size={26} />
+                )}
+              </button>
+              <div className="attachment-info">
+                <span title={a.name}>{a.name}</span>
+                <small>
+                  {bytes(a.size, data.settings.language)}
+                  {card.coverId === a.id
+                    ? translateText(" \u00B7 Обложка")
+                    : ""}
+                </small>
+                <div className="attachment-actions">
+                  {a.mime.startsWith("image/") && (
+                    <button
+                      type="button"
+                      className="text-button"
+                      onClick={() =>
+                        void act("attachment.cover", {
+                          cardId: id,
+                          attachmentId: card.coverId === a.id ? null : a.id,
+                        })
+                      }
+                    >
+                      {card.coverId === a.id
+                        ? translateText("Убрать обложку")
+                        : translateText("На обложку")}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="text-button danger-text"
+                    onClick={async () => {
+                      if (
+                        await ask({
+                          title: translateText("Убрать вложение?"),
+                          confirm: true,
+                          description: a.name,
+                          submit: translateText("Убрать"),
+                        })
+                      )
+                        await act("attachment.remove", { id: a.id });
+                    }}
+                  >
+                    {translateText("Убрать")}
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="attachment-empty">
+          {translateText(
+            "Перетащите сюда файлы или вставьте картинку через Ctrl+V.",
+          )}
+        </div>
+      )}
+      <div className="section-buttons">
+        <button
+          type="button"
+          className="quiet-button"
+          onClick={() => void editor.addFiles()}
+        >
+          <Plus size={14} />
+          {translateText("Добавить файл")}
+        </button>
+        <button
+          type="button"
+          className="quiet-button"
+          onClick={() => void editor.pasteImage()}
+        >
+          {translateText("Вставить картинку")}
+        </button>
+      </div>
+    </section>
+  );
+}
+export function ImageViewer({
+  attachment: viewer,
+  onClose,
+  onOpenExternal,
+}: {
+  attachment: Attachment;
+  onClose: () => void;
+  onOpenExternal: (id: string) => void;
+}) {
+  const translateText = useT();
+  return (
+    <div
+      className="lightbox"
+      role="dialog"
+      aria-label={translateText("Просмотр изображения")}
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <header>
+        <span>{viewer.name}</span>
+        <button type="button" onClick={() => onOpenExternal(viewer.id)}>
+          <ExternalLink size={15} />
+          {translateText("Открыть в Windows")}
+        </button>
+        <button
+          type="button"
+          className="icon-button"
+          aria-label={translateText("Закрыть изображение")}
+          onClick={() => onClose()}
+        >
+          <X size={20} />
+        </button>
+      </header>
+      <img src={media(viewer.blobHash, false)} alt={viewer.name} />
+    </div>
+  );
+}
