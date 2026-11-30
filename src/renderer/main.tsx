@@ -24,11 +24,7 @@ import {
   FolderPlus,
   LoaderCircle,
 } from "lucide-react";
-import type { Snapshot } from "../shared/types";
-import type {
-  TasksCommandInput,
-  TasksCommandName,
-} from "../features/tasks/contracts";
+import { useTasksController } from "../features/tasks/presentation/useTasksController";
 import { WorkspaceContext, type AskOptions } from "./context";
 import { BoardCanvas } from "./Board";
 import { CardDialog } from "./CardDialog";
@@ -38,8 +34,9 @@ function App() {
   const [mode, setMode] = useState<"tasks" | "constellations">("tasks");
   const [resetVersion, setResetVersion] = useState(0);
   const [saves] = useState(() => new SaveCoordinator());
-  const [data, setData] = useState<Snapshot | null>(null),
-    [started, setStarted] = useState(false),
+  const tasks = useTasksController(saves);
+  const { data, act, enqueue, notify, pending, toast } = tasks;
+  const [started, setStarted] = useState(false),
     [boardId, setBoardId] = useState<string | null>(null),
     [cardId, setCardId] = useState<string | null>(null),
     [search, setSearch] = useState(""),
@@ -49,9 +46,7 @@ function App() {
       null,
     ),
     [templateList, setTemplateList] = useState(""),
-    [toast, setToast] = useState(""),
-    [error, setError] = useState(""),
-    [pending, setPending] = useState(0);
+    [error, setError] = useState("");
   const translateText = createTranslator(data?.settings?.language || "ru");
   const [prompt, setPrompt] = useState<
     | (AskOptions & {
@@ -59,62 +54,16 @@ function App() {
       })
     | null
   >(null);
-  const queue = useRef(Promise.resolve()),
-    toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const notify = (message: string) => {
-    setToast(
-      message.replace(
-        /^Error: Error invoking remote method '[^']+': Error: /,
-        "",
-      ),
-    );
-    clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(""), 6500);
-  };
   const ask = (options: AskOptions) =>
     new Promise<string | null>((resolve) => setPrompt({ ...options, resolve }));
-  const enqueue = (
-    fn: () => Promise<Snapshot | null>,
-  ): Promise<Snapshot | null> => {
-    setPending((n) => n + 1);
-    const result = queue.current
-      .then(fn)
-      .then((value) => {
-        if (value) setData(value);
-        return value;
-      })
-      .catch((e) => {
-        notify(e instanceof Error ? e.message : String(e));
-        return null;
-      })
-      .finally(() => setPending((n) => n - 1));
-    queue.current = result.then(() => {});
-    return result;
-  };
-  const act = <K extends TasksCommandName>(
-    op: K,
-    payload: TasksCommandInput<K>,
-  ) => enqueue(() => window.workspace.mutate(op, payload));
   const load = async () => {
-    const s = await window.workspace.load();
-    setData(s);
+    const s = await tasks.reload();
     setBoardId(s.settings.lastBoardId);
     setStarted(!s.settings.showWelcome);
   };
   useEffect(() => {
     void load().catch((e) => setError(String(e)));
   }, []);
-  useEffect(
-    () =>
-      saves.register("tasks", async () => {
-        for (;;) {
-          const current = queue.current;
-          await current;
-          if (current === queue.current) return;
-        }
-      }),
-    [saves],
-  );
   useEffect(
     () =>
       window.workspace.onClosing(async () => {
@@ -162,8 +111,7 @@ function App() {
   };
   const onRestored = async () => {
     setResetVersion((v) => v + 1);
-    const s = await window.workspace.load();
-    setData(s);
+    const s = await tasks.reload();
     setBoardId(s.settings.lastBoardId);
     setCardId(null);
     setSearch("");
@@ -655,7 +603,7 @@ function App() {
               type="button"
               className="icon-button"
               aria-label={translateText("Закрыть сообщение")}
-              onClick={() => setToast("")}
+              onClick={tasks.dismissToast}
             >
               <X size={15} />
             </button>
