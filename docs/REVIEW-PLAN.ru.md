@@ -31,6 +31,7 @@
 - ✅ `App` разгружен: 695 → 202 строки (`AppSidebar`, `WelcomeScreen`, `PromptDialog`/`usePrompt`, `Toast`, Tasks: `useBoardNavigation`, `BoardNavigation`, `TasksWorkspace`).
 - ✅ `main.ts` разгружен: 757 → 262 строки (`app/main`: paths, ipcGuard, mainWindow, appProtocol, shellIpc; `platform/backup`, `platform/files/storageMaintenance`; Tasks IPC в `features/tasks/infrastructure/registerIpc.ts`).
 - ✅ `Board.tsx`: 481 → 76 строк (`board/`: `Column`, `NewCardForm`, `CardTile`, `useBoardDnd`; селектор `cardSummary` с тестом).
+- ✅ Локализация: вместо массовой замены русских ключей на коды — тест `tests/i18n-coverage.test.ts`, который проверяет, что у каждой строки `t("…")` есть английский перевод (сразу нашёл непереведённый `aria-label` «Рабочие пространства»). Ошибки сервиса уже покрыты аналогичным тестом.
 - ✅ Скиллы проекта: `.claude/skills/verify`, `add-task-command`, `ui-preview`.
 - ✅ Тёмная тема: шкалы пересчитаны в OKLab — фон почти чёрный (#060607), слои различимы, текст светлее, серые нейтральнее, акценты насыщеннее; без новых зависимостей. Шрифт (Inter/Geist) не менялся — это новая зависимость, отдельное решение.
 - ✅ Космос в стиле «библиотеки»: туманности вокруг кластера и на фоне, светящиеся звёзды трёх размеров с ореолами и кольцами у хабов, цветные связи (доп. связи пунктиром), картинки узлов висят вокруг звёзд. Без новых зависимостей (спрайты вместо bloom). Скриншоты: `node scripts/space-demo.cjs`.

@@ -16,7 +16,7 @@ Write `AGENTS.md` and `README.md` in English. Chat responses and user-facing rep
 8. **Changes go through commands and input validation.** UI does not write directly. Related changes must be atomic, and card/list order must persist. Do not infer task completion from a list's name.
 9. **Reuse shared capabilities.** Attachments, text editing, settings, localization, and backups evolve through shared services and components with explicit contracts. Do not build a general framework for hypothetical future requirements.
 10. **Preserve user data as the application evolves.** Migrations must support existing databases; verify restoration; archived cards and templates retain attachment references. Do not automatically translate or rewrite user-authored text.
-11. **Maintain Russian and English together.** Add new system strings, labels, tooltips, and messages through the common localization mechanism. Format dates, units, and numbers according to the language setting.
+11. **Maintain Russian and English together.** Add new system strings, labels, tooltips, and messages through the common localization mechanism. Russian phrases are the translation keys; `tests/i18n-coverage.test.ts` fails when a `t("…")` phrase has no English entry, so change both together. Format dates, units, and numbers according to the language setting.
 12. **Keep documentation aligned with code.** Update the README when architecture, paths, contracts, or startup behavior change. Distinguish implemented behavior from plans. Do not describe a target structure as already implemented.
 
 ## Project and change boundaries

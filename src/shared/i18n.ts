@@ -258,6 +258,7 @@ export const english: Record<string, string> = {
   Превью: "Preview",
   "Превью HTML": "HTML preview",
   Телефон: "Phone",
+  "Рабочие пространства": "Workspaces",
   Планшет: "Tablet",
   Компьютер: "Desktop",
   "Ширина экрана": "Screen width",
