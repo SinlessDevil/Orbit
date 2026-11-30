@@ -60,6 +60,12 @@ Write `AGENTS.md` and `README.md` in English. Chat responses and user-facing rep
 - Missing-data checks must represent valid product states. Validate files, IPC, and imports; do not conceal an internal wiring error behind an empty screen or fabricated data.
 - Keep dependency versions pinned by the lockfile. Do not upgrade the stack, add a dependency framework, or change the platform unless required for the agreed task.
 
+## Styles and color tokens
+
+- Every color in `src/renderer/styles.css` and `constellations.css` comes from the token block at the top of that file (`--gray-07`, `--green-15`, `--space-blue-04`, ...). Steps go from dark (`01`) to light. Semantic aliases (`--bg`, `--panel`, `--raised`, `--line`, `--text`, `--muted`, `--accent`) reference the scale.
+- Do not write literal hex colors in rules; `tests/styles.test.ts` enforces this. Retheme by changing token values, not individual rules.
+- Before and after a visual change, capture `node scripts/ui-screens.cjs <name>` (after `npm run build`) and compare `work/screens/<name>`.
+
 ## Size limits
 
 - A source file above ~400 lines or a React component above ~250 lines must not grow further. Before adding code there, extract the responsibility you are touching (a hook, a section component, a domain function) in the same task.

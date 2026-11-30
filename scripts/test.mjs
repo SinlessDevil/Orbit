@@ -8,6 +8,7 @@ await build({
     "tests/i18n.test.ts",
     "tests/constellations.test.ts",
     "tests/tasks-invariants.test.ts",
+    "tests/styles.test.ts",
   ],
   outdir: "work/test-bundles",
   outExtension: { ".js": ".cjs" },
@@ -23,6 +24,7 @@ const result = spawnSync(
     "work/test-bundles/i18n.test.cjs",
     "work/test-bundles/constellations.test.cjs",
     "work/test-bundles/tasks-invariants.test.cjs",
+    "work/test-bundles/styles.test.cjs",
   ],
   {
     stdio: "inherit",

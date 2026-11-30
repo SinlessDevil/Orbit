@@ -111,7 +111,7 @@ MyWorkspace/
 │     ├─ env.d.ts                   Vite declarations
 │     └─ styles.css                 current styling
 ├─ tests/                          model, persistence, localization, and Tasks invariant checks
-├─ scripts/                        build tools and Electron checks
+├─ scripts/                        build tools, Electron checks, ui-screens.cjs reference screenshots
 ├─ assets/app.ico                  application icon
 ├─ index.html                      local renderer entry point and CSP
 ├─ vite.config.ts                  renderer build
