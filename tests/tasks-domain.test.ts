@@ -42,24 +42,40 @@ test("Контракт команд: известные имена, валида
     parseTasksCommand("card.copy", { id, listId: id }).asTemplate,
     false,
   );
-  assert.throws(() => parseTasksCommand("card.move", { id, listId: id, index: -1 }));
+  assert.throws(() =>
+    parseTasksCommand("card.move", { id, listId: id, index: -1 }),
+  );
   assert.throws(() => parseTasksCommand("board.create", { title: "   " }));
   assert.throws(() =>
-    parseTasksCommand("label.create", { boardId: id, title: "x", color: "pink" }),
+    parseTasksCommand("label.create", {
+      boardId: id,
+      title: "x",
+      color: "pink",
+    }),
   );
 });
 
 test("Фильтр доски: статус, метка и поиск по тексту описания", async () => {
-  const { cardMatches } = await import(
-    "../src/features/tasks/presentation/boardSelectors"
-  );
+  const { cardMatches } =
+    await import("../src/features/tasks/presentation/boardSelectors");
   const doc = JSON.stringify({
     type: "doc",
-    content: [{ type: "paragraph", content: [{ type: "text", text: "Босс Дракон" }] }],
+    content: [
+      { type: "paragraph", content: [{ type: "text", text: "Босс Дракон" }] },
+    ],
   });
-  const card = { id: "c1", title: "Бой", description: doc, done: false } as never;
+  const card = {
+    id: "c1",
+    title: "Бой",
+    description: doc,
+    done: false,
+  } as never;
   const labels = [{ cardId: "c1", labelId: "L" }];
-  const f = (search = "", status = "all", labelId = "") => ({ search, status, labelId });
+  const f = (search = "", status = "all", labelId = "") => ({
+    search,
+    status,
+    labelId,
+  });
   assert(cardMatches(card, f(), labels));
   assert(cardMatches(card, f("дракон"), labels));
   assert(!cardMatches(card, f("меню"), labels));
@@ -70,13 +86,19 @@ test("Фильтр доски: статус, метка и поиск по те�
 });
 
 test("Журнал карточки и прогресс чек-листа", async () => {
-  const { cardJournal, checklistProgress, cardLabels } = await import(
-    "../src/features/tasks/presentation/cardSelectors"
-  );
+  const { cardJournal, checklistProgress, cardLabels } =
+    await import("../src/features/tasks/presentation/cardSelectors");
   const data = {
-    comments: [{ id: "n1", cardId: "c", text: "заметка", createdAt: "2026-01-02" }],
+    comments: [
+      { id: "n1", cardId: "c", text: "заметка", createdAt: "2026-01-02" },
+    ],
     activity: [
-      { id: "e1", cardId: "c", message: "Карточка создана", createdAt: "2026-01-01" },
+      {
+        id: "e1",
+        cardId: "c",
+        message: "Карточка создана",
+        createdAt: "2026-01-01",
+      },
       { id: "e2", cardId: "other", message: "x", createdAt: "2026-01-03" },
     ],
     items: [
@@ -92,11 +114,41 @@ test("Журнал карточки и прогресс чек-листа", asyn
   } as never;
   assert.deepEqual(
     cardJournal(data, "c").map((e) => [e.id, e.kind]),
-    [["n1", "comment"], ["e1", "event"]],
+    [
+      ["n1", "comment"],
+      ["e1", "event"],
+    ],
   );
   const p = checklistProgress(data, "k");
   assert.equal(p.done, 1);
   assert.equal(p.percent, 33);
   assert.equal(checklistProgress(data, "empty").percent, 0);
-  assert.deepEqual(cardLabels(data, "c").map((l) => l.id), ["L"]);
+  assert.deepEqual(
+    cardLabels(data, "c").map((l) => l.id),
+    ["L"],
+  );
+});
+
+test("События карточки: кодирование, старые записи и перевод", async () => {
+  const { encodeCardEvent, decodeCardEvent } =
+    await import("../src/features/tasks/domain/events");
+  const { activityText } =
+    await import("../src/features/tasks/presentation/activityText");
+  const moved = encodeCardEvent({ type: "moved", list: "Готово «финал»" });
+  assert.deepEqual(decodeCardEvent(moved), {
+    type: "moved",
+    list: "Готово «финал»",
+  });
+  // Names with quote characters survive (the legacy prefix parser could not do this).
+  assert.equal(activityText("en", moved), "Moved to “Готово «финал»”");
+  assert.equal(activityText("ru", moved), "Перемещено в «Готово «финал»»");
+  // Malformed or unknown JSON and legacy text are not events.
+  assert.equal(decodeCardEvent('{"v":1,"type":"moved"}'), null);
+  assert.equal(decodeCardEvent('{"v":1,"type":"hack"}'), null);
+  assert.equal(decodeCardEvent("Карточка создана"), null);
+  assert.equal(activityText("en", "Карточка создана"), "Card created");
+  // Due dates are formatted per language instead of raw ISO.
+  const due = encodeCardEvent({ type: "dueSet", due: "2026-12-15" });
+  assert.match(activityText("en", due), /^Due date set: December 15, 2026$/);
+  assert.match(activityText("ru", due), /^Установлен срок: 15 декабря 2026/);
 });

@@ -23,9 +23,9 @@ Write `AGENTS.md` and `README.md` in English. Chat responses and user-facing rep
 
 - This is a local Windows application using **TypeScript + React + Electron**, **SQLite**, Tiptap, and dnd-kit. Read exact versions from `package.json` and `package-lock.json`. It is neither a Java application nor a Unity project.
 - Repository: `A:\MyWorkspace`. Default data directory: `A:\MyWorkspace\data`. Do not relocate it to another drive as a side effect of a task.
-- `src/main/main.ts` currently assembles Electron, IPC, and file operations; `src/main/store.ts` combines commands and SQLite; `src/renderer/main.tsx` combines the shell and controller. This is the initial implementation, not a template for indefinitely expanding these files.
+- `src/main/main.ts` currently assembles Electron, IPC, and file operations; `src/features/tasks/infrastructure/SqliteTasksStore.ts` combines Tasks commands and SQLite; `src/renderer/main.tsx` combines the shell and controller. This is the initial implementation, not a template for indefinitely expanding these files.
 - Apply the rules above to new code. Extract the necessary responsibility in a small, verifiable step within the area being changed. A complete migration of existing code is a separate task; changing one label must not trigger an application-wide rewrite.
-- Do not append a new independent system to the shared `App`, `WorkspaceStore.mutate()`, or `shared/types.ts`. Follow the module layout in the README; do not create empty modules in advance.
+- Do not append a new independent system to the shared `App`, `TasksStore.mutate()`, or `shared/types.ts`. Follow the module layout in the README; do not create empty modules in advance.
 - For a compound feature, define data ownership, the command, its result, and responsibility boundaries before designing its screen.
 
 ## Layers and composition
@@ -56,6 +56,7 @@ Write `AGENTS.md` and `README.md` in English. Chat responses and user-facing rep
 - Use TypeScript in `src/`; `.cjs` / `.mjs` are retained for build and launch tools. Follow the existing style: two-space indentation, Prettier formatting, `PascalCase` for components/types, and `camelCase` for functions/variables.
 - Prefer composition, small functions, and explicit dependencies over deep class hierarchies. Introduce interfaces at real boundaries, not for every visual element.
 - Use specific types and validated `unknown` instead of `any` in new external contracts. Do not spread existing technical exceptions such as SQL `Row` into new layers.
+- A control whose value is committed through an async command (checkbox, toggle) shows the toggled value locally until the command settles, then follows the snapshot again; it must not depend on IPC timing to look correct.
 - Do not mutate received props or snapshots in place. A new result updates the model; local drafts are committed through commands. Do not turn errors into silent success.
 - Missing-data checks must represent valid product states. Validate files, IPC, and imports; do not conceal an internal wiring error behind an empty screen or fabricated data.
 - Keep dependency versions pinned by the lockfile. Do not upgrade the stack, add a dependency framework, or change the platform unless required for the agreed task.
@@ -69,13 +70,13 @@ Write `AGENTS.md` and `README.md` in English. Chat responses and user-facing rep
 ## Size limits
 
 - A source file above ~400 lines or a React component above ~250 lines must not grow further. Before adding code there, extract the responsibility you are touching (a hook, a section component, a domain function) in the same task.
-- Legacy files that already exceed the limit (`src/main/store.ts`, `src/main/main.ts`, `src/renderer/main.tsx`, `src/renderer/CardDialog.tsx`, `src/renderer/styles.css`) shrink over time; they never receive a new independent responsibility.
+- Legacy files that already exceed the limit (`SqliteTasksStore.ts`, `src/main/main.ts`, `src/renderer/main.tsx`, `src/renderer/styles.css`) shrink over time; they never receive a new independent responsibility.
 
 ## Recipe: adding or changing a Tasks command
 
 Until Tasks is extracted into `src/features/tasks`, a command goes through these places, in this order:
 
-1. Input schema in `src/features/tasks/contracts.ts`; pure rules (ordering etc.) in `src/features/tasks/domain`; the persistence case in `WorkspaceStore.mutate()` (`src/main/store.ts`). Reject invalid state with an error, never a silent no-op.
+1. Input schema in `src/features/tasks/contracts.ts`; pure rules (ordering etc.) in `src/features/tasks/domain`; the persistence case in `TasksStore.mutate()` (`src/features/tasks/infrastructure/SqliteTasksStore.ts`); card history entries are typed `CardEvent`s from `domain/events.ts`, never concatenated text. Reject invalid state with an error, never a silent no-op.
 2. Invariant test in `tests/store.test.ts` (one test per rule, isolated `work/` directory).
 3. Renderer call through `act("<operation>", payload)` from `useTasksController`; screen data comes from `presentation/boardSelectors.ts`, not inline filters in JSX.
 4. New user-visible strings in both languages in `src/shared/i18n.ts`.

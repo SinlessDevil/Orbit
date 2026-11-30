@@ -10,6 +10,11 @@ import {
   parseTasksCommand,
 } from "../contracts";
 import { placeAt } from "../domain/ordering";
+import {
+  decodeCardEvent,
+  encodeCardEvent,
+  type CardEvent,
+} from "../domain/events";
 import { migrateTasksSchema } from "./migrations";
 import { readTasksSnapshot } from "./readTasksSnapshot";
 const stamp = () => new Date().toISOString();
@@ -70,12 +75,12 @@ export class TasksStore {
     if (!row) throw new Error("Объект не найден. Возможно, он уже удалён.");
     return row;
   }
-  event(cardId: string, message: string) {
+  event(cardId: string, event: CardEvent) {
     this.run(
       "INSERT INTO activity VALUES(?,?,?,?)",
       randomUUID(),
       cardId,
-      message,
+      encodeCardEvent(event),
       stamp(),
     );
   }
@@ -165,7 +170,7 @@ export class TasksStore {
           at,
           at,
         );
-        this.event(key, "Карточка создана");
+        this.event(key, { type: "created" });
         break;
       }
       case "card.update": {
@@ -175,16 +180,12 @@ export class TasksStore {
         if (p.done !== undefined && Number(p.done) !== before.done)
           this.event(
             p.id,
-            p.done
-              ? "Задача отмечена выполненной"
-              : "Задача возвращена в работу",
+            p.done ? { type: "completed" } : { type: "reopened" },
           );
         if (p.archived !== undefined && Number(p.archived) !== before.archived)
           this.event(
             p.id,
-            p.archived
-              ? "Карточка отправлена в архив"
-              : "Карточка восстановлена",
+            p.archived ? { type: "archived" } : { type: "restored" },
           );
         if (p.title && p.title !== before.title) {
           const recent = this.get(
@@ -193,13 +194,17 @@ export class TasksStore {
           );
           if (
             !recent ||
-            recent.message !== "Название изменено" ||
+            (recent.message !== "Название изменено" &&
+              decodeCardEvent(recent.message)?.type !== "renamed") ||
             Date.now() - Date.parse(recent.createdAt) > 60000
           )
-            this.event(p.id, "Название изменено");
+            this.event(p.id, { type: "renamed" });
         }
         if (p.due !== undefined && p.due !== before.due)
-          this.event(p.id, p.due ? "Установлен срок: " + p.due : "Срок убран");
+          this.event(
+            p.id,
+            p.due ? { type: "dueSet", due: p.due } : { type: "dueCleared" },
+          );
         break;
       }
       case "card.move": {
@@ -226,7 +231,7 @@ export class TasksStore {
         if (source.boardId !== list.boardId)
           this.run("DELETE FROM card_labels WHERE cardId=?", p.id);
         if (source.id !== list.id)
-          this.event(p.id, "Перемещено в «" + list.title + "»");
+          this.event(p.id, { type: "moved", list: list.title });
         break;
       }
       case "card.copy": {
@@ -303,8 +308,8 @@ export class TasksStore {
         this.event(
           key,
           p.asTemplate
-            ? "Создан шаблон"
-            : "Создано из карточки «" + source.title + "»",
+            ? { type: "templateCreated" }
+            : { type: "copiedFrom", card: source.title },
         );
         break;
       }
@@ -325,7 +330,7 @@ export class TasksStore {
           p.title,
           this.all("SELECT id FROM checklists WHERE cardId=?", p.cardId).length,
         );
-        this.event(p.cardId, "Добавлен чек-лист «" + p.title + "»");
+        this.event(p.cardId, { type: "checklistAdded", title: p.title });
         break;
       }
       case "checklist.update": {
@@ -338,7 +343,7 @@ export class TasksStore {
         const p = parseTasksCommand("checklist.delete", input),
           c = this.require("checklists", p.id);
         this.run("DELETE FROM checklists WHERE id=?", p.id);
-        this.event(c.cardId, "Удалён чек-лист «" + c.title + "»");
+        this.event(c.cardId, { type: "checklistRemoved", title: c.title });
         break;
       }
       case "item.create": {
@@ -442,7 +447,7 @@ export class TasksStore {
           a = this.require("attachments", p.id);
         this.run("UPDATE cards SET coverId=NULL WHERE coverId=?", p.id);
         this.run("DELETE FROM attachments WHERE id=?", p.id);
-        this.event(a.cardId, "Удалено вложение «" + a.name + "»");
+        this.event(a.cardId, { type: "attachmentRemoved", name: a.name });
         break;
       }
       case "attachment.cover": {
@@ -524,7 +529,7 @@ export class TasksStore {
       const card = this.require("cards", cardId);
       if (!card.coverId && mime.startsWith("image/"))
         this.run("UPDATE cards SET coverId=? WHERE id=?", aid, cardId);
-      this.event(cardId, "Добавлено вложение «" + name + "»");
+      this.event(cardId, { type: "attachmentAdded", name });
     });
   }
   unusedBlobs() {

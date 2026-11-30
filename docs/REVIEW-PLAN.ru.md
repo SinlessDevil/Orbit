@@ -26,7 +26,9 @@
 - ✅ Этап 5 (тесты/CI): `tests/tasks-invariants.test.ts` (8 тестов инвариантов), `npm run verify`, GitHub Actions.
 - ✅ Токены цветов: 333 цвета-литерала → 108 токенов-шкал (`--gray-*`, `--green-*`, `--space-*`), семантические алиасы сохранены, внешний вид сверен скриншотами (`scripts/ui-screens.cjs`), тест запрещает новые литералы.
 - ✅ Рефакторинг Tasks, шаги 3.1–3.4: `contracts.ts` (типизированные команды), `domain/ordering.ts`, `useTasksController`, `boardSelectors.ts`; поведение не менялось (UI-сценарий `ui-test.cjs` пройден).
-- ⏳ Дальше: рефакторинг Tasks 3.5 (разрезать `CardDialog.tsx`) → 3.6–3.8 (SQL в репозиторий, структурные события) → тёмная тема → визуал Constellations → Previews.
+- ✅ Рефакторинг Tasks 3.5–3.7: `CardDialog` 814 → 266 строк + секции в `renderer/card-editor/`, `useCardEditor`, `cardSelectors`; персистентность в `features/tasks/infrastructure/` (migrations, readTasksSnapshot, SqliteTasksStore); история карточки — версионированные JSON-события, старые записи не тронуты.
+- ⏳ Осталось по Tasks: отделить SQL команд в репозиторий с портом + `TasksService` (как в Constellations), вынести `Board.tsx`/`Panels.tsx` в `features/tasks/ui`.
+- ⏳ Дальше: тёмная тема → визуал Constellations → Previews.
 
 ---
 

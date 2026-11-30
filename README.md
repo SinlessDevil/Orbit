@@ -67,7 +67,7 @@ Ideas View -> useConstellations ViewModel -> window.constellations
                                     |
                         restricted preload / validated IPC
                                     |
-Tasks: WorkspaceStore    Ideas: Service -> Domain + repository port
+Tasks: TasksStore        Ideas: Service -> Domain + repository port
                                     |
                      SQLite repositories + shared file adapter
 ```
@@ -86,16 +86,15 @@ MyWorkspace/
 ├─ src/
 │  ├─ main/
 │  │  ├─ main.ts                    startup, window, IPC, files, backup/restore
-│  │  ├─ preload.ts                 restricted window.workspace API
-│  │  └─ store.ts                   WorkspaceStore, commands, and SQLite
+│  │  └─ preload.ts                 restricted window.workspace API
 │  ├─ app/                         main/renderer composition and save coordination
 │  ├─ features/
 │  │  ├─ constellations/            contracts, domain, application, infrastructure, ViewModel, UI
 │  │  └─ tasks/
 │  │     ├─ contracts.ts             typed command names + zod schemas (main validates, renderer type-checks)
-│  │     ├─ domain/ordering.ts       pure list/card/item reordering and drop-index rules
-│  │     ├─ presentation/            useTasksController (queue, pending, toasts), boardSelectors
-│  │     └─ infrastructure/          Tasks attachment-reference adapter
+│  │     ├─ domain/                  ordering.ts (reorder/drop index), events.ts (versioned card events)
+│  │     ├─ presentation/            useTasksController, useCardEditor, board/card selectors, activityText
+│  │     └─ infrastructure/          SqliteTasksStore (commands), migrations, readTasksSnapshot, file references
 │  ├─ platform/
 │  │  ├─ files/                    shared file port, Electron adapter, reference registry, media URLs
 │  │  ├─ editor/ui/                shared Tiptap editor
@@ -108,7 +107,8 @@ MyWorkspace/
 │     ├─ main.tsx                   App, shell, screen state, command queue
 │     ├─ context.tsx                WorkspaceContext and formatting
 │     ├─ Board.tsx                  BoardCanvas, Column, CardTile, drag and drop
-│     ├─ CardDialog.tsx             card editor, checklists, and attachments
+│     ├─ CardDialog.tsx             card editor shell composing card-editor/ sections
+│     ├─ card-editor/               ChecklistSection, LabelsSection, AttachmentsSection, JournalPanel
 │     ├─ Editor.tsx                 Tiptap editor adapter
 │     ├─ Panels.tsx                 settings/storage, templates, archive
 │     ├─ i18n.tsx                   useT and language selector
@@ -129,7 +129,7 @@ MyWorkspace/
 └─ out/                            packaged application and ZIP
 ```
 
-`WorkspaceStore` currently executes both application commands and SQL. `App` both composes screens and manages navigation state and the save queue. Several supporting components are grouped in `CardDialog.tsx` and `Panels.tsx`. This legacy Tasks structure remains. The new Constellations module follows Domain / Application / Infrastructure and View / ViewModel separation; shared editing and file ingestion have been extracted.
+`TasksStore` (`src/features/tasks/infrastructure/SqliteTasksStore.ts`) still executes each command as a transaction script with SQL inline; there is no separate Tasks application service or repository port yet. Validation, ordering rules, card events, migrations and the snapshot read model are already separate files. `App` composes screens and navigation; the command queue lives in `useTasksController`. `Panels.tsx` and `Board.tsx` views remain in `src/renderer`. The new Constellations module follows Domain / Application / Infrastructure and View / ViewModel separation; shared editing and file ingestion have been extracted.
 
 Future feature changes should extract the relevant responsibility instead of expanding these files without boundaries. An application-wide refactor is separate work, not an effect of this documentation change.
 
@@ -142,7 +142,7 @@ Future feature changes should extract the relevant responsibility instead of exp
 | `cards` | Belongs to a list through `listId`; description, completion, due date, order, archive state, and template flag |
 | `checklists` / `items` | A checklist belongs to a card, an item to a checklist; item order and completion |
 | `labels` / `card_labels` | A label belongs to a board; a separate relationship assigns it to a card |
-| `comments` / `activity` | Personal notes and a card's system activity history |
+| `comments` / `activity` | Personal notes and a card's system activity history. New `activity.message` values hold a versioned JSON event (`{"v":1,"type":...}`) formatted per language by `activityText`; older plain Russian records are kept unchanged and shown as legacy text |
 | `blobs` / `attachments` | Hash-addressed original and its card relationship; name, MIME type, size, and preview flag |
 | `settings` | RU/EN, welcome-screen preference, and last selected board |
 | `c_spaces` / `c_state` | Idea space, root ID, archive/favorite state, flat viewport, 3D camera, preferred view, last space |
@@ -159,11 +159,11 @@ Card completion and list position are independent data. A list named “Done” 
 1. A component reports intent: create a card, edit text, move an item, and so on.
 2. `useTasksController` (`src/features/tasks/presentation`) serializes commands sent through `window.workspace` and registers its queue with the shared `SaveCoordinator`.
 3. `preload.ts` forwards the specific call through IPC.
-4. Main validates the sender; `WorkspaceStore.apply()` validates the command and executes the mutation in a transaction. Separate main handlers execute file-related use cases.
+4. Main validates the sender; `TasksStore.apply()` validates the command and executes the mutation in a transaction. Separate main handlers execute file-related use cases.
 5. A confirmed `Snapshot` returns to renderer and updates `WorkspaceContext`. Attachment originals do not travel in the snapshot; only their metadata does.
 6. React renders the new state. A draft or operation state must not become an independent committed entity before confirmation.
 
-`Bridge.mutate` is typed by `src/features/tasks/contracts.ts`: the command name selects its payload type in the renderer, and `WorkspaceStore` parses the same zod schema in main. A TypeScript signature alone does not replace that main-process validation. New Tasks commands are added to the contract first.
+`Bridge.mutate` is typed by `src/features/tasks/contracts.ts`: the command name selects its payload type in the renderer, and `TasksStore` parses the same zod schema in main. A TypeScript signature alone does not replace that main-process validation. New Tasks commands are added to the contract first.
 
 On close, main requests pending saves to finish, the shared `SaveCoordinator` flushes both system queues and the debounced camera/viewport save, and main waits for active operations. The window then closes, SQLite is released, and application processes exit. Preserve this order when extracting controllers.
 

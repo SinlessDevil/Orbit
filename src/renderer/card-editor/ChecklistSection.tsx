@@ -92,12 +92,9 @@ export function ChecklistSection({
               key={item.id}
             >
               <label>
-                <input
-                  type="checkbox"
-                  checked={item.done}
-                  onChange={() =>
-                    void act("item.update", { id: item.id, done: !item.done })
-                  }
+                <ItemCheckbox
+                  done={item.done}
+                  onToggle={(done) => act("item.update", { id: item.id, done })}
                 />
                 <span
                   onDoubleClick={async () => {
@@ -179,5 +176,30 @@ export function ChecklistSection({
         </button>
       </form>
     </section>
+  );
+}
+
+/**
+ * Shows the toggled state immediately while the command is in flight, then
+ * follows the committed snapshot again (reverting if the command failed).
+ */
+function ItemCheckbox({
+  done,
+  onToggle,
+}: {
+  done: boolean;
+  onToggle: (done: boolean) => Promise<unknown>;
+}) {
+  const [pending, setPending] = useState<boolean | null>(null);
+  return (
+    <input
+      type="checkbox"
+      checked={pending ?? done}
+      onChange={() => {
+        const next = !(pending ?? done);
+        setPending(next);
+        void onToggle(next).finally(() => setPending(null));
+      }}
+    />
   );
 }

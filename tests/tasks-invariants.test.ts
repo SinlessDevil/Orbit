@@ -187,3 +187,20 @@ test("У каждой ошибки Tasks есть английский пере�
   const missing = messages.filter((m) => translate("en", m) === m);
   assert.deepEqual(missing, []);
 });
+
+test("История пишет структурные события; повторное переименование за минуту не дублируется", async () => {
+  const { decodeCardEvent } =
+    await import("../src/features/tasks/domain/events");
+  const { store, lists } = fresh();
+  let s = store.apply("card.create", { listId: lists[0].id, title: "A" });
+  const id = s.cards[0].id;
+  store.apply("card.update", { id, title: "B" });
+  store.apply("card.update", { id, title: "C" });
+  s = store.apply("card.move", { id, listId: lists[1].id, index: 0 });
+  const types = s.activity
+    .filter((a) => a.cardId === id)
+    .map((a) => decodeCardEvent(a.message)?.type)
+    .sort();
+  assert.deepEqual(types, ["created", "moved", "renamed"]);
+  store.close();
+});

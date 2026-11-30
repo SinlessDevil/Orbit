@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Clock, CornerDownLeft, MessageSquare } from "lucide-react";
-import { localeFor, translateActivity } from "../../shared/i18n";
+import { localeFor } from "../../shared/i18n";
+import { activityText } from "../../features/tasks/presentation/activityText";
 import { cardJournal } from "../../features/tasks/presentation/cardSelectors";
 import { useT } from "../i18n";
 import { useWorkspace } from "../context";
@@ -49,7 +50,7 @@ export function JournalPanel({ cardId: id }: { cardId: string }) {
             <div>
               <p>
                 {entry.kind === "event"
-                  ? translateActivity(data.settings.language, entry.message)
+                  ? activityText(data.settings.language, entry.message)
                   : entry.message}
               </p>
               <time>

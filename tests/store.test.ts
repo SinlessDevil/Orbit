@@ -131,9 +131,7 @@ test("Доски, порядок, полный цикл карточки, шаб
   reopened.close();
 });
 test("Валидация не позволяет сломать данные или подставить исполняемую ссылку", () => {
-  const db = new TasksStore(
-    path.resolve("work", "validation-" + randomUUID()),
-  );
+  const db = new TasksStore(path.resolve("work", "validation-" + randomUUID()));
   let s = db.apply("board.create", { title: "Проверка" });
   s = db.apply("card.create", { listId: s.lists[0].id, title: "Задача" });
   const id = s.cards[0].id;
