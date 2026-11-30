@@ -5,6 +5,9 @@ import { useTranslator as useT } from "../../../../platform/localization/present
 import { formatBytes as bytes } from "../../../../platform/localization/format";
 import { mediaUrl as media } from "../../../../platform/files/presentation/media";
 import { useWorkspace } from "../../presentation/TasksContext";
+import { useState } from "react";
+import { isHtmlPreviewable } from "../../../../platform/preview/contracts";
+import { HtmlPreviewDialog } from "../../../../platform/preview/ui/HtmlPreviewDialog";
 export function AttachmentsSection({
   editor,
   onView,
@@ -16,8 +19,17 @@ export function AttachmentsSection({
   const { data, act, ask } = useWorkspace();
   const { card, attachments } = editor;
   const id = card.id;
+  const [preview, setPreview] = useState<Attachment | null>(null);
   return (
     <section className="card-section">
+      {preview && (
+        <HtmlPreviewDialog
+          hash={preview.blobHash}
+          name={preview.name}
+          onClose={() => setPreview(null)}
+          onOpenExternal={() => editor.openAttachment(preview.id)}
+        />
+      )}
       <h3>
         <Paperclip size={18} />
         {translateText("Вложения")}
@@ -34,7 +46,9 @@ export function AttachmentsSection({
                 onClick={() =>
                   a.mime.startsWith("image/")
                     ? onView(a)
-                    : editor.openAttachment(a.id)
+                    : isHtmlPreviewable(a.name)
+                      ? setPreview(a)
+                      : editor.openAttachment(a.id)
                 }
               >
                 {a.hasPreview ? (
@@ -54,6 +68,15 @@ export function AttachmentsSection({
                     : ""}
                 </small>
                 <div className="attachment-actions">
+                  {isHtmlPreviewable(a.name) && (
+                    <button
+                      type="button"
+                      className="text-button"
+                      onClick={() => setPreview(a)}
+                    >
+                      {translateText("Превью")}
+                    </button>
+                  )}
                   {a.mime.startsWith("image/") && (
                     <button
                       type="button"

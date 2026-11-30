@@ -35,6 +35,11 @@ import { z } from "zod";
 import type { TasksService } from "../features/tasks/application/TasksService";
 import { createTasksService } from "../features/tasks/infrastructure/createTasksService";
 import { openWorkspaceDatabase } from "../app/main/openWorkspaceDatabase";
+import { registerPreviewProtocol } from "../platform/preview/main/registerPreviewProtocol";
+import {
+  isHtmlPreviewable,
+  PREVIEW_SCHEME,
+} from "../platform/preview/contracts";
 import type { StorageStats } from "../shared/types";
 function findHome() {
   let cursor = app.isPackaged
@@ -86,6 +91,8 @@ protocol.registerSchemesAsPrivileged([
       stream: true,
     },
   },
+  // HTML previews: own origin, no fetch/CORS privileges.
+  { scheme: PREVIEW_SCHEME, privileges: { standard: true, secure: true } },
 ]);
 let win: BrowserWindow | null = null,
   db: DatabaseSync,
@@ -717,6 +724,21 @@ if (!app.requestSingleInstanceLock()) {
           log(e);
           return new Response("Not found", { status: 404 });
         }
+      });
+      registerPreviewProtocol({
+        dataDir: DATA,
+        isPreviewable: (hash) =>
+          tasks
+            .snapshot()
+            .attachments.some(
+              (a) => a.blobHash === hash && isHtmlPreviewable(a.name),
+            ) ||
+          modules.constellations
+            .load()
+            .attachments.some(
+              (a) => a.hash === hash && isHtmlPreviewable(a.name),
+            ),
+        log,
       });
       setupHandlers();
       createWindow();

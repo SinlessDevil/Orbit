@@ -16,6 +16,7 @@ My Workspace is a local Windows application with separate Tasks and Constellatio
 | Navigation | Search titles/text, node list, branch breadcrumbs, optional flat map | Electron scenarios |
 | Reading | Shared formatted editor, side reader and expanded reading view | Text persistence and UI scenarios |
 | Files | Native chooser, native File drop, clipboard images, SHA-256 deduplication, previews, covers and viewing | Tasks UI, file I/O test and idea image scenarios |
+| HTML previews | Attach a self-contained `.html` to a card or idea and preview it at phone/tablet/desktop width, offline and sandboxed | `scripts/preview-test.cjs` checks scripts run while app bridges, parent, storage, network and non-HTML blobs are unreachable |
 | Storage | Reference registry covers Tasks and ideas, including archived data; usage and unused-file cleanup | Shared reference tests and cleanup/backup UI checks |
 | Backups | Format-2 ZIP contains both systems; full restoration, automatic before-restore backup | Round trips with idea images and data changes |
 | Compatibility | Schema-1 to schema-2 migration preserves Tasks, saves pre-migration database; format-1 restore supported | Dedicated compatibility scenario on isolated legacy fixtures |
@@ -32,6 +33,7 @@ The 3D scene uses on-demand rendering, with no continuous idle animation. Images
 - `node scripts/ui-screens.cjs <name>` — reference screenshots of welcome, board, card and 3D screens into `work/screens/<name>`.
 - `npm test` — 17 persistence, validation, localization, relationship, Tasks invariant and color-token tests.
 - `npm run verify` — build + unit tests; also runs in GitHub Actions (`.github/workflows/verify.yml`) on every push to `main`.
+- `node scripts/preview-test.cjs` — HTML preview isolation and widths; accepts `ROOM_TEST_EXE`.
 - `node scripts/ui-test.cjs` — Tasks, rich text, drag and drop, templates, images, backups and restart.
 - `node scripts/language-test.cjs` — Russian/English and preserved user text.
 - `node scripts/io-test.cjs` — native clipboard image paste and native File drop; restores previous clipboard.

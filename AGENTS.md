@@ -43,6 +43,7 @@ Write `AGENTS.md` and `README.md` in English. Chat responses and user-facing rep
 - Renderer accesses system capabilities only through the restricted `window.workspace` and `window.constellations` APIs. Do not expose arbitrary IPC channels, SQL execution, path reads, or process launches.
 - Preserve `nodeIntegration: false`, `contextIsolation: true`, sandboxing, CSP, IPC sender checks, and parameter validation in main. Do not disable protections to fix UI behavior.
 - Add internet capabilities through the appropriate main adapter as part of the user's task. Do not silently introduce a server, cloud synchronization, telemetry, or a background service.
+- HTML previews stay on `room-preview://` with their offline CSP and `sandbox="allow-scripts"` only; never add `allow-same-origin`, popups, forms or network access to previews.
 - Load the local interface through the existing `room://app` protocol. Open external sites separately following an explicit user action. Untrusted content must not receive Node.js access.
 - Constellation camera motion and node dragging are View state; committed XYZ/camera/viewport values go through typed commands. Keep 3D/flat views on the same node model. Render on demand and preserve the save-coordinator flush on close, workspace changes, backup and restore.
 - On window close, wait for the save queue and active operations, then close SQLite and terminate every application process. Do not bypass the existing close handshake.
