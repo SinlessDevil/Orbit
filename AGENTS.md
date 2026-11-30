@@ -95,6 +95,10 @@ Until Tasks is extracted into `src/features/tasks`, a command goes through these
 | Composition root | Zenject installer / bootstrap scene |
 | Snapshot | Read-only state the view renders |
 
+## Project skills
+
+`.claude/skills/` holds step-by-step recipes: `verify` (which checks to run, EXE rebuild precautions), `add-task-command` (layered Tasks command with tests) and `ui-preview` (self-contained HTML mockups for the in-app preview, app screenshots). Claude Code loads them automatically; other agents should read the matching `SKILL.md` before such a task.
+
 ## Definition of Done
 
 A task is finished only when every applicable item holds:

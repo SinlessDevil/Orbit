@@ -1,0 +1,36 @@
+---
+name: verify
+description: Choose and run the right checks for a change in My Workspace (build, unit tests, Electron scenarios, screenshots, packaged EXE) and report what was and was not verified. Use before saying a task is done, before committing, or when the user asks to test or rebuild the exe.
+---
+
+# Verify a change
+
+Always isolated: every script below uses its own directory under `work/` via `MYWORKSPACE_DATA_DIR`. Never open, copy or clean `data/`.
+
+## 1. Always
+```
+npm run verify          # tsc + vite + main bundle + unit tests
+```
+
+## 2. By area (run the ones the change touches)
+| Changed | Run |
+| --- | --- |
+| Tasks UI, cards, drag and drop, backup/restore, close | `node scripts/ui-test.cjs` |
+| Strings, language, dialogs | `node scripts/language-test.cjs` |
+| Constellations, 3D, ideas, idea files | `node scripts/constellations-test.cjs` |
+| Clipboard paste, native file drop | `node scripts/io-test.cjs` |
+| Migrations, schema, backup format, restore | `node scripts/compatibility-test.cjs` |
+| HTML previews, CSP, protocols | `node scripts/preview-test.cjs` |
+| Visual/CSS | `node scripts/ui-screens.cjs before` → change → `npm run build` → `node scripts/ui-screens.cjs after`, compare `work/screens/*`; for 3D also `node scripts/space-demo.cjs <name>` |
+
+A UI scenario that fails once and passes on rerun is not "flaky" by default: rerun 3 times and, if it keeps failing, compare against the previous commit before blaming the test.
+
+## 3. Rebuilding the EXE
+1. `Get-Process MyWorkspace` must return nothing. If the app is running, ask the user to close it — never kill it.
+2. Never `cd` into `out/` (a shell inside it locks the folder).
+3. `npm run package`, then on the packaged build:
+   - `node scripts/packaged-test.cjs`
+   - `ROOM_TEST_EXE=<abs path to out/MyWorkspace-win32-x64/MyWorkspace.exe> node scripts/constellations-test.cjs` (also accepted by language and preview tests)
+
+## 4. Report
+State exactly which commands ran and passed, which were skipped and why, and whether the EXE was rebuilt. A successful build does not update the user's EXE.
