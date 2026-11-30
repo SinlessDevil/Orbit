@@ -3,17 +3,17 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import { TasksStore } from "../src/features/tasks/infrastructure/SqliteTasksStore";
+import { openTasks, type OpenTasks } from "./helpers/openTasks";
 import { translate } from "../src/shared/i18n";
 
 function fresh() {
   const dir = path.resolve("work", "invariants-" + randomUUID());
-  const store = new TasksStore(dir);
+  const store = openTasks(dir);
   const s = store.apply("board.create", { title: "Доска" });
   return { dir, store, board: s.boards[0], lists: s.lists };
 }
 
-const activeOrder = (store: TasksStore, listId: string) =>
+const activeOrder = (store: OpenTasks, listId: string) =>
   store
     .snapshot()
     .cards.filter((c) => c.listId === listId && !c.archived && !c.isTemplate)
@@ -40,7 +40,7 @@ test("Позиции карточек после перемещений непр
   const before = titles();
   assert.deepEqual(before, ["4", "3", "1"]);
   store.close();
-  const reopened = new TasksStore(dir);
+  const reopened = openTasks(dir);
   assert.deepEqual(
     reopened
       .snapshot()
@@ -177,7 +177,7 @@ test("Обложка — только изображение этой же ка�
 
 test("У каждой ошибки Tasks есть английский перевод", () => {
   const source = fs.readFileSync(
-    path.resolve("src/features/tasks/infrastructure/SqliteTasksStore.ts"),
+    path.resolve("src/features/tasks/application/TasksService.ts"),
     "utf8",
   );
   const messages = [...source.matchAll(/new Error\(\s*"([^"]+)"/g)].map(

@@ -32,7 +32,9 @@ import { DatabaseSync, backup as sqliteBackup } from "node:sqlite";
 import * as yazl from "yazl";
 import * as yauzl from "yauzl";
 import { z } from "zod";
-import { TasksStore } from "../features/tasks/infrastructure/SqliteTasksStore";
+import type { TasksService } from "../features/tasks/application/TasksService";
+import { createTasksService } from "../features/tasks/infrastructure/createTasksService";
+import { openWorkspaceDatabase } from "../app/main/openWorkspaceDatabase";
 import type { StorageStats } from "../shared/types";
 function findHome() {
   let cursor = app.isPackaged
@@ -86,13 +88,18 @@ protocol.registerSchemesAsPrivileged([
   },
 ]);
 let win: BrowserWindow | null = null,
-  store: TasksStore,
+  db: DatabaseSync,
+  tasks: TasksService,
   restoring = false;
 let modules: ReturnType<typeof composeModules>;
 let backupReaders = 0;
 let cleaning = false;
+function openStore() {
+  db = openWorkspaceDatabase(DATA);
+  tasks = createTasksService(db);
+}
 function t(message: string) {
-  return translate(store?.language || "ru", message);
+  return translate(tasks?.language() || "ru", message);
 }
 const key = z.string().uuid();
 function log(error: unknown) {
@@ -120,16 +127,9 @@ function fail(error: unknown) {
 }
 async function importFile(cardId: string, source: string, name?: string) {
   key.parse(cardId);
-  store.require("cards", cardId);
+  tasks.requireCard(cardId);
   const file = await modules.files.ingest(source, name);
-  store.addAttachment(
-    cardId,
-    file.hash,
-    file.name,
-    file.size,
-    file.mime,
-    file.hasPreview,
-  );
+  tasks.addAttachment(cardId, file);
 }
 function sumFiles(folder: string): number {
   if (!fs.existsSync(folder)) return 0;
@@ -162,7 +162,7 @@ function stats(): StorageStats {
       sumFiles(path.join(DATA, "runtime")) +
       sumFiles(path.join(DATA, "opened")),
     backups = sumFiles(path.join(DATA, "backups"));
-  const referenced = referencedHashes(store.db, fileReferenceSources);
+  const referenced = referencedHashes(db, fileReferenceSources);
   let unused = 0,
     unusedCount = 0;
   for (const name of fs.readdirSync(path.join(DATA, "attachments"))) {
@@ -182,7 +182,7 @@ function stats(): StorageStats {
     unusedCount,
     total: database + attachments + previews + runtime + backups,
     attachmentCount:
-      store.all("SELECT id FROM attachments").length +
+      tasks.snapshot().attachments.length +
       modules.constellations.load().attachments.length,
   };
 }
@@ -194,7 +194,7 @@ async function writeBackup(destination: string) {
   );
   backupReaders++;
   try {
-    await sqliteBackup(store.db, stage);
+    await sqliteBackup(db, stage);
     const zip = new yazl.ZipFile();
     zip.addFile(stage, "workspace.sqlite");
     zip.addBuffer(
@@ -385,20 +385,20 @@ async function restoreArchive(file: string) {
   await fsp.mkdir(backups, { recursive: true });
   const at = new Date().toISOString().replace(/[:.]/g, "-");
   await writeBackup(path.join(backups, "before-restore-" + at + ".room.zip"));
-  store.db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
-  store.close();
+  db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+  db.close();
   const current = path.join(DATA, "workspace.sqlite"),
     old = path.join(backups, "before-restore-" + at + ".sqlite");
   await fsp.rename(current, old);
   try {
     await fsp.rename(dbPath, current);
-    store = new TasksStore(DATA);
-    modules = composeModules(store, DATA, log);
+    openStore();
+    modules = composeModules(db, DATA, log);
   } catch (e) {
     await fsp.unlink(current).catch(() => {});
     await fsp.rename(old, current);
-    store = new TasksStore(DATA);
-    modules = composeModules(store, DATA, log);
+    openStore();
+    modules = composeModules(db, DATA, log);
     throw e;
   }
   // Only known extracted regular files are removed; failed restores remain available for diagnosis.
@@ -472,16 +472,16 @@ function setupHandlers() {
       finishClose();
     }
   });
-  handle("workspace:load", () => store.snapshot());
+  handle("workspace:load", () => tasks.snapshot());
   handle("workspace:mutate", (op, input) => {
     z.string().max(50).parse(op);
-    const result = store.apply(op, input);
+    const result = tasks.apply(op, input);
     if (op === "settings.update") win?.setTitle(t("Моё рабочее место"));
     return result;
   });
   handle("workspace:add-files", async (cardId) => {
     key.parse(cardId);
-    store.require("cards", cardId);
+    tasks.requireCard(cardId);
     const result = await dialog.showOpenDialog(win!, {
       title: t("Добавить вложения"),
       properties: ["openFile", "multiSelections"],
@@ -490,7 +490,7 @@ function setupHandlers() {
     if (result.filePaths.length > 30)
       throw new Error(t("Добавьте не больше 30 файлов за один раз."));
     for (const p of result.filePaths) await importFile(cardId, p);
-    return store.snapshot();
+    return tasks.snapshot();
   });
   handle("workspace:drop-files", async (cardId, files) => {
     key.parse(cardId);
@@ -500,25 +500,18 @@ function setupHandlers() {
         throw new Error(t("Нужен абсолютный путь к файлу."));
       await importFile(cardId, p);
     }
-    return store.snapshot();
+    return tasks.snapshot();
   });
   handle("workspace:paste-image", async (cardId) => {
     key.parse(cardId);
-    store.require("cards", cardId);
+    tasks.requireCard(cardId);
     const file = await modules.files.pasteImage();
     if (!file) return null;
-    store.addAttachment(
-      cardId,
-      file.hash,
-      file.name,
-      file.size,
-      file.mime,
-      file.hasPreview,
-    );
-    return store.snapshot();
+    tasks.addAttachment(cardId, file);
+    return tasks.snapshot();
   });
   handle("workspace:open-attachment", async (attachmentId) => {
-    const a = store.require("attachments", key.parse(attachmentId));
+    const a = tasks.requireAttachment(attachmentId);
     await modules.files.open({
       hash: a.blobHash,
       name: a.name,
@@ -544,14 +537,14 @@ function setupHandlers() {
     try {
       while (activeOperations > 1)
         await new Promise((resolve) => setTimeout(resolve, 20));
-      const referenced = referencedHashes(store.db, fileReferenceSources);
+      const referenced = referencedHashes(db, fileReferenceSources);
       for (const name of fs.readdirSync(path.join(DATA, "attachments"))) {
         if (safeHash.test(name) && !referenced.has(name)) {
           await fsp.unlink(path.join(DATA, "attachments", name));
           await fsp
             .unlink(path.join(DATA, "previews", name + ".png"))
             .catch(() => {});
-          store.run("DELETE FROM blobs WHERE hash=?", name);
+          db.prepare("DELETE FROM blobs WHERE hash=?").run(name);
         }
       }
       return stats();
@@ -670,16 +663,15 @@ if (!app.requestSingleInstanceLock()) {
       const existingDatabase = fs.existsSync(
         path.join(DATA, "workspace.sqlite"),
       );
-      store = new TasksStore(DATA);
+      openStore();
       if (
         existingDatabase &&
-        Number(store.db.prepare("PRAGMA user_version").get()?.user_version) ===
-          1
+        Number(db.prepare("PRAGMA user_version").get()?.user_version) === 1
       ) {
         const backups = path.join(DATA, "backups");
         await fsp.mkdir(backups, { recursive: true });
         await sqliteBackup(
-          store.db,
+          db,
           path.join(
             backups,
             "before-constellations-" +
@@ -688,7 +680,7 @@ if (!app.requestSingleInstanceLock()) {
           ),
         );
       }
-      modules = composeModules(store, DATA, log);
+      modules = composeModules(db, DATA, log);
       protocol.handle("room", async (request) => {
         try {
           const u = new URL(request.url);
@@ -696,7 +688,9 @@ if (!app.requestSingleInstanceLock()) {
             const hash = u.pathname.slice(1).replace(/\.png$/, "");
             if (!safeHash.test(hash))
               return new Response("Not found", { status: 404 });
-            const blob = store.get("SELECT * FROM blobs WHERE hash=?", hash);
+            const blob = db
+              .prepare("SELECT mime,hasPreview FROM blobs WHERE hash=?")
+              .get(hash) as { mime: string; hasPreview: number } | undefined;
             if (!blob || !imageMimes.has(blob.mime))
               return new Response("Not found", { status: 404 });
             const preview =
@@ -735,7 +729,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on("window-all-closed", () => app.quit());
   app.on("will-quit", () => {
     try {
-      store?.close();
+      db?.close();
     } catch {}
   });
 }

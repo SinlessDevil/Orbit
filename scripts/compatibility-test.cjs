@@ -13,7 +13,7 @@ fs.mkdirSync(folder, { recursive: true });
   const fixture = path.join(folder, "legacy-fixture.cjs");
   await build({
     stdin: {
-      contents: `import {TasksStore} from './src/features/tasks/infrastructure/SqliteTasksStore';export function create(directory){const store=new TasksStore(directory);let s=store.apply('board.create',{title:'Existing board'});s=store.apply('card.create',{listId:s.lists[0].id,title:'Existing task'});const card=s.cards[0];store.close();return card.id;}`,
+      contents: `import {openTasks} from './tests/helpers/openTasks';export function create(directory){const store=openTasks(directory);let s=store.apply('board.create',{title:'Existing board'});s=store.apply('card.create',{listId:s.lists[0].id,title:'Existing task'});const card=s.cards[0];store.close();return card.id;}`,
       resolveDir: root,
       loader: "ts",
     },

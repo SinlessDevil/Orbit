@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import { TasksStore } from "../src/features/tasks/infrastructure/SqliteTasksStore";
+import { openTasks } from "./helpers/openTasks";
 const folder = path.resolve("work", "store-test-" + randomUUID());
-const store = new TasksStore(folder);
+const store = openTasks(folder);
 test("Доски, порядок, полный цикл карточки, шаблон и сохранение после перезапуска", () => {
   let s = store.snapshot();
   assert.equal(s.boards.length, 0);
@@ -106,7 +106,7 @@ test("Доски, порядок, полный цикл карточки, шаб
       .every((i) => !i.done),
   );
   assert.equal(s.attachments.length, 2);
-  assert.equal(store.all("SELECT * FROM blobs").length, 1);
+  assert.equal(store.db.prepare("SELECT * FROM blobs").all().length, 1);
   assert(template.coverId && template.coverId !== card.coverId);
   s = store.apply("card.copy", {
     id: template.id,
@@ -119,9 +119,16 @@ test("Доски, порядок, полный цикл карточки, шаб
   store.apply("card.move", { id: card.id, listId: done.id, index: 0 });
   s = store.apply("card.update", { id: card.id, archived: true });
   assert.equal(s.cards.find((c) => c.id === card.id)!.archived, true);
-  assert.equal(store.unusedBlobs().length, 0);
+  assert.equal(
+    store.db
+      .prepare(
+        "SELECT 1 FROM blobs b WHERE NOT EXISTS(SELECT 1 FROM attachments a WHERE a.blobHash=b.hash)",
+      )
+      .all().length,
+    0,
+  );
   store.close();
-  const reopened = new TasksStore(folder);
+  const reopened = openTasks(folder);
   s = reopened.snapshot();
   assert.equal(s.boards[0].favorite, true);
   assert.equal(s.cards.find((c) => c.id === card.id)!.description, description);
@@ -131,7 +138,7 @@ test("Доски, порядок, полный цикл карточки, шаб
   reopened.close();
 });
 test("Валидация не позволяет сломать данные или подставить исполняемую ссылку", () => {
-  const db = new TasksStore(path.resolve("work", "validation-" + randomUUID()));
+  const db = openTasks(path.resolve("work", "validation-" + randomUUID()));
   let s = db.apply("board.create", { title: "Проверка" });
   s = db.apply("card.create", { listId: s.lists[0].id, title: "Задача" });
   const id = s.cards[0].id;
@@ -166,7 +173,7 @@ test("Валидация не позволяет сломать данные и�
   db.close();
 });
 test("Перенос между досками снимает чужие метки и сохраняет содержимое", () => {
-  const db = new TasksStore(path.resolve("work", "move-" + randomUUID()));
+  const db = openTasks(path.resolve("work", "move-" + randomUUID()));
   let s = db.apply("board.create", { title: "Одна" });
   const b1 = s.boards[0],
     list = s.lists[0];

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import { TasksStore } from "../src/features/tasks/infrastructure/SqliteTasksStore";
+import { openTasks } from "./helpers/openTasks";
 import { ConstellationsService } from "../src/features/constellations/application/service";
 import {
   SqliteConstellationsRepository,
@@ -27,7 +27,7 @@ const files: FileStoragePort = {
 };
 function fixture() {
   const directory = path.resolve("work", "constellations-" + randomUUID()),
-    store = new TasksStore(directory);
+    store = openTasks(directory);
   return {
     directory,
     store,
@@ -41,7 +41,7 @@ function fixture() {
 }
 test("Schema migration preserves Tasks; spaces, documents and 3D views survive reopening", () => {
   const directory = path.resolve("work", "migration-" + randomUUID());
-  let store = new TasksStore(directory);
+  let store = openTasks(directory);
   const before = store.apply("board.create", { title: "Keep my tasks" });
   assert.equal(store.db.prepare("PRAGMA user_version").get()?.user_version, 1);
   let service = new ConstellationsService(
@@ -84,7 +84,7 @@ test("Schema migration preserves Tasks; spaces, documents and 3D views survive r
     viewport: { x: 12, y: 23, zoom: 0.8 },
   });
   store.close();
-  store = new TasksStore(directory);
+  store = openTasks(directory);
   service = new ConstellationsService(
     new SqliteConstellationsRepository(store.db),
     files,
@@ -205,7 +205,9 @@ test("Image references survive archive and participate in shared cleanup/backup 
   assert(referencedHashes(store.db, sources).has(file.hash));
   assert.equal(store.db.prepare("SELECT count(*) AS n FROM blobs").get()?.n, 1);
   validateConstellationBackup(store.db);
-  store.run("UPDATE c_nodes SET parentId=id WHERE id=?", space.rootId);
+  store.db
+    .prepare("UPDATE c_nodes SET parentId=id WHERE id=?")
+    .run(space.rootId);
   assert.throws(() => validateConstellationBackup(store.db));
   store.close();
 });

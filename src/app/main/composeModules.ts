@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { TasksStore } from "../../features/tasks/infrastructure/SqliteTasksStore";
+import type { DatabaseSync } from "node:sqlite";
 import {
   SqliteConstellationsRepository,
   constellationReferences,
@@ -17,12 +17,12 @@ export const fileReferenceSources: readonly FileReferenceSource[] = [
   },
 ];
 export function composeModules(
-  store: TasksStore,
+  db: DatabaseSync,
   dataDir: string,
   log: (error: unknown) => void,
 ) {
   const files = new LocalFileStorage(dataDir, log),
-    repository = new SqliteConstellationsRepository(store.db);
+    repository = new SqliteConstellationsRepository(db);
   return {
     files,
     constellations: new ConstellationsService(

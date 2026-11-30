@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import { TasksStore } from "../src/features/tasks/infrastructure/SqliteTasksStore";
+import { openTasks } from "./helpers/openTasks";
 import {
   english,
   translate,
@@ -11,13 +11,13 @@ import {
 } from "../src/shared/i18n";
 test("Обе локали сохраняются, старые данные не переименовываются", () => {
   const dir = path.resolve("work", "locale-test-" + randomUUID());
-  let store = new TasksStore(dir);
+  let store = openTasks(dir);
   let state = store.apply("board.create", { title: "Личная доска" });
   const boardId = state.boards[0].id;
   assert.equal(state.settings.language, "ru");
-  store.run("DELETE FROM settings WHERE key='language'");
+  store.db.prepare("DELETE FROM settings WHERE key='language'").run();
   store.close();
-  store = new TasksStore(dir);
+  store = openTasks(dir);
   assert.equal(store.snapshot().settings.language, "ru");
   const oldNames = store.snapshot().lists.map((l) => l.title);
   store.apply("settings.update", { language: "en" });
@@ -31,7 +31,7 @@ test("Обе локали сохраняются, старые данные не
     ["To do", "In progress", "Done"],
   );
   store.close();
-  store = new TasksStore(dir);
+  store = openTasks(dir);
   assert.equal(store.snapshot().settings.language, "en");
   assert.equal(store.snapshot().boards[0].title, "Личная доска");
   assert.throws(() => store.apply("settings.update", { language: "de" }));
