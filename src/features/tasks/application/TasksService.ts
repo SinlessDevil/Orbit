@@ -1,3 +1,5 @@
+import { copyTaskCard } from "./copyTaskCard";
+import { moveChecklistItem } from "./moveChecklistItem";
 // Tasks use cases: validates each command against the public contract, applies
 // the rules, and persists through the TasksRepository port. No SQL here.
 import type { Attachment, Card, Snapshot } from "../../../shared/types";
@@ -204,7 +206,7 @@ export class TasksService {
       }
       case "card.copy": {
         const p = parseTasksCommand(op, input);
-        this.copyCard(p.id, p.listId, p.asTemplate);
+        copyTaskCard(repo, this.clock, p);
         return;
       }
       case "card.delete": {
@@ -262,12 +264,7 @@ export class TasksService {
       }
       case "item.move": {
         const p = parseTasksCommand(op, input);
-        const item = need(repo.findItem(p.id));
-        const others = repo
-          .itemsOf(item.checklistId)
-          .map((i) => i.id)
-          .filter((id) => id !== p.id);
-        repo.setItemOrder(placeAt(others, p.id, p.index));
+        moveChecklistItem(repo, p);
         return;
       }
       case "item.delete": {
@@ -355,64 +352,4 @@ export class TasksService {
     }
   }
 
-  /** Copies text, checklists (unchecked), attachments, cover and same-board labels. */
-  private copyCard(sourceId: string, listId: string, asTemplate: boolean) {
-    const repo = this.repo;
-    const source = need(repo.findCard(sourceId)),
-      target = need(repo.findList(listId)),
-      origin = need(repo.findList(source.listId));
-    const id = this.clock.id(),
-      at = this.clock.now();
-    repo.insertCard({
-      id,
-      listId,
-      title: source.title,
-      description: source.description,
-      position: repo.countCards(listId),
-      done: false,
-      archived: false,
-      isTemplate: asTemplate,
-      due: null,
-      coverId: null,
-      createdAt: at,
-      updatedAt: at,
-    });
-    for (const checklist of repo.checklistsOf(sourceId)) {
-      const copyId = this.clock.id();
-      repo.insertChecklist({ ...checklist, id: copyId, cardId: id });
-      for (const item of repo.itemsOf(checklist.id))
-        repo.insertItem({
-          ...item,
-          id: this.clock.id(),
-          checklistId: copyId,
-          done: false,
-        });
-    }
-    const attachmentIds = new Map<string, string>();
-    for (const a of repo.attachmentsOf(sourceId)) {
-      const copyId = this.clock.id();
-      attachmentIds.set(a.id, copyId);
-      repo.insertAttachment(
-        { id: copyId, cardId: id, name: a.name, createdAt: at },
-        {
-          hash: a.blobHash,
-          name: a.name,
-          size: a.size,
-          mime: a.mime,
-          hasPreview: a.hasPreview,
-        },
-      );
-    }
-    if (source.coverId && attachmentIds.has(source.coverId))
-      repo.updateCard(id, { coverId: attachmentIds.get(source.coverId)! });
-    if (target.boardId === origin.boardId)
-      for (const labelId of repo.labelIdsOf(sourceId))
-        repo.setCardLabel(id, labelId, true);
-    this.event(
-      id,
-      asTemplate
-        ? { type: "templateCreated" }
-        : { type: "copiedFrom", card: source.title },
-    );
-  }
 }

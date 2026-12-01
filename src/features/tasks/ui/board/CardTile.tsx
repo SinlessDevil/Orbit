@@ -1,3 +1,7 @@
+import { CompletionToggle } from "../CompletionToggle";
+import { createPortal } from "react-dom";
+import { useState } from "react";
+import { QuickCardEditor } from "./QuickCardEditor";
 // One card on the board: cover, labels, completion toggle and indicators.
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -7,6 +11,7 @@ import {
   Check,
   CheckSquare,
   Paperclip,
+  Pencil,
 } from "lucide-react";
 import type { Card } from "../../../../shared/types";
 import { useTranslator as useT } from "../../../../platform/localization/presentation/LanguageProvider";
@@ -15,14 +20,15 @@ import { formatShortDate as shortDate } from "../../../../platform/localization/
 import { useWorkspace } from "../../presentation/TasksContext";
 import { cardSummary } from "../../presentation/cardSelectors";
 
-export function CardTile({ card }: { card: Card }) {
+export function CardTile({ card, listId = card.listId, disabled = false, dragging = false }: { card: Card; listId?: string; disabled?: boolean; dragging?: boolean }) {
+  const [quick, setQuick] = useState(false);
   const translateText = useT();
   const { data, act, openCard } = useWorkspace();
   const sortable = useSortable({
     id: "card:" + card.id,
-    data: { kind: "card", cardId: card.id, listId: card.listId },
+    disabled,
+    data: { kind: "card", cardId: card.id, listId },
   });
-  const summary = cardSummary(data, card, new Date());
   return (
     <article
       className={"task-card " + (card.done ? "task-done" : "")}
@@ -31,22 +37,34 @@ export function CardTile({ card }: { card: Card }) {
       style={{
         transform: CSS.Transform.toString(sortable.transform),
         transition: sortable.transition,
-        opacity: sortable.isDragging ? 0.25 : 1,
+        opacity: sortable.isDragging || dragging ? 0.25 : 1,
       }}
       {...sortable.attributes}
       {...sortable.listeners}
-      role="button"
+      role="group"
       tabIndex={0}
-      aria-label={translateText("Открыть карточку ") + card.title}
-      onClick={() => openCard(card.id)}
+      aria-label={translateText("Переместить карточку ") + card.title}
+      onClick={() => { if (!sortable.isDragging) openCard(card.id); }}
       onKeyDown={(e) => {
+        if (e.key !== "Enter") sortable.listeners?.onKeyDown?.(e);
         if (e.key === "Enter" && e.target === e.currentTarget) {
           e.preventDefault();
           openCard(card.id);
         }
       }}
     >
-      {summary.cover?.hasPreview && (
+      <CardFace card={card} />
+      <button type="button" className="card-quick-edit icon-button" aria-label={translateText("Редактировать карточку ") + card.title} onPointerDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); setQuick(true); }}><Pencil size={13}/></button>
+      {quick && createPortal(<QuickCardEditor card={card} onClose={() => setQuick(false)} />, document.body)}
+    </article>
+  );
+}
+
+export function CardFace({ card, preview = false }: { card: Card; preview?: boolean }) {
+  const translateText = useT();
+  const { data, act } = useWorkspace();
+  const summary = cardSummary(data, card, new Date());
+  return <>      {summary.cover?.hasPreview && (
         <img
           className="task-cover"
           src={media(summary.cover.blobHash)}
@@ -66,25 +84,8 @@ export function CardTile({ card }: { card: Card }) {
           </div>
         )}
         <div className="task-title-row">
-          <button
-            type="button"
-            className={"completion " + (card.done ? "checked" : "")}
-            aria-label={
-              card.done
-                ? translateText("Вернуть задачу ") + card.title
-                : translateText("Завершить задачу ") + card.title
-            }
-            aria-pressed={card.done}
-            onPointerDown={(e) => e.stopPropagation()}
-            onKeyDown={(e) => e.stopPropagation()}
-            onClick={(e) => {
-              e.stopPropagation();
-              void act("card.update", { id: card.id, done: !card.done });
-            }}
-          >
-            {card.done && <Check size={11} />}
-          </button>
-          <span className="task-title">{card.title}</span>
+          <CompletionToggle done={card.done} disabled={preview} label={card.done ? translateText("Вернуть задачу ") + card.title : translateText("Завершить задачу ") + card.title} onToggle={done => act('card.update', {id: card.id, done})}/>
+          {preview ? <span className="task-title">{card.title}</span> : <button type="button" className="task-title task-open" aria-label={translateText("Открыть карточку ") + card.title}>{card.title}</button>}
         </div>
         {summary.hasIndicators && (
           <div className="task-indicators">
@@ -96,7 +97,7 @@ export function CardTile({ card }: { card: Card }) {
                     ? "due-done"
                     : summary.overdue
                       ? "due-overdue"
-                      : "")
+                      : summary.dueSoon ? "due-soon" : "")
                 }
               >
                 <CalendarDays size={12} />
@@ -130,6 +131,5 @@ export function CardTile({ card }: { card: Card }) {
           </div>
         )}
       </div>
-    </article>
-  );
+  </>;
 }

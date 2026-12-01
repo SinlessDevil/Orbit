@@ -25,6 +25,7 @@ export function useBoardNavigation(deps: {
     data?.boards.find((b) => !b.archived);
 
   const changeBoard = (id: string) => {
+    setCardId(null);
     setBoardId(id);
     setFilter(NO_FILTER);
     void act("settings.update", { lastBoardId: id });

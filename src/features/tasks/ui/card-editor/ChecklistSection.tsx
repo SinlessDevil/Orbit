@@ -1,4 +1,9 @@
-import { useState } from "react";
+import { DndContext, PointerSensor, KeyboardSensor, useSensor, useSensors, closestCenter, useDroppable } from "@dnd-kit/core";
+import { SortableContext, useSortable, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { GripVertical } from "lucide-react";
+import type { ReactNode } from "react";
+import { useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -23,10 +28,13 @@ export function ChecklistSection({
 }) {
   const translateText = useT();
   const { data, act, ask } = useWorkspace();
+  const busy = useRef(false);
+  const [pending, setPending] = useState(false);
   const [draft, setDraft] = useState("");
   const { items, percent } = checklistProgress(data, checklist.id);
+  const drop = useDroppable({ id: "checklist:" + checklist.id, data: { checklistId: checklist.id } });
   return (
-    <section className="card-section checklist">
+    <section className="card-section checklist" data-checklist-id={checklist.id}>
       <div className="checklist-heading">
         <h3>
           <CheckSquare size={18} />
@@ -84,13 +92,10 @@ export function ChecklistSection({
           <i style={{ width: percent + "%" }} />
         </div>
       </div>
-      <div className="checklist-items">
+      <div className="checklist-items" ref={drop.setNodeRef}><SortableContext items={items.filter(i => !hiddenDone || !i.done).map(i => "item:" + i.id)} strategy={verticalListSortingStrategy}>
         {items.map((item, index) =>
           hiddenDone && item.done ? null : (
-            <div
-              className={"check-item " + (item.done ? "done" : "")}
-              key={item.id}
-            >
+            <SortableCheckItem id={item.id} checklistId={checklist.id} title={item.title} done={item.done} key={item.id}>
               <label>
                 <ItemCheckbox
                   done={item.done}
@@ -141,20 +146,22 @@ export function ChecklistSection({
                   <X size={13} />
                 </button>
               </div>
-            </div>
+            </SortableCheckItem>
           ),
         )}
-      </div>
+      </SortableContext></div>
       <form
         className="checklist-add"
         onSubmit={async (e) => {
           e.preventDefault();
-          if (draft.trim()) {
-            await act("item.create", {
+          if (draft.trim() && !busy.current) {
+            busy.current = true; setPending(true);
+            const result = await act("item.create", {
               checklistId: checklist.id,
               title: draft,
             });
-            setDraft("");
+            busy.current = false; setPending(false);
+            if (result) setDraft("");
           }
         }}
       >
@@ -162,7 +169,7 @@ export function ChecklistSection({
         <input
           aria-label={translateText("Новый пункт: ") + checklist.title}
           placeholder={translateText("Добавить пункт\u2026")}
-          value={draft}
+          value={draft} readOnly={pending}
           maxLength={2000}
           onChange={(e) => setDraft(e.target.value)}
         />
@@ -170,7 +177,7 @@ export function ChecklistSection({
           type="submit"
           className="icon-button"
           aria-label={translateText("Сохранить пункт")}
-          disabled={!draft.trim()}
+          disabled={pending || !draft.trim()}
         >
           <CornerDownLeft size={15} />
         </button>
@@ -202,4 +209,21 @@ function ItemCheckbox({
       }}
     />
   );
+}
+
+function SortableCheckItem({ id, checklistId, title, done, children }: { id: string; checklistId: string; title: string; done: boolean; children: ReactNode }) {
+  const t = useT();
+  const sortable = useSortable({ id: 'item:' + id, data: { itemId: id, checklistId } });
+  return <div ref={sortable.setNodeRef} className={'check-item ' + (done ? 'done' : '')} style={{ transform: CSS.Transform.toString(sortable.transform), transition: sortable.transition, opacity: sortable.isDragging ? 0.35 : 1 }}><button type="button" className="icon-button item-drag" aria-label={t("Переместить пункт ") + title} {...sortable.attributes} {...sortable.listeners}><GripVertical size={13}/></button>{children}</div>;
+}
+
+export function ChecklistsDragArea({ children }: { children: ReactNode }) {
+  const { data, act } = useWorkspace();
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: {distance: 7} }), useSensor(KeyboardSensor, {coordinateGetter: sortableKeyboardCoordinates}));
+  return <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={e => {
+    const source = e.active.data.current, target = e.over?.data.current;
+    if (!source?.itemId || !target?.checklistId || e.active.id === e.over?.id) return;
+    const ids = data.items.filter(i => i.checklistId === target.checklistId).sort((a,b) => a.position-b.position).map(i => i.id);
+    void act('item.move', {id: source.itemId, checklistId: target.checklistId, index: target.itemId ? Math.max(0, ids.indexOf(target.itemId)) : ids.length});
+  }}>{children}</DndContext>;
 }

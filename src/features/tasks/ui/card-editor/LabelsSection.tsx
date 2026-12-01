@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { Popover } from "../../../../app/presentation/Popover";
+import { useRef, useState } from "react";
 import { Check, Tag, X } from "lucide-react";
 import { LABEL_COLORS } from "../../../../shared/types";
 import { cardLabels } from "../../presentation/cardSelectors";
@@ -15,16 +16,13 @@ export function LabelPicker({
   const translateText = useT();
   const { data, act, ask } = useWorkspace();
   const board = { id: boardId };
+  const [query, setQuery] = useState("");
   return (
-    <details className="popover">
-      <summary>
-        <Tag size={15} />
-        {translateText("Метки")}
-      </summary>
-      <div className="popover-panel label-panel">
+    <Popover panelClassName="label-panel" label={<><Tag size={15} />{translateText("Метки")}</>}>
         <h4>{translateText("Метки доски")}</h4>
+        <input aria-label={translateText("Найти метку")} value={query} onChange={e => setQuery(e.target.value)}/>
         {data.labels
-          .filter((l) => l.boardId === board.id)
+          .filter((l) => l.boardId === board.id && l.title.toLocaleLowerCase().includes(query.toLocaleLowerCase()))
           .map((l) => {
             const enabled = data.cardLabels.some(
               (cl) => cl.cardId === id && cl.labelId === l.id,
@@ -70,8 +68,7 @@ export function LabelPicker({
             );
           })}
         <NewLabel boardId={board.id} />
-      </div>
-    </details>
+    </Popover>
   );
 }
 /** Read-only chips of the card's labels. */
@@ -92,6 +89,8 @@ export function CardLabelChips({ cardId }: { cardId: string }) {
 function NewLabel({ boardId }: { boardId: string }) {
   const translateText = useT();
   const { act } = useWorkspace();
+  const busy = useRef(false);
+  const [pending, setPending] = useState(false);
   const [name, setName] = useState(""),
     [color, setColor] = useState<(typeof LABEL_COLORS)[number]>("sage");
   return (
@@ -99,16 +98,18 @@ function NewLabel({ boardId }: { boardId: string }) {
       className="new-label"
       onSubmit={async (e) => {
         e.preventDefault();
-        if (name.trim()) {
-          await act("label.create", { boardId, title: name, color });
-          setName("");
+        if (name.trim() && !busy.current) {
+            busy.current = true; setPending(true);
+          const result = await act("label.create", { boardId, title: name, color });
+          busy.current = false; setPending(false);
+            if (result) setName("");
         }
       }}
     >
       <input
         aria-label={translateText("Название метки")}
         placeholder={translateText("Новая метка")}
-        value={name}
+        value={name} readOnly={pending}
         maxLength={200}
         onChange={(e) => setName(e.target.value)}
       />
@@ -126,7 +127,7 @@ function NewLabel({ boardId }: { boardId: string }) {
           </button>
         ))}
       </div>
-      <button type="submit" disabled={!name.trim()}>
+      <button type="submit" disabled={pending || !name.trim()}>
         {translateText("Создать метку")}
       </button>
     </form>

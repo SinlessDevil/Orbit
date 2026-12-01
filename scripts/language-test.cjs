@@ -51,6 +51,8 @@ const launch = () =>
     const check = page.getByRole("dialog", { name: "New checklist" });
     assert.equal(await check.getByRole("textbox").inputValue(), "Checklist");
     await check.getByRole("button", { name: "Save", exact: true }).click();
+    await card.getByText("Card created", { exact: true }).waitFor();
+    await card.getByText("Added checklist “Checklist”", { exact: true }).waitFor();
     assert.equal(
       await card.getByText("Card created", { exact: true }).count(),
       1,
@@ -102,6 +104,7 @@ const launch = () =>
     await settings
       .getByRole("button", { name: "Close window", exact: true })
       .click();
+    await settings.waitFor({ state: "hidden" });
     const s = await page.evaluate(() => window.workspace.load());
     assert.equal(s.boards[0].title, "Моя доска");
     assert(

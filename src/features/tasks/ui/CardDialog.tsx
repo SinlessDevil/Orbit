@@ -1,4 +1,8 @@
-import { useEffect, useState } from "react";
+import { useMotionClose } from "../../../app/presentation/useMotionClose";
+import { CompletionToggle } from "./CompletionToggle";
+import { CardQuickActions } from "./card-editor/CardQuickActions";
+import { useDialogLayer } from "../../../app/presentation/useDialogLayer";
+import { useState } from "react";
 import {
   X,
   Check,
@@ -15,7 +19,7 @@ import { useCardEditor } from "../presentation/useCardEditor";
 import { useTranslator as useT } from "../../../platform/localization/presentation/LanguageProvider";
 import { useWorkspace } from "../presentation/TasksContext";
 import { DescriptionEditor } from "./DescriptionEditor";
-import { ChecklistSection } from "./card-editor/ChecklistSection";
+import { ChecklistSection, ChecklistsDragArea } from "./card-editor/ChecklistSection";
 import { LabelPicker, CardLabelChips } from "./card-editor/LabelsSection";
 import {
   AttachmentsSection,
@@ -46,20 +50,9 @@ export function CardDialog({
     [viewer, setViewer] = useState<Attachment | null>(null),
     [hideDone, setHideDone] = useState<Record<string, boolean>>({});
   const commitTitle = () => setTitle(editor.commitTitle(title));
-  const close = () => {
-    commitTitle();
-    onClose();
-  };
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !document.querySelector(".prompt-layer")) {
-        if (viewer) setViewer(null);
-        else close();
-      }
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [title, viewer]);
+  const motion = useMotionClose(onClose);
+  const close = () => { commitTitle(); motion.close(); };
+  const layer = useDialogLayer(close);
   return (
     <div
       className="modal-backdrop card-layer"
@@ -68,7 +61,8 @@ export function CardDialog({
       }}
     >
       <section
-        className="card-dialog"
+        ref={layer}
+        className={"card-dialog " + (motion.exiting ? "layer-exiting" : "")}
         role="dialog"
         aria-modal="true"
         aria-label={translateText("Карточка задачи")}
@@ -127,19 +121,7 @@ export function CardDialog({
         <div className="card-dialog-columns">
           <main className="card-main">
             <div className="card-title-row">
-              <button
-                type="button"
-                className={"completion large " + (card.done ? "checked" : "")}
-                aria-label={
-                  card.done
-                    ? translateText("Отметить невыполненной")
-                    : translateText("Отметить выполненной")
-                }
-                aria-pressed={card.done}
-                onClick={() => void editor.toggleDone()}
-              >
-                {card.done && <Check size={16} />}
-              </button>
+              <CompletionToggle large done={card.done} label={card.done ? translateText("Отметить невыполненной") : translateText("Отметить выполненной")} onToggle={done => act('card.update', {id, done})}/>
               <textarea
                 aria-label={translateText("Название задачи")}
                 className="card-title-input"
@@ -155,53 +137,7 @@ export function CardDialog({
                 onBlur={commitTitle}
               />
             </div>
-            <div className="card-quick-actions">
-              <button type="button" onClick={() => void editor.addFiles()}>
-                <Paperclip size={15} />
-                {translateText("Вложение")}
-              </button>
-              <button
-                type="button"
-                onClick={async () => {
-                  const name = await ask({
-                    title: translateText("Новый чек-лист"),
-                    label: translateText("Название"),
-                    initial: translateText("Чек-лист"),
-                  });
-                  if (name) await editor.createChecklist(name);
-                }}
-              >
-                <CheckSquare size={15} />
-                {translateText("Чек-лист")}
-              </button>
-              <LabelPicker cardId={id} boardId={board.id} />
-              <label
-                className={"date-control " + (!card.due ? "date-empty" : "")}
-              >
-                <CalendarDays size={15} />
-                {!card.due && (
-                  <span className="date-placeholder">
-                    {translateText("Срок задачи")}
-                  </span>
-                )}
-                <input
-                  type="date"
-                  aria-label={translateText("Срок задачи")}
-                  value={card.due || ""}
-                  onChange={(e) => void editor.setDue(e.target.value || null)}
-                />
-              </label>
-              {card.due && (
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={translateText("Убрать срок")}
-                  onClick={() => void editor.setDue(null)}
-                >
-                  <X size={14} />
-                </button>
-              )}
-            </div>
+            <CardQuickActions editor={editor}/>
             <CardLabelChips cardId={id} />
             <section className="card-section">
               <h3>
@@ -217,7 +153,7 @@ export function CardDialog({
                 content={card.description}
               />
             </section>
-            {editor.checklists.map((check) => (
+            <ChecklistsDragArea>{editor.checklists.map((check) => (
               <ChecklistSection
                 key={check.id}
                 checklist={check}
@@ -227,6 +163,7 @@ export function CardDialog({
                 }
               />
             ))}
+            </ChecklistsDragArea>
             <AttachmentsSection editor={editor} onView={setViewer} />
             <footer className="card-footer">
               <button type="button" onClick={() => void editor.copy(false)}>
@@ -240,8 +177,7 @@ export function CardDialog({
               <button
                 type="button"
                 onClick={async () => {
-                  await editor.toggleArchived();
-                  close();
+                  if (await editor.toggleArchived()) close();
                 }}
               >
                 <Archive size={15} />

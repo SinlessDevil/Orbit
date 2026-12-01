@@ -70,7 +70,9 @@ async function drag(source, target) {
     await page
       .getByRole("button", { name: "Добавить колонку", exact: true })
       .click();
-    await dialog("Новая колонка", "Идеи");
+    await page.locator(".new-list input").fill("Идеи");
+    await page.locator(".new-list button.primary").click();
+    await page.locator(".new-list input").press("Escape");
     await page
       .getByRole("button", {
         name: "Открыть карточку Спроектировать главное окно",
@@ -152,6 +154,7 @@ async function drag(source, target) {
     await templates
       .getByRole("button", { name: "Использовать", exact: true })
       .click();
+    await templates.getByRole("button", { name: "Создать карточку", exact: true }).click();
     card = page.getByRole("dialog", { name: "Карточка задачи", exact: true });
     await card.waitFor();
     const copied = await snapshot();
