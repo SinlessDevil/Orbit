@@ -1,11 +1,4 @@
-import {
-  Archive,
-  ChevronRight,
-  Orbit,
-  Plus,
-  RotateCcw,
-  Star,
-} from "lucide-react";
+import { Orbit, Plus, Star } from "lucide-react";
 import { useConstellationsModel } from "../presentation/ConstellationsProvider";
 import { useTranslator } from "../../../platform/localization/presentation/LanguageProvider";
 export function ConstellationsSidebar() {
@@ -51,39 +44,6 @@ export function ConstellationsSidebar() {
         <Plus size={16} />
         {t("Новое пространство")}
       </button>
-      <div className="const-space-archive">
-        <button
-          type="button"
-          onClick={() => vm.setArchiveOpen(!vm.archiveOpen)}
-        >
-          <Archive size={14} />
-          {t("Архив пространств")}
-          <ChevronRight size={13} />
-        </button>
-        {vm.archiveOpen && (
-          <div>
-            {vm.data.spaces.filter((s) => s.archived).length ? (
-              vm.data.spaces
-                .filter((s) => s.archived)
-                .map((s) => (
-                  <div className="const-archive-row" key={s.id}>
-                    <span>{s.title}</span>
-                    <button
-                      type="button"
-                      className="icon-button"
-                      aria-label={t("Восстановить ") + s.title}
-                      onClick={() => void vm.actions.restoreSpace(s.id)}
-                    >
-                      <RotateCcw size={14} />
-                    </button>
-                  </div>
-                ))
-            ) : (
-              <p>{t("Архив пуст")}</p>
-            )}
-          </div>
-        )}
-      </div>
     </>
   );
 }

@@ -27,12 +27,11 @@ import { documentText } from "../domain/rules";
 import { mediaUrl } from "../../../platform/files/presentation/media";
 import { useTranslator } from "../../../platform/localization/presentation/LanguageProvider";
 import { planetColors, spaceColors } from "./palette";
+import { SpaceBackground } from "./SpaceBackground";
 import {
   ClusterNebula,
   GlowLines,
   GlowSprite,
-  Nebulae,
-  Starfield,
   type SceneEdge,
 } from "./SpaceEffects";
 const vector = (p: Position3) =>
@@ -257,9 +256,7 @@ function Scene(props: Props & { action: CameraAction }) {
   }, [props.nodes, props.links]);
   return (
     <>
-      <Nebulae />
       <ClusterNebula center={cluster.center} radius={cluster.radius} />
-      <Starfield />
       <GlowLines edges={hierarchy} />
       <GlowLines edges={extra} dashed />
       {props.nodes.map((n) => (
@@ -299,6 +296,7 @@ function Scene(props: Props & { action: CameraAction }) {
         action={props.action}
         onCamera={props.onCamera}
       />
+      <SpaceBackground />
     </>
   );
 }

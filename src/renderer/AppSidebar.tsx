@@ -1,7 +1,7 @@
 // App sidebar: brand, mode switch, the active system's navigation and
 // shell actions (archive, settings).
 import type { ReactNode } from "react";
-import { Archive, Orbit, PanelsTopLeft, Settings2 } from "lucide-react";
+import { Orbit, PanelsTopLeft, Settings2 } from "lucide-react";
 import { useTranslator } from "../platform/localization/presentation/LanguageProvider";
 
 export type WorkspaceMode = "tasks" | "constellations";
@@ -10,15 +10,15 @@ export function AppSidebar({
   mode,
   onMode,
   onHome,
-  onArchive,
+  archiveAction,
   onSettings,
   children,
 }: {
   mode: WorkspaceMode;
   onMode: (mode: WorkspaceMode) => void;
   onHome: () => void;
-  /** Shown only in Tasks mode. */
-  onArchive: () => void;
+  /** Archive action of the active system, rendered in one shared footer slot. */
+  archiveAction: ReactNode;
   onSettings: () => void;
   /** Navigation of the active system. */
   children: ReactNode;
@@ -55,12 +55,7 @@ export function AppSidebar({
       </nav>
       {children}
       <div className="sidebar-bottom">
-        {mode === "tasks" && (
-          <button type="button" onClick={onArchive}>
-            <Archive size={16} />
-            {translateText("Архив")}
-          </button>
-        )}
+        {archiveAction}
         <button type="button" onClick={onSettings}>
           <Settings2 size={16} />
           {translateText("Настройки и данные")}

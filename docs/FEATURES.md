@@ -10,7 +10,7 @@ My Workspace is a local Windows application with separate Tasks and Constellatio
 | Tasks | Multiple boards, favorites, custom lists, card/list drag and drop, archive and restoration | Model tests and Electron scenarios |
 | Task content | Rich text, checklists, labels, due dates, independent completion, personal notes/activity | Model tests and Electron scenarios |
 | Templates | Copy text/checklists/labels/attachments; reset task completion | Model and UI checks |
-| Idea spaces | Multiple spaces, favorites, archive and restoration | Model and packaged UI checks |
+| Idea spaces | Multiple spaces, favorites, archive and restoration; shared Archive button in the sidebar footer and the same side-panel layout as Tasks | Model and packaged UI checks |
 | Constellations | Real WebGL 3D scene with nebulae, glowing stars and floating image attachments; orbit/pan/zoom, fly to selection, draggable spheres with persisted XYZ | Packaged Electron test projects a node through the saved camera and drags the actual sphere |
 | Idea structure | Main star, child nodes, nested subsystems, parent changes, additional links, subtree deletion | Cycle/cross-space/root-protection/deletion tests; UI branch navigation |
 | Navigation | Search titles/text, node list, branch breadcrumbs, optional flat map | Electron scenarios |
@@ -29,11 +29,12 @@ The 3D scene uses on-demand rendering, with no continuous idle animation. Images
 ## Verification commands
 
 - `npm run build` — TypeScript, renderer and main/preload bundles.
+- `node scripts/space-background-test.cjs` — rendered stars in all quadrants at maximum zoom, reverse view and long pan; accepts `ROOM_TEST_EXE`.
 - `node scripts/space-demo.cjs <name>` — seeds a demo idea space with generated images in an isolated directory and screenshots the 3D view into `work/screens/<name>`.
 - `node scripts/ui-screens.cjs <name>` — reference screenshots of welcome, board, card and 3D screens into `work/screens/<name>`.
-- `npm test` — 17 persistence, validation, localization, relationship, Tasks invariant and color-token tests.
+- `npm test` — 26 persistence, validation, localization, relationship, Tasks invariant and color-token tests.
 - `npm run verify` — build + unit tests; also runs in GitHub Actions (`.github/workflows/verify.yml`) on every push to `main`.
-- `node scripts/preview-test.cjs` — HTML preview isolation and widths; accepts `ROOM_TEST_EXE`.
+- `node scripts/preview-test.cjs` — HTML preview isolation, widths and Escape with toolbar/iframe focus; accepts `ROOM_TEST_EXE`.
 - `node scripts/ui-test.cjs` — Tasks, rich text, drag and drop, templates, images, backups and restart.
 - `node scripts/language-test.cjs` — Russian/English and preserved user text.
 - `node scripts/io-test.cjs` — native clipboard image paste and native File drop; restores previous clipboard.

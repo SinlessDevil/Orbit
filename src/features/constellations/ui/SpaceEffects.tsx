@@ -1,6 +1,6 @@
-// Visual layer of the 3D space: nebulae, glow sprites, starfield and links.
+// Visual layer of the 3D space: cluster nebulae, glow sprites and links.
 // Purely presentational; nothing here reads or writes idea data.
-import { memo, useMemo } from "react";
+import { useMemo } from "react";
 import * as THREE from "three";
 import { spaceColors } from "./palette";
 
@@ -67,86 +67,6 @@ export function GlowSprite({
     </sprite>
   );
 }
-
-function seeded(seed: number) {
-  return () => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
-  };
-}
-
-/** Large, faint colored clouds far behind the ideas. */
-export const Nebulae = memo(function Nebulae() {
-  const clouds = useMemo(() => {
-    const random = seeded(19);
-    return Array.from({ length: 9 }, (_, i) => {
-      const theta = random() * Math.PI * 2,
-        phi = Math.acos(2 * random() - 1),
-        distance = 170 + random() * 80;
-      return {
-        key: i,
-        position: new THREE.Vector3().setFromSphericalCoords(
-          distance,
-          phi,
-          theta,
-        ),
-        scale: 150 + random() * 170,
-        color: spaceColors.nebulae[i % spaceColors.nebulae.length],
-        opacity: 0.3 + random() * 0.25,
-      };
-    });
-  }, []);
-  return (
-    <>
-      {clouds.map((c) => (
-        <group key={c.key} position={c.position}>
-          <GlowSprite color={c.color} scale={c.scale} opacity={c.opacity} />
-        </group>
-      ))}
-    </>
-  );
-});
-
-/** Three layers of small stars with slight color variation. */
-export const Starfield = memo(function Starfield() {
-  const layers = useMemo(() => {
-    const random = seeded(71);
-    return spaceColors.stars.map((color, layer) => ({
-      color,
-      size: [0.09, 0.16, 0.26][layer],
-      opacity: [0.75, 0.55, 0.4][layer],
-      positions: new Float32Array(
-        Array.from(
-          { length: [2400, 700, 160][layer] * 3 },
-          () => (random() - 0.5) * 300,
-        ),
-      ),
-    }));
-  }, []);
-  return (
-    <>
-      {layers.map((l) => (
-        <points key={l.color} raycast={() => {}}>
-          <bufferGeometry>
-            <bufferAttribute
-              attach="attributes-position"
-              args={[l.positions, 3]}
-            />
-          </bufferGeometry>
-          <pointsMaterial
-            size={l.size}
-            color={l.color}
-            transparent
-            opacity={l.opacity}
-            sizeAttenuation
-            depthWrite={false}
-            blending={THREE.AdditiveBlending}
-          />
-        </points>
-      ))}
-    </>
-  );
-});
 
 export interface SceneEdge {
   from: THREE.Vector3;

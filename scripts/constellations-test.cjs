@@ -226,11 +226,13 @@ const saved = () =>
       .getByRole("dialog", { name: "Архивировать пространство?", exact: true })
       .getByRole("button", { name: "В архив", exact: true })
       .click();
-    await page
-      .getByRole("button", { name: "Архив пространств", exact: true })
-      .click();
+    await page.getByRole("button", { name: "Архив", exact: true }).click();
     await page
       .getByRole("button", { name: "Восстановить Вторая идея", exact: true })
+      .click();
+    await page
+      .getByRole("dialog", { name: "Архив", exact: true })
+      .getByRole("button", { name: "Закрыть окно", exact: true })
       .click();
     await page
       .getByRole("navigation", { name: "Пространства идей" })

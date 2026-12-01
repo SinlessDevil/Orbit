@@ -7,6 +7,7 @@ import { ApplicationProviders } from "../app/presentation/ApplicationProviders";
 import { SaveCoordinator } from "../app/presentation/SaveCoordinator";
 import { PromptDialog, usePrompt } from "../app/presentation/PromptDialog";
 import { Toast } from "../app/presentation/Toast";
+import { WorkspaceArchiveAction } from "../app/presentation/WorkspaceArchiveAction";
 import { ConstellationsSidebar } from "../features/constellations/ui/ConstellationsSidebar";
 import { ConstellationsWorkspace } from "../features/constellations/ui/ConstellationsWorkspace";
 import { useTasksController } from "../features/tasks/presentation/useTasksController";
@@ -135,7 +136,12 @@ function App() {
               mode={mode}
               onMode={setMode}
               onHome={() => setStarted(false)}
-              onArchive={() => setPanel("archive")}
+              archiveAction={
+                <WorkspaceArchiveAction
+                  mode={mode}
+                  onTasksArchive={() => setPanel("archive")}
+                />
+              }
               onSettings={() => setPanel("storage")}
             >
               {mode === "tasks" ? (

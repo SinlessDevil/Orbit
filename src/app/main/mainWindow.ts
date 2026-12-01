@@ -4,6 +4,7 @@
 import { BrowserWindow, ipcMain } from "electron";
 import path from "node:path";
 import { isAppSender, isAppUrl } from "./ipcGuard";
+import { registerPreviewKeyboard } from "../../platform/preview/main/registerPreviewKeyboard";
 
 export function createMainWindow(deps: {
   title: string;
@@ -47,6 +48,7 @@ export function createMainWindow(deps: {
   }
 
   win.setMenu(null);
+  registerPreviewKeyboard(win.webContents);
   win.on("close", (event) => {
     if (
       allowClose ||

@@ -39,7 +39,11 @@ export function HtmlPreviewDialog({
       }
     };
     window.addEventListener("keydown", handler, true);
-    return () => window.removeEventListener("keydown", handler, true);
+    const unsubscribe = window.htmlPreview.onEscape(onClose);
+    return () => {
+      window.removeEventListener("keydown", handler, true);
+      unsubscribe();
+    };
   }, [onClose]);
   const devices: [Device, string, typeof Monitor][] = [
     ["phone", t("Телефон"), Smartphone],

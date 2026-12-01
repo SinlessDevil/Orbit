@@ -2,6 +2,17 @@
 // Previews show a self-contained HTML attachment in an isolated, offline frame.
 
 export const PREVIEW_SCHEME = "room-preview";
+export const PREVIEW_ESCAPE_CHANNEL = "preview:escape";
+
+export interface HtmlPreviewBridge {
+  onEscape(callback: () => void): () => void;
+}
+
+declare global {
+  interface Window {
+    htmlPreview: HtmlPreviewBridge;
+  }
+}
 
 /** Only attachments saved with an .html/.htm name are previewable. */
 export const isHtmlPreviewable = (name: string) =>

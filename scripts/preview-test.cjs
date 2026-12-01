@@ -18,6 +18,7 @@ fs.writeFileSync(
   const r = { script: true };
   r.workspace = typeof window.workspace;
   r.constellations = typeof window.constellations;
+  r.htmlPreview = typeof window.htmlPreview;
   r.require = typeof window.require;
   try { r.parent = String(window.parent.document.title); } catch (e) { r.parent = "blocked"; }
   try { r.storage = String(localStorage.length); } catch (e) { r.storage = "blocked"; }
@@ -95,6 +96,7 @@ fs.writeFileSync(image, require("./fixture.cjs").png());
       script: true,
       workspace: "undefined",
       constellations: "undefined",
+      htmlPreview: "undefined",
       require: "undefined",
       parent: "blocked",
       storage: "blocked",
@@ -152,6 +154,51 @@ fs.writeFileSync(image, require("./fixture.cjs").png());
     await page.keyboard.press("Escape");
     await page.locator(".html-preview-layer").waitFor({ state: "detached" });
     assert(await card.isVisible(), "Escape closes only the preview");
+
+    // Real keyboard focus inside the opaque iframe must still close only the
+    // preview. Its own script cannot swallow the application's Escape shortcut.
+    await card.getByRole("button", { name: "Превью", exact: true }).click();
+    const focusedPreview = page.frameLocator(".html-preview-stage iframe");
+    await focusedPreview.locator("#title").click();
+    const focusedFrame = page
+      .frames()
+      .find((f) => f.url().startsWith("room-preview://html/"));
+    await focusedFrame.evaluate(() =>
+      window.addEventListener(
+        "keydown",
+        (e) => {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        },
+        true,
+      ),
+    );
+    // CDP's Input.dispatchKeyEvent bypasses Electron's before-input-event.
+    // Send native WebContents input to exercise the actual desktop shortcut.
+    assert(
+      await app.evaluate(({ BrowserWindow }) => {
+        const win = BrowserWindow.getAllWindows()[0];
+        win.focus();
+        const contents = win.webContents;
+        const inPreview = contents.focusedFrame?.url.startsWith(
+          "room-preview://html/",
+        );
+        contents.sendInputEvent({ type: "keyDown", keyCode: "Escape" });
+        contents.sendInputEvent({ type: "keyUp", keyCode: "Escape" });
+        return inPreview;
+      }),
+      "keyboard focus is inside the preview iframe",
+    );
+    await page.locator(".html-preview-layer").waitFor({ state: "detached" });
+    assert(await card.isVisible(), "iframe Escape leaves the card open");
+    await card.getByRole("button", { name: "Превью", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Закрыть превью", exact: true })
+      .click();
+    assert(await card.isVisible(), "reopened preview closes normally");
+    console.log(
+      "OK: Escape closes preview with toolbar or hostile iframe focus; card remains open.",
+    );
     console.log("PREVIEW TESTS PASSED. Test data:", dataDir);
   } finally {
     if (app) await app.close();

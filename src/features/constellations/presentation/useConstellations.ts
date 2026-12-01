@@ -13,6 +13,7 @@ import { descendantIds, documentText } from "../domain/rules";
 import type { AppInteractions } from "../../../app/presentation/interactions";
 import type { SaveCoordinator } from "../../../app/presentation/SaveCoordinator";
 import { createTranslator, type Language } from "../../../shared/i18n";
+import { useConstellationArchive } from "./useConstellationArchive";
 const empty: ConstellationSnapshot = {
   spaces: [],
   nodes: [],
@@ -38,8 +39,7 @@ export function useConstellations(
     [query, setQuery] = useState(""),
     [reading, setReading] = useState(false),
     [linkFrom, setLinkFrom] = useState<string | null>(null),
-    [focus, setFocus] = useState<{ id: string; revision: number } | null>(null),
-    [archiveOpen, setArchiveOpen] = useState(false);
+    [focus, setFocus] = useState<{ id: string; revision: number } | null>(null);
   const queue = useRef(Promise.resolve()),
     stateRef = useRef(data),
     viewTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined),
@@ -85,6 +85,7 @@ export function useConstellations(
     [enqueue, client],
   );
   const executeRef = useRef(execute);
+  const archive = useConstellationArchive(data.spaces, execute);
   executeRef.current = execute;
   const flush = useCallback(async () => {
     clearTimeout(viewTimer.current);
@@ -331,8 +332,9 @@ export function useConstellations(
     linkFrom,
     setLinkFrom,
     focus,
-    archiveOpen,
-    setArchiveOpen,
+    archiveOpen: archive.archiveOpen,
+    archivedSpaces: archive.archivedSpaces,
+    setArchiveOpen: archive.setArchiveOpen,
     actions: {
       retryLoad: () => {
         setError("");
@@ -359,8 +361,7 @@ export function useConstellations(
             favorite: !space.favorite,
           });
       },
-      restoreSpace: (id: string) =>
-        execute({ type: "space.update", id, archived: false }),
+      restoreSpace: archive.restoreSpace,
       changeTitle: (title: string) => {
         if (selected && title.trim())
           void execute({ type: "node.update", id: selected.id, title });

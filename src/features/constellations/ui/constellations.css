@@ -66,40 +66,6 @@
   color: var(--space-violet-12);
   border-color: var(--space-blue-08);
 }
-.const-space-archive {
-  margin-top: 15px;
-  padding: 0 4px;
-}
-.const-space-archive > button {
-  width: 100%;
-  justify-content: flex-start;
-  background: transparent;
-  border: 0;
-  font-size: 11px;
-  color: var(--space-blue-13);
-  padding: 7px 5px;
-}
-.const-space-archive > button > svg:last-child {
-  margin-left: auto;
-}
-.const-space-archive p {
-  font-size: 11px;
-  color: var(--space-blue-11);
-  padding: 9px 5px;
-}
-.const-archive-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px;
-  font-size: 11px;
-  color: var(--space-blue-16);
-}
-.const-archive-row > span {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
 .constellations-workspace {
   display: flex;
   flex-direction: column;
