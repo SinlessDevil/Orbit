@@ -53,7 +53,7 @@ export const tasksCommandSchemas = {
     .strict(),
   "card.move": z.object({ id, listId: id, index }).strict(),
   "card.copy": z
-    .object({ id, listId: id, asTemplate: bool.default(false) })
+    .object({ id, listId: id, asTemplate: bool.default(false), title: title.optional() })
     .strict(),
   "card.delete": z.object({ id }).strict(),
   "checklist.create": z.object({ cardId: id, title }).strict(),
@@ -63,7 +63,7 @@ export const tasksCommandSchemas = {
   "item.update": z
     .object({ id, title: itemTitle.optional(), done: bool.optional() })
     .strict(),
-  "item.move": z.object({ id, index }).strict(),
+  "item.move": z.object({ id, index, checklistId: id.optional() }).strict(),
   "item.delete": z.object({ id }).strict(),
   "label.create": z
     .object({ boardId: id, title, color: z.enum(LABEL_COLORS) })

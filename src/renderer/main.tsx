@@ -64,14 +64,6 @@ function App() {
     [saves],
   );
   useEffect(() => {
-    function closeMenus(e: MouseEvent) {
-      for (const d of document.querySelectorAll("details[open]"))
-        if (!d.contains(e.target as Node)) d.removeAttribute("open");
-    }
-    document.addEventListener("click", closeMenus);
-    return () => document.removeEventListener("click", closeMenus);
-  }, []);
-  useEffect(() => {
     document.documentElement.lang = data?.settings.language || "ru";
     document.title = translateText("Моё рабочее место");
   }, [data?.settings.language]);

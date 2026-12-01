@@ -4,6 +4,8 @@ import { X } from "lucide-react";
 import { useTranslator } from "../../platform/localization/presentation/LanguageProvider";
 import type { AskOptions } from "./interactions";
 
+import { useDialogLayer } from "./useDialogLayer";
+
 type PendingPrompt = AskOptions & { resolve: (value: string | null) => void };
 
 /** Promise-based prompt state: `ask` opens the dialog, `close` resolves it. */
@@ -27,6 +29,7 @@ export function PromptDialog({
 }) {
   const translateText = useTranslator();
   const [value, setValue] = useState(options.initial || "");
+  const layer = useDialogLayer(() => close(null));
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     input.current?.select();
@@ -39,6 +42,7 @@ export function PromptDialog({
       }}
     >
       <form
+        ref={layer as React.RefObject<HTMLFormElement>}
         className="prompt-dialog"
         role="dialog"
         aria-modal="true"

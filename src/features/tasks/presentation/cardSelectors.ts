@@ -65,6 +65,7 @@ export function cardSummary(data: Snapshot, card: Card, now: Date) {
     hasDescription,
     /** Due date has passed (end of that day, local time). */
     overdue: card.due ? new Date(card.due + "T23:59:59") < now : false,
+    dueSoon: card.due ? new Date(card.due + "T23:59:59").getTime() >= now.getTime() && new Date(card.due + "T23:59:59").getTime() - now.getTime() <= 86_400_000 : false,
     hasIndicators:
       hasDescription ||
       items.length > 0 ||

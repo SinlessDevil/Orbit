@@ -2,6 +2,10 @@
 /* Color tokens: every color in this file comes from these scales.
    Steps go from dark (01) to light. Change values here to retheme. */
 :root {
+  --motion-fast: 100ms;
+  --motion-enter: 180ms;
+  --motion-layout: 160ms;
+  --motion-out: cubic-bezier(0.2, 0, 0, 1);
   --amber-01: #333123;
   --amber-02: #5a4825;
   --amber-03: #d7bd80;

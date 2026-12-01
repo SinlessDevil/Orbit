@@ -75,7 +75,7 @@ export interface TasksRepository {
   insertItem(item: CheckItem): void;
   updateItem(
     id: string,
-    patch: Partial<Pick<CheckItem, "title" | "done">>,
+    patch: Partial<Pick<CheckItem, "title" | "done" | "checklistId">>,
   ): void;
   deleteItem(id: string): void;
   setItemOrder(ids: readonly string[]): void;

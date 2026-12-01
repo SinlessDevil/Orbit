@@ -1,3 +1,6 @@
+import { InlineTitle } from "./InlineTitle";
+import { ChevronDown, ChevronRight } from "lucide-react";
+import { Popover } from "../../../../app/presentation/Popover";
 // A list on the board: header with menu, sortable cards, add-card footer.
 import { useState } from "react";
 import { useDroppable } from "@dnd-kit/core";
@@ -23,14 +26,21 @@ export function Column({
   list,
   cards,
   onTemplates,
+  disabled = false,
+  total,
+  draggingId,
 }: {
   list: BoardList;
   cards: Card[];
   onTemplates: () => void;
+  disabled?: boolean;
+  total: number;
+  draggingId?: string;
 }) {
   const translateText = useT();
   const { act, ask } = useWorkspace();
   const [adding, setAdding] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const rename = async () => {
     const title = await ask({
       title: translateText("Переименовать колонку"),
@@ -41,10 +51,12 @@ export function Column({
   };
   const sortable = useSortable({
     id: "list:" + list.id,
+    disabled,
     data: { kind: "list", listId: list.id },
   });
   const drop = useDroppable({
     id: "drop:" + list.id,
+    disabled: disabled || collapsed,
     data: { kind: "container", listId: list.id },
   });
   return (
@@ -54,7 +66,7 @@ export function Column({
       style={{
         transform: CSS.Transform.toString(sortable.transform),
         transition: sortable.transition,
-        opacity: sortable.isDragging ? 0.35 : 1,
+        opacity: sortable.isDragging || draggingId === list.id ? 0.35 : 1,
       }}
       aria-label={translateText("Колонка ") + list.title}
     >
@@ -68,15 +80,10 @@ export function Column({
         >
           <GripVertical size={15} />
         </button>
-        <button type="button" className="column-name" onClick={rename}>
-          {list.title}
-        </button>
-        <span className="column-count">{cards.length}</span>
-        <details className="popover column-menu">
-          <summary aria-label={translateText("Меню колонки ") + list.title}>
-            <MoreHorizontal size={18} />
-          </summary>
-          <div className="popover-panel">
+        <button type="button" className="icon-button collapse-list" aria-expanded={!collapsed} aria-label={translateText(collapsed ? "Развернуть колонку" : "Свернуть колонку")} onClick={() => setCollapsed(!collapsed)}>{collapsed ? <ChevronRight size={14}/> : <ChevronDown size={14}/>}</button>
+        <InlineTitle title={list.title} label={translateText("Название колонки")} onSave={title => act('list.update', { id: list.id, title })}/>
+        <span className="column-count">{cards.length === total ? total : cards.length + '/' + total}</span>
+        <Popover className="column-menu" ariaLabel={translateText("Меню колонки ") + list.title} label={<MoreHorizontal size={18} />}>
             <button type="button" onClick={rename}>
               {translateText("Переименовать")}
             </button>
@@ -110,29 +117,37 @@ export function Column({
             >
               {translateText("Отправить в архив")}
             </button>
-          </div>
-        </details>
+        </Popover>
       </header>
-      <div className="column-cards" ref={drop.setNodeRef}>
+      <div hidden={collapsed} className="column-cards" ref={drop.setNodeRef}>
         <SortableContext
           items={cards.map((c) => "card:" + c.id)}
           strategy={verticalListSortingStrategy}
         >
           {cards.map((card) => (
-            <CardTile key={card.id} card={card} />
+            <CardTile key={card.id} card={card} listId={list.id} disabled={disabled} dragging={draggingId === card.id} />
           ))}
         </SortableContext>
         {!cards.length && (
           <div className="column-empty">
-            {translateText("Здесь пока нет карточек")}
+            {translateText(total ? "Карточки скрыты фильтром" : "Здесь пока нет карточек")}
           </div>
         )}
       </div>
-      {adding ? (
+      {!collapsed && (adding ? (
         <NewCardForm
           listId={list.id}
           listTitle={list.title}
-          onDone={() => setAdding(false)}
+          filtered={disabled}
+          onDone={() => {
+            const canvas = document.querySelector<HTMLElement>(".board-canvas");
+            const left = canvas?.scrollLeft || 0;
+            setAdding(false);
+            requestAnimationFrame(() => {
+              sortable.node.current?.querySelector<HTMLButtonElement>(".add-card")?.focus({ preventScroll: true });
+              if (canvas) canvas.scrollLeft = left;
+            });
+          }}
         />
       ) : (
         <footer>
@@ -153,7 +168,7 @@ export function Column({
             <LayoutTemplate size={15} />
           </button>
         </footer>
-      )}
+      ))}
     </section>
   );
 }

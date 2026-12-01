@@ -248,7 +248,7 @@ export class SqliteTasksRepository implements TasksRepository {
       i.position,
     );
   }
-  updateItem(id: string, patch: Partial<Pick<CheckItem, "title" | "done">>) {
+  updateItem(id: string, patch: Partial<Pick<CheckItem, "title" | "done" | "checklistId">>) {
     this.patch("items", id, patch);
   }
   deleteItem(id: string) {

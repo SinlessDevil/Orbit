@@ -1,3 +1,5 @@
+import { useTaskShortcuts } from "./board/useTaskShortcuts";
+import { Popover } from "../../../app/presentation/Popover";
 // Tasks main area: location bar, board toolbar and filters, the board itself,
 // or the empty state when no active board exists.
 import {
@@ -40,6 +42,7 @@ export function TasksWorkspace({
 }) {
   const translateText = useT();
   const { data, act, ask } = useWorkspace();
+  useTaskShortcuts(() => onFilter({ search: "", status: "all", labelId: "" }));
   return (
     <>
       <header className="workspace-topbar">
@@ -109,11 +112,7 @@ export function TasksWorkspace({
                 <LayoutTemplate size={15} />
                 {translateText("Шаблоны")}
               </button>
-              <details className="popover board-menu">
-                <summary aria-label={translateText("Меню доски")}>
-                  <MoreHorizontal size={20} />
-                </summary>
-                <div className="popover-panel">
+              <Popover className="board-menu" ariaLabel={translateText("Меню доски")} label={<MoreHorizontal size={20} />}>
                   <button
                     type="button"
                     onClick={async () => {
@@ -156,8 +155,7 @@ export function TasksWorkspace({
                   >
                     {translateText("Архивировать доску")}
                   </button>
-                </div>
-              </details>
+              </Popover>
             </div>
           </div>
           <div className="board-filterbar">
@@ -205,6 +203,7 @@ export function TasksWorkspace({
                   ))}
               </select>
             )}
+            {(filter.search || filter.status !== "all" || filter.labelId) && <button type="button" className="text-button" onClick={() => onFilter({search: "", status: "all", labelId: ""})}>{translateText("Сбросить фильтры")}</button>}
             <span className="board-task-count">
               {cardCount(
                 data.settings.language,

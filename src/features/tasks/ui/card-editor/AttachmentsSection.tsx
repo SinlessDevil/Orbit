@@ -1,3 +1,4 @@
+import { useDialogLayer } from "../../../../app/presentation/useDialogLayer";
 import { ExternalLink, Image, Paperclip, Plus, X } from "lucide-react";
 import type { Attachment } from "../../../../shared/types";
 import type { CardEditor } from "../../presentation/useCardEditor";
@@ -152,8 +153,10 @@ export function ImageViewer({
   onOpenExternal: (id: string) => void;
 }) {
   const translateText = useT();
+  const layer = useDialogLayer(onClose);
   return (
     <div
+      ref={layer as React.RefObject<HTMLDivElement>}
       className="lightbox"
       role="dialog"
       aria-label={translateText("Просмотр изображения")}

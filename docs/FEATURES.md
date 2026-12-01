@@ -26,15 +26,21 @@ My Workspace is a local Windows application with separate Tasks and Constellatio
 
 The 3D scene uses on-demand rendering, with no continuous idle animation. Images and text remain local, and user data is excluded from the application package. These are functional checks, not an independent security audit.
 
+## Tasks View update
+
+The `feature/tasks-view-polish` branch adds inline/collapsible lists, quick edit and explicit movement, projected DnD with keyboard support and auto-scroll, draft preservation after errors, per-board scroll positions, focus-safe layers, archive search and template previews. Checklist transfers are restricted to one card and template copies can receive a title atomically. See [implementation and acceptance coverage](TASKS-VIEW-IMPLEMENTATION.ru.md).
+
 ## Verification commands
 
 - `npm run build` — TypeScript, renderer and main/preload bundles.
 - `node scripts/space-background-test.cjs` — rendered stars in all quadrants at maximum zoom, reverse view and long pan; accepts `ROOM_TEST_EXE`.
 - `node scripts/space-demo.cjs <name>` — seeds a demo idea space with generated images in an isolated directory and screenshots the 3D view into `work/screens/<name>`.
 - `node scripts/ui-screens.cjs <name>` — reference screenshots of welcome, board, card and 3D screens into `work/screens/<name>`.
-- `npm test` — 26 persistence, validation, localization, relationship, Tasks invariant and color-token tests.
+- `npm test` — 28 persistence, validation, localization, relationship, Tasks invariant and color-token tests.
 - `npm run verify` — build + unit tests; also runs in GitHub Actions (`.github/workflows/verify.yml`) on every push to `main`.
 - `node scripts/preview-test.cjs` — HTML preview isolation, widths and Escape with toolbar/iframe focus; accepts `ROOM_TEST_EXE`.
+- `node scripts/tasks-view-test.cjs` — inline forms, injected save error, focus/Escape, drag/cancel, keyboard movement, auto-scroll, filters/archive, narrow layout, reduced motion and checklist transfer; accepts `ROOM_TEST_EXE`.
+- `node scripts/package-preview.mjs` — after building, creates a new isolated preview EXE and data root under `work/previews`.
 - `node scripts/ui-test.cjs` — Tasks, rich text, drag and drop, templates, images, backups and restart.
 - `node scripts/language-test.cjs` — Russian/English and preserved user text.
 - `node scripts/io-test.cjs` — native clipboard image paste and native File drop; restores previous clipboard.

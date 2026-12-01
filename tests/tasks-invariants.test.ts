@@ -19,6 +19,50 @@ const activeOrder = (store: OpenTasks, listId: string) =>
     .cards.filter((c) => c.listId === listId && !c.archived && !c.isTemplate)
     .map((c) => c.position);
 
+test("Перенос пункта между чек-листами сохраняет содержимое и отклоняет чужую карточку", () => {
+  const { store, lists, dir } = fresh();
+  let s = store.apply("card.create", { listId: lists[0].id, title: "A" });
+  const a = s.cards[0].id;
+  s = store.apply("card.create", { listId: lists[0].id, title: "B" });
+  const b = s.cards.find(c => c.id !== a)!.id;
+  store.apply("checklist.create", { cardId: a, title: "Source" });
+  store.apply("checklist.create", { cardId: a, title: "Target" });
+  s = store.apply("checklist.create", { cardId: b, title: "Foreign" });
+  const source = s.checklists.find(c => c.title === "Source")!.id;
+  const target = s.checklists.find(c => c.title === "Target")!.id;
+  const foreign = s.checklists.find(c => c.title === "Foreign")!.id;
+  store.apply("item.create", { checklistId: source, title: "Keep" });
+  s = store.apply("item.create", { checklistId: source, title: "Move" });
+  const id = s.items.find(i => i.title === "Move")!.id;
+  store.apply("item.update", { id, done: true });
+  store.apply("item.move", { id, checklistId: target, index: 0 });
+  const before = store.snapshot();
+  assert.equal(before.items.find(i => i.id === id)!.checklistId, target);
+  assert.equal(before.items.find(i => i.id === id)!.done, true);
+  assert.deepEqual(before.items.filter(i => i.checklistId === source).map(i => i.position), [0]);
+  assert.throws(() => store.apply("item.move", { id, checklistId: foreign, index: 0 }));
+  assert.deepEqual(store.snapshot(), before);
+  store.close();
+  const reopened = openTasks(dir);
+  assert.deepEqual(reopened.snapshot().items, before.items);
+  reopened.close();
+});
+
+test("Создание из шаблона с новым названием атомарно и не изменяет источник", () => {
+  const { store, lists } = fresh();
+  let s = store.apply("card.create", { listId: lists[0].id, title: "Template" });
+  const id = s.cards[0].id;
+  store.apply("card.update", { id, isTemplate: true, done: true });
+  s = store.apply("card.copy", { id, listId: lists[1].id, title: "New task" });
+  const copy = s.cards.find(c => c.title === "New task")!;
+  assert(copy && !copy.done && !copy.isTemplate);
+  assert.equal(s.cards.find(c => c.id === id)!.title, "Template");
+  const before = store.snapshot();
+  assert.throws(() => store.apply("card.copy", { id, listId: lists[1].id, title: " " }));
+  assert.deepEqual(store.snapshot(), before);
+  store.close();
+});
+
 test("Позиции карточек после перемещений непрерывны и переживают перезапуск", () => {
   const { dir, store, lists } = fresh();
   const [a, b] = lists;

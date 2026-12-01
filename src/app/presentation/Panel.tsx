@@ -1,11 +1,13 @@
-import { useEffect, type ReactNode } from "react";
+import { useMotionClose } from "./useMotionClose";
+import { type ReactNode } from "react";
 import { X } from "lucide-react";
 import { useTranslator } from "../../platform/localization/presentation/LanguageProvider";
+import { useDialogLayer } from "./useDialogLayer";
 /** Side panel frame shared by app and system panels. */
 export function Panel({
   title,
   children,
-  onClose,
+  onClose: finishClose,
   wide = false,
 }: {
   title: string;
@@ -13,15 +15,9 @@ export function Panel({
   onClose: () => void;
   wide?: boolean;
 }) {
+  const { exiting, close: onClose } = useMotionClose(finishClose);
   const translateText = useTranslator();
-  useEffect(() => {
-    const fn = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !document.querySelector(".prompt-layer"))
-        onClose();
-    };
-    window.addEventListener("keydown", fn);
-    return () => window.removeEventListener("keydown", fn);
-  }, [onClose]);
+  const layer = useDialogLayer(onClose);
   return (
     <div
       className="modal-backdrop panel-layer"
@@ -30,7 +26,8 @@ export function Panel({
       }}
     >
       <section
-        className={"panel-dialog " + (wide ? "wide" : "")}
+        ref={layer}
+        className={"panel-dialog " + (wide ? "wide " : "") + (exiting ? "layer-exiting" : "")}
         role="dialog"
         aria-modal="true"
         aria-label={title}

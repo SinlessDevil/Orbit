@@ -1,3 +1,5 @@
+import { useMotionClose } from "../../../app/presentation/useMotionClose";
+import { useDialogLayer } from "../../../app/presentation/useDialogLayer";
 // Shared viewer for HTML attachments (Tasks cards and idea nodes).
 // The document runs in a sandboxed iframe: scripts allowed, opaque origin,
 // no forms, popups or top navigation, and an offline CSP from main.
@@ -19,7 +21,7 @@ type Device = keyof typeof WIDTHS;
 export function HtmlPreviewDialog({
   hash,
   name,
-  onClose,
+  onClose: finishClose,
   onOpenExternal,
 }: {
   hash: string;
@@ -27,21 +29,15 @@ export function HtmlPreviewDialog({
   onClose: () => void;
   onOpenExternal: () => void;
 }) {
+  const { exiting, close: onClose } = useMotionClose(finishClose);
   const t = useTranslator();
+  const layer = useDialogLayer(onClose);
   const [device, setDevice] = useState<Device>("desktop"),
     [light, setLight] = useState(true),
     [revision, setRevision] = useState(0);
   useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.stopPropagation();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", handler, true);
     const unsubscribe = window.htmlPreview.onEscape(onClose);
     return () => {
-      window.removeEventListener("keydown", handler, true);
       unsubscribe();
     };
   }, [onClose]);
@@ -53,7 +49,8 @@ export function HtmlPreviewDialog({
   const width = WIDTHS[device];
   return (
     <div
-      className="html-preview-layer"
+      ref={layer as React.RefObject<HTMLDivElement>}
+      className={"html-preview-layer " + (exiting ? "layer-exiting" : "")}
       role="dialog"
       aria-modal="true"
       aria-label={t("Превью HTML")}
