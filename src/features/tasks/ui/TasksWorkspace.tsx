@@ -112,49 +112,53 @@ export function TasksWorkspace({
                 <LayoutTemplate size={15} />
                 {translateText("Шаблоны")}
               </button>
-              <Popover className="board-menu" ariaLabel={translateText("Меню доски")} label={<MoreHorizontal size={20} />}>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const title = await ask({
-                        title: translateText("Название доски"),
-                        label: translateText("Название"),
-                        initial: board.title,
+              <Popover
+                className="board-menu"
+                ariaLabel={translateText("Меню доски")}
+                label={<MoreHorizontal size={20} />}
+              >
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const title = await ask({
+                      title: translateText("Название доски"),
+                      label: translateText("Название"),
+                      initial: board.title,
+                    });
+                    if (title)
+                      await act("board.update", {
+                        id: board.id,
+                        title,
                       });
-                      if (title)
-                        await act("board.update", {
-                          id: board.id,
-                          title,
-                        });
-                    }}
-                  >
-                    {translateText("Переименовать доску")}
-                  </button>
-                  <button type="button" onClick={onArchive}>
-                    {translateText("Открыть архив")}
-                  </button>
-                  <hr />
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      if (
-                        await ask({
-                          title: translateText("Архивировать доску?"),
-                          description: translateText(
-                            "Колонки, задачи и вложения сохранятся. Доску можно восстановить из архива.",
-                          ),
-                          confirm: true,
-                          submit: translateText("В архив"),
-                        })
-                      )
-                        await act("board.update", {
-                          id: board.id,
-                          archived: true,
-                        });
-                    }}
-                  >
-                    {translateText("Архивировать доску")}
-                  </button>
+                  }}
+                >
+                  {translateText("Переименовать доску")}
+                </button>
+                <button type="button" onClick={onArchive}>
+                  {translateText("Открыть архив")}
+                </button>
+                <hr />
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (
+                      await ask({
+                        title: translateText("Архивировать доску?"),
+                        description: translateText(
+                          "Колонки, задачи и вложения сохранятся. Доску можно восстановить из архива.",
+                        ),
+                        confirm: true,
+                        submit: translateText("В архив"),
+                      })
+                    )
+                      await act("board.update", {
+                        id: board.id,
+                        archived: true,
+                      });
+                  }}
+                >
+                  {translateText("Архивировать доску")}
+                </button>
               </Popover>
             </div>
           </div>
@@ -203,7 +207,17 @@ export function TasksWorkspace({
                   ))}
               </select>
             )}
-            {(filter.search || filter.status !== "all" || filter.labelId) && <button type="button" className="text-button" onClick={() => onFilter({search: "", status: "all", labelId: ""})}>{translateText("Сбросить фильтры")}</button>}
+            {(filter.search || filter.status !== "all" || filter.labelId) && (
+              <button
+                type="button"
+                className="text-button"
+                onClick={() =>
+                  onFilter({ search: "", status: "all", labelId: "" })
+                }
+              >
+                {translateText("Сбросить фильтры")}
+              </button>
+            )}
             <span className="board-task-count">
               {cardCount(
                 data.settings.language,

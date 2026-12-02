@@ -52,7 +52,9 @@ const launch = () =>
     assert.equal(await check.getByRole("textbox").inputValue(), "Checklist");
     await check.getByRole("button", { name: "Save", exact: true }).click();
     await card.getByText("Card created", { exact: true }).waitFor();
-    await card.getByText("Added checklist “Checklist”", { exact: true }).waitFor();
+    await card
+      .getByText("Added checklist “Checklist”", { exact: true })
+      .waitFor();
     assert.equal(
       await card.getByText("Card created", { exact: true }).count(),
       1,

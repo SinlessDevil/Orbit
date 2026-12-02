@@ -76,7 +76,10 @@ export const richDocument = z
 export function documentText(value: string): string {
   try {
     const collect = (n: { text?: string; content?: unknown[] }): string =>
-      [n.text || "", ...(n.content || []).map((c) => collect(c as typeof n))].join(" ");
+      [
+        n.text || "",
+        ...(n.content || []).map((c) => collect(c as typeof n)),
+      ].join(" ");
     return collect(JSON.parse(value));
   } catch {
     return "";

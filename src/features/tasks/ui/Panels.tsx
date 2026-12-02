@@ -17,10 +17,11 @@ export function TemplatesPanel({
   const { data, act, openCard, notify } = useWorkspace();
   const lists = data.lists.filter((l) => l.boardId === boardId && !l.archived),
     [target, setTarget] = useState(listId || lists[0]?.id || "");
-  const [selected, setSelected] = useState<string | null>(null), [draftName, setDraftName] = useState("");
+  const [selected, setSelected] = useState<string | null>(null),
+    [draftName, setDraftName] = useState("");
   const busy = useRef(false);
   const [creating, setCreating] = useState(false);
-  const template = data.cards.find(c => c.id === selected);
+  const template = data.cards.find((c) => c.id === selected);
   const templates = data.cards.filter(
     (c) => c.isTemplate && !c.archived && lists.some((l) => l.id === c.listId),
   );
@@ -43,21 +44,47 @@ export function TemplatesPanel({
               ))}
             </select>
           </label>
-          {template && <section className="template-preview">
-            <h3>{translateText("Предпросмотр шаблона")}</h3>
-            <p>{documentText(template.description).slice(0, 600) || translateText("Без описания")}</p>
-            <label className="field">{translateText("Название задачи")}<input value={draftName} maxLength={200} onChange={e => setDraftName(e.target.value)}/></label>
-            <button className="primary" disabled={creating || !draftName.trim() || !target} onClick={async () => {
-              if (busy.current) return;
-              busy.current = true; setCreating(true);
-              const before = new Set(data.cards.map(c => c.id));
-              const result = await act('card.copy', { id: template.id, listId: target, asTemplate: false, title: draftName });
-              busy.current = false; setCreating(false);
-              if (!result) return;
-              const fresh = result.cards.find(c => !before.has(c.id));
-              onClose(); if (fresh) openCard(fresh.id);
-            }}>{translateText("Создать карточку")}</button>
-          </section>}
+          {template && (
+            <section className="template-preview">
+              <h3>{translateText("Предпросмотр шаблона")}</h3>
+              <p>
+                {documentText(template.description).slice(0, 600) ||
+                  translateText("Без описания")}
+              </p>
+              <label className="field">
+                {translateText("Название задачи")}
+                <input
+                  value={draftName}
+                  maxLength={200}
+                  onChange={(e) => setDraftName(e.target.value)}
+                />
+              </label>
+              <button
+                className="primary"
+                disabled={creating || !draftName.trim() || !target}
+                onClick={async () => {
+                  if (busy.current) return;
+                  busy.current = true;
+                  setCreating(true);
+                  const before = new Set(data.cards.map((c) => c.id));
+                  const result = await act("card.copy", {
+                    id: template.id,
+                    listId: target,
+                    asTemplate: false,
+                    title: draftName,
+                  });
+                  busy.current = false;
+                  setCreating(false);
+                  if (!result) return;
+                  const fresh = result.cards.find((c) => !before.has(c.id));
+                  onClose();
+                  if (fresh) openCard(fresh.id);
+                }}
+              >
+                {translateText("Создать карточку")}
+              </button>
+            </section>
+          )}
           <div className="entity-list">
             {templates.map((t) => (
               <div className="entity-row" key={t.id}>
@@ -75,7 +102,10 @@ export function TemplatesPanel({
                 <button
                   type="button"
                   disabled={!target}
-                  onClick={() => { setSelected(t.id); setDraftName(t.title); }}
+                  onClick={() => {
+                    setSelected(t.id);
+                    setDraftName(t.title);
+                  }}
                 >
                   {translateText("Использовать")}
                 </button>
@@ -108,14 +138,22 @@ export function ArchivePanel({
   const { data, act, ask, openCard } = useWorkspace();
   const [tab, setTab] = useState("cards");
   const [query, setQuery] = useState("");
-  const match = (title: string) => title.toLocaleLowerCase().includes(query.toLocaleLowerCase());
+  const match = (title: string) =>
+    title.toLocaleLowerCase().includes(query.toLocaleLowerCase());
   const lists = data.lists.filter((l) => !boardId || l.boardId === boardId),
     cards = data.cards.filter(
-      (c) => c.archived && match(c.title) && lists.some((l) => l.id === c.listId),
+      (c) =>
+        c.archived && match(c.title) && lists.some((l) => l.id === c.listId),
     );
   return (
     <Panel title={translateText("Архив")} onClose={onClose}>
-      <input className="archive-search" aria-label={translateText("Поиск в архиве")} placeholder={translateText("Поиск в архиве")} value={query} onChange={e => setQuery(e.target.value)} />
+      <input
+        className="archive-search"
+        aria-label={translateText("Поиск в архиве")}
+        placeholder={translateText("Поиск в архиве")}
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+      />
       <div className="segmented">
         {[
           ["cards", translateText("Карточки")],
@@ -208,7 +246,10 @@ export function ArchivePanel({
                 <button
                   type="button"
                   onClick={async () => {
-                    const result = await act("board.update", { id: b.id, archived: false });
+                    const result = await act("board.update", {
+                      id: b.id,
+                      archived: false,
+                    });
                     if (result) onBoardRestored(b.id);
                   }}
                 >
@@ -220,10 +261,15 @@ export function ArchivePanel({
       </div>
       {((tab === "cards" && !cards.length) ||
         (tab === "lists" && !lists.some((l) => l.archived && match(l.title))) ||
-        (tab === "boards" && !data.boards.some((b) => b.archived && match(b.title)))) && (
+        (tab === "boards" &&
+          !data.boards.some((b) => b.archived && match(b.title)))) && (
         <div className="panel-empty">
           <Archive size={30} />
-          <h3>{query ? translateText("Ничего не найдено") : translateText("Архив пуст")}</h3>
+          <h3>
+            {query
+              ? translateText("Ничего не найдено")
+              : translateText("Архив пуст")}
+          </h3>
           <p>
             {translateText("Здесь можно восстановить сохранённые объекты.")}
           </p>

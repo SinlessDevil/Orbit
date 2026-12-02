@@ -80,43 +80,63 @@ export function Column({
         >
           <GripVertical size={15} />
         </button>
-        <button type="button" className="icon-button collapse-list" aria-expanded={!collapsed} aria-label={translateText(collapsed ? "Развернуть колонку" : "Свернуть колонку")} onClick={() => setCollapsed(!collapsed)}>{collapsed ? <ChevronRight size={14}/> : <ChevronDown size={14}/>}</button>
-        <InlineTitle title={list.title} label={translateText("Название колонки")} onSave={title => act('list.update', { id: list.id, title })}/>
-        <span className="column-count">{cards.length === total ? total : cards.length + '/' + total}</span>
-        <Popover className="column-menu" ariaLabel={translateText("Меню колонки ") + list.title} label={<MoreHorizontal size={18} />}>
-            <button type="button" onClick={rename}>
-              {translateText("Переименовать")}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setAdding(true);
-              }}
-            >
-              {translateText("Добавить карточку")}
-            </button>
-            <button type="button" onClick={onTemplates}>
-              {translateText("Создать из шаблона")}
-            </button>
-            <hr />
-            <button
-              type="button"
-              onClick={async () => {
-                if (
-                  await ask({
-                    title: translateText("Архивировать колонку?"),
-                    description: translateText(
-                      "Карточки сохранятся. Колонку можно будет восстановить из архива.",
-                    ),
-                    confirm: true,
-                    submit: translateText("В архив"),
-                  })
-                )
-                  await act("list.update", { id: list.id, archived: true });
-              }}
-            >
-              {translateText("Отправить в архив")}
-            </button>
+        <button
+          type="button"
+          className="icon-button collapse-list"
+          aria-expanded={!collapsed}
+          aria-label={translateText(
+            collapsed ? "Развернуть колонку" : "Свернуть колонку",
+          )}
+          onClick={() => setCollapsed(!collapsed)}
+        >
+          {collapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
+        </button>
+        <InlineTitle
+          title={list.title}
+          label={translateText("Название колонки")}
+          onSave={(title) => act("list.update", { id: list.id, title })}
+        />
+        <span className="column-count">
+          {cards.length === total ? total : cards.length + "/" + total}
+        </span>
+        <Popover
+          className="column-menu"
+          ariaLabel={translateText("Меню колонки ") + list.title}
+          label={<MoreHorizontal size={18} />}
+        >
+          <button type="button" onClick={rename}>
+            {translateText("Переименовать")}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setAdding(true);
+            }}
+          >
+            {translateText("Добавить карточку")}
+          </button>
+          <button type="button" onClick={onTemplates}>
+            {translateText("Создать из шаблона")}
+          </button>
+          <hr />
+          <button
+            type="button"
+            onClick={async () => {
+              if (
+                await ask({
+                  title: translateText("Архивировать колонку?"),
+                  description: translateText(
+                    "Карточки сохранятся. Колонку можно будет восстановить из архива.",
+                  ),
+                  confirm: true,
+                  submit: translateText("В архив"),
+                })
+              )
+                await act("list.update", { id: list.id, archived: true });
+            }}
+          >
+            {translateText("Отправить в архив")}
+          </button>
         </Popover>
       </header>
       <div hidden={collapsed} className="column-cards" ref={drop.setNodeRef}>
@@ -125,50 +145,62 @@ export function Column({
           strategy={verticalListSortingStrategy}
         >
           {cards.map((card) => (
-            <CardTile key={card.id} card={card} listId={list.id} disabled={disabled} dragging={draggingId === card.id} />
+            <CardTile
+              key={card.id}
+              card={card}
+              listId={list.id}
+              disabled={disabled}
+              dragging={draggingId === card.id}
+            />
           ))}
         </SortableContext>
         {!cards.length && (
           <div className="column-empty">
-            {translateText(total ? "Карточки скрыты фильтром" : "Здесь пока нет карточек")}
+            {translateText(
+              total ? "Карточки скрыты фильтром" : "Здесь пока нет карточек",
+            )}
           </div>
         )}
       </div>
-      {!collapsed && (adding ? (
-        <NewCardForm
-          listId={list.id}
-          listTitle={list.title}
-          filtered={disabled}
-          onDone={() => {
-            const canvas = document.querySelector<HTMLElement>(".board-canvas");
-            const left = canvas?.scrollLeft || 0;
-            setAdding(false);
-            requestAnimationFrame(() => {
-              sortable.node.current?.querySelector<HTMLButtonElement>(".add-card")?.focus({ preventScroll: true });
-              if (canvas) canvas.scrollLeft = left;
-            });
-          }}
-        />
-      ) : (
-        <footer>
-          <button
-            type="button"
-            className="add-card"
-            onClick={() => setAdding(true)}
-          >
-            <Plus size={16} />
-            {translateText("Добавить карточку")}
-          </button>
-          <button
-            type="button"
-            className="icon-button template-add"
-            aria-label={translateText("Создать из шаблона в ") + list.title}
-            onClick={onTemplates}
-          >
-            <LayoutTemplate size={15} />
-          </button>
-        </footer>
-      ))}
+      {!collapsed &&
+        (adding ? (
+          <NewCardForm
+            listId={list.id}
+            listTitle={list.title}
+            filtered={disabled}
+            onDone={() => {
+              const canvas =
+                document.querySelector<HTMLElement>(".board-canvas");
+              const left = canvas?.scrollLeft || 0;
+              setAdding(false);
+              requestAnimationFrame(() => {
+                sortable.node.current
+                  ?.querySelector<HTMLButtonElement>(".add-card")
+                  ?.focus({ preventScroll: true });
+                if (canvas) canvas.scrollLeft = left;
+              });
+            }}
+          />
+        ) : (
+          <footer>
+            <button
+              type="button"
+              className="add-card"
+              onClick={() => setAdding(true)}
+            >
+              <Plus size={16} />
+              {translateText("Добавить карточку")}
+            </button>
+            <button
+              type="button"
+              className="icon-button template-add"
+              aria-label={translateText("Создать из шаблона в ") + list.title}
+              onClick={onTemplates}
+            >
+              <LayoutTemplate size={15} />
+            </button>
+          </footer>
+        ))}
     </section>
   );
 }

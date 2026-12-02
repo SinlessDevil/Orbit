@@ -78,15 +78,13 @@ fs.writeFileSync(fixture, image);
       const input = document.getElementById("test-native-file"),
         dt = new DataTransfer();
       dt.items.add(input.files[0]);
-      document
-        .querySelector(".card-dialog")
-        .dispatchEvent(
-          new DragEvent("drop", {
-            bubbles: true,
-            cancelable: true,
-            dataTransfer: dt,
-          }),
-        );
+      document.querySelector(".card-dialog").dispatchEvent(
+        new DragEvent("drop", {
+          bubbles: true,
+          cancelable: true,
+          dataTransfer: dt,
+        }),
+      );
       input.remove();
     });
     await page.waitForFunction(() =>

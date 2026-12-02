@@ -38,11 +38,37 @@
   flex-direction: column;
   gap: 3px;
 }
-.popover-panel { max-width: calc(100vw - 16px); max-height: calc(100vh - 24px); overflow-y: auto; animation: task-enter 120ms var(--motion-out); }
-.card-dialog, .panel-dialog, .prompt-dialog { animation: layer-fade-in var(--motion-enter) var(--motion-out); }
-@keyframes layer-fade-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes layer-fade-out { from { opacity: 1; } to { opacity: 0; } }
-.layer-exiting { animation: layer-fade-out 100ms var(--motion-out) forwards !important; pointer-events: none; }
+.popover-panel {
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  animation: task-enter 120ms var(--motion-out);
+}
+.card-dialog,
+.panel-dialog,
+.prompt-dialog {
+  animation: layer-fade-in var(--motion-enter) var(--motion-out);
+}
+@keyframes layer-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes layer-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.layer-exiting {
+  animation: layer-fade-out 100ms var(--motion-out) forwards !important;
+  pointer-events: none;
+}
 .popover-panel > button {
   justify-content: flex-start;
   font-size: 12px;

@@ -6,11 +6,22 @@ export function useMotionClose(finish: () => void) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const current = useRef(finish);
   current.current = finish;
-  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
-  return { exiting, close: () => {
-    if (timer.current) return;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { current.current(); return; }
-    setExiting(true);
-    timer.current = setTimeout(() => current.current(), 100);
-  } };
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
+  return {
+    exiting,
+    close: () => {
+      if (timer.current) return;
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        current.current();
+        return;
+      }
+      setExiting(true);
+      timer.current = setTimeout(() => current.current(), 100);
+    },
+  };
 }

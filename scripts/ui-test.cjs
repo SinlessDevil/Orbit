@@ -161,7 +161,9 @@ async function settleDrag() {
     await templates
       .getByRole("button", { name: "Использовать", exact: true })
       .click();
-    await templates.getByRole("button", { name: "Создать карточку", exact: true }).click();
+    await templates
+      .getByRole("button", { name: "Создать карточку", exact: true })
+      .click();
     card = page.getByRole("dialog", { name: "Карточка задачи", exact: true });
     await card.waitFor();
     const copied = await snapshot();

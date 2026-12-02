@@ -56,7 +56,9 @@ fs.mkdirSync(out, { recursive: true });
     }
     await todo.getByRole("button", { name: "Отменить добавление" }).click();
     // Reference images use the same initial scroll position on both versions.
-    await page.locator(".board-canvas").evaluate(e => { e.scrollLeft = 0; });
+    await page.locator(".board-canvas").evaluate((e) => {
+      e.scrollLeft = 0;
+    });
     await shot("2-board");
     await todo
       .getByRole("button", {

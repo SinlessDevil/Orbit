@@ -27,7 +27,11 @@ export function Panel({
     >
       <section
         ref={layer}
-        className={"panel-dialog " + (wide ? "wide " : "") + (exiting ? "layer-exiting" : "")}
+        className={
+          "panel-dialog " +
+          (wide ? "wide " : "") +
+          (exiting ? "layer-exiting" : "")
+        }
         role="dialog"
         aria-modal="true"
         aria-label={title}

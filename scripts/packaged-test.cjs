@@ -2,7 +2,9 @@ const { _electron: electron } = require("playwright");
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const root = path.resolve(__dirname, ".."),
-  exe = process.env.ROOM_TEST_EXE || path.join(root, "out", "MyWorkspace-win32-x64", "MyWorkspace.exe");
+  exe =
+    process.env.ROOM_TEST_EXE ||
+    path.join(root, "out", "MyWorkspace-win32-x64", "MyWorkspace.exe");
 const dataDir = path.join(root, "work", "packaged-test-" + Date.now());
 const launch = () =>
   electron.launch({

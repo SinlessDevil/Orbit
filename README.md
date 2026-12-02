@@ -88,7 +88,7 @@ Tasks: Service -> Domain + repository port    Ideas: Service -> Domain + reposit
                      SQLite repositories + shared file adapter
 ```
 
-Renderer does not import `fs`, SQLite, or main-process modules. Preload exposes specific methods through `window.workspace` and `window.constellations` rather than an unrestricted `ipcRenderer`. Main validates request data and checks that the sender is the main `room://app` window. The interface loads locally and needs no HTTP server.
+Renderer does not import `fs`, SQLite, or main-process modules. Preload exposes specific methods through `window.workspace` and `window.constellations`, and a receive-only `window.htmlPreview.onEscape` (main forwards Escape from a focused preview frame via `before-input-event`), rather than an unrestricted `ipcRenderer`. Preload runs only in the main frame, so previews get no bridge. Main validates request data and checks that the sender is the main `room://app` window. The interface loads locally and needs no HTTP server.
 
 ### Current file map
 

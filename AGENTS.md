@@ -40,7 +40,7 @@ Write `AGENTS.md` and `README.md` in English. Chat responses and user-facing rep
 
 ## Data safety, security, and lifecycle
 
-- Renderer accesses system capabilities only through the restricted `window.workspace` and `window.constellations` APIs. Do not expose arbitrary IPC channels, SQL execution, path reads, or process launches.
+- Renderer accesses system capabilities only through the restricted `window.workspace` and `window.constellations` APIs, plus the receive-only `window.htmlPreview.onEscape` (main forwards Escape pressed inside a preview frame; the preview itself has no bridge). Do not expose arbitrary IPC channels, SQL execution, path reads, or process launches.
 - Preserve `nodeIntegration: false`, `contextIsolation: true`, sandboxing, CSP, IPC sender checks, and parameter validation in main. Do not disable protections to fix UI behavior.
 - Add internet capabilities through the appropriate main adapter as part of the user's task. Do not silently introduce a server, cloud synchronization, telemetry, or a background service.
 - HTML previews stay on `room-preview://` with their offline CSP and `sandbox="allow-scripts"` only; never add `allow-same-origin`, popups, forms or network access to previews.

@@ -308,5 +308,10 @@
   min-height: 0;
 }
 
-.checklist-items { min-height: 32px; }
-.item-drag { cursor: grab; touch-action: none; }
+.checklist-items {
+  min-height: 32px;
+}
+.item-drag {
+  cursor: grab;
+  touch-action: none;
+}

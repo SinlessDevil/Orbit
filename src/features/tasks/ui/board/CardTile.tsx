@@ -20,7 +20,17 @@ import { formatShortDate as shortDate } from "../../../../platform/localization/
 import { useWorkspace } from "../../presentation/TasksContext";
 import { cardSummary } from "../../presentation/cardSelectors";
 
-export function CardTile({ card, listId = card.listId, disabled = false, dragging = false }: { card: Card; listId?: string; disabled?: boolean; dragging?: boolean }) {
+export function CardTile({
+  card,
+  listId = card.listId,
+  disabled = false,
+  dragging = false,
+}: {
+  card: Card;
+  listId?: string;
+  disabled?: boolean;
+  dragging?: boolean;
+}) {
   const [quick, setQuick] = useState(false);
   const translateText = useT();
   const { data, act, openCard } = useWorkspace();
@@ -44,7 +54,9 @@ export function CardTile({ card, listId = card.listId, disabled = false, draggin
       role="group"
       tabIndex={0}
       aria-label={translateText("Переместить карточку ") + card.title}
-      onClick={() => { if (!sortable.isDragging) openCard(card.id); }}
+      onClick={() => {
+        if (!sortable.isDragging) openCard(card.id);
+      }}
       onKeyDown={(e) => {
         if (e.key !== "Enter") sortable.listeners?.onKeyDown?.(e);
         if (e.key === "Enter" && e.target === e.currentTarget) {
@@ -54,17 +66,41 @@ export function CardTile({ card, listId = card.listId, disabled = false, draggin
       }}
     >
       <CardFace card={card} />
-      <button type="button" className="card-quick-edit icon-button" aria-label={translateText("Редактировать карточку ") + card.title} onPointerDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); setQuick(true); }}><Pencil size={13}/></button>
-      {quick && createPortal(<QuickCardEditor card={card} onClose={() => setQuick(false)} />, document.body)}
+      <button
+        type="button"
+        className="card-quick-edit icon-button"
+        aria-label={translateText("Редактировать карточку ") + card.title}
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          e.stopPropagation();
+          setQuick(true);
+        }}
+      >
+        <Pencil size={13} />
+      </button>
+      {quick &&
+        createPortal(
+          <QuickCardEditor card={card} onClose={() => setQuick(false)} />,
+          document.body,
+        )}
     </article>
   );
 }
 
-export function CardFace({ card, preview = false }: { card: Card; preview?: boolean }) {
+export function CardFace({
+  card,
+  preview = false,
+}: {
+  card: Card;
+  preview?: boolean;
+}) {
   const translateText = useT();
   const { data, act } = useWorkspace();
   const summary = cardSummary(data, card, new Date());
-  return <>      {summary.cover?.hasPreview && (
+  return (
+    <>
+      {" "}
+      {summary.cover?.hasPreview && (
         <img
           className="task-cover"
           src={media(summary.cover.blobHash)}
@@ -84,8 +120,27 @@ export function CardFace({ card, preview = false }: { card: Card; preview?: bool
           </div>
         )}
         <div className="task-title-row">
-          <CompletionToggle done={card.done} disabled={preview} label={card.done ? translateText("Вернуть задачу ") + card.title : translateText("Завершить задачу ") + card.title} onToggle={done => act('card.update', {id: card.id, done})}/>
-          {preview ? <span className="task-title">{card.title}</span> : <button type="button" className="task-title task-open" aria-label={translateText("Открыть карточку ") + card.title}>{card.title}</button>}
+          <CompletionToggle
+            done={card.done}
+            disabled={preview}
+            label={
+              card.done
+                ? translateText("Вернуть задачу ") + card.title
+                : translateText("Завершить задачу ") + card.title
+            }
+            onToggle={(done) => act("card.update", { id: card.id, done })}
+          />
+          {preview ? (
+            <span className="task-title">{card.title}</span>
+          ) : (
+            <button
+              type="button"
+              className="task-title task-open"
+              aria-label={translateText("Открыть карточку ") + card.title}
+            >
+              {card.title}
+            </button>
+          )}
         </div>
         {summary.hasIndicators && (
           <div className="task-indicators">
@@ -97,7 +152,9 @@ export function CardFace({ card, preview = false }: { card: Card; preview?: bool
                     ? "due-done"
                     : summary.overdue
                       ? "due-overdue"
-                      : summary.dueSoon ? "due-soon" : "")
+                      : summary.dueSoon
+                        ? "due-soon"
+                        : "")
                 }
               >
                 <CalendarDays size={12} />
@@ -131,5 +188,6 @@ export function CardFace({ card, preview = false }: { card: Card; preview?: bool
           </div>
         )}
       </div>
-  </>;
+    </>
+  );
 }

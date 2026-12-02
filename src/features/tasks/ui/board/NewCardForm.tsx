@@ -18,7 +18,8 @@ export function NewCardForm({
   const translateText = useT();
   const { act, notify } = useWorkspace();
   const [title, setTitle] = useState("");
-  const [pending, setPending] = useState(false), [error, setError] = useState(false);
+  const [pending, setPending] = useState(false),
+    [error, setError] = useState(false);
   const busy = useRef(false);
   return (
     <form
@@ -26,17 +27,29 @@ export function NewCardForm({
       onSubmit={async (e) => {
         e.preventDefault();
         if (title.trim() && !busy.current) {
-          busy.current = true; setPending(true); setError(false);
+          busy.current = true;
+          setPending(true);
+          setError(false);
           const result = await act("card.create", { listId: listId, title });
-          busy.current = false; setPending(false);
-          if (result) { setTitle(""); if (filtered) notify(translateText("Карточка создана. Если она не видна, сбросьте фильтры.")); } else setError(true);
+          busy.current = false;
+          setPending(false);
+          if (result) {
+            setTitle("");
+            if (filtered)
+              notify(
+                translateText(
+                  "Карточка создана. Если она не видна, сбросьте фильтры.",
+                ),
+              );
+          } else setError(true);
         }
       }}
     >
       <textarea
         aria-label={translateText("Название новой карточки в ") + listTitle}
         autoFocus
-        value={title} readOnly={pending}
+        value={title}
+        readOnly={pending}
         maxLength={200}
         placeholder={translateText("Что нужно сделать?")}
         onChange={(e) => setTitle(e.target.value)}
@@ -52,9 +65,17 @@ export function NewCardForm({
         }}
         rows={2}
       />
-      {error && <small role="alert">{translateText("Не удалось сохранить. Повторите попытку.")}</small>}
+      {error && (
+        <small role="alert">
+          {translateText("Не удалось сохранить. Повторите попытку.")}
+        </small>
+      )}
       <div>
-        <button type="submit" className="primary" disabled={pending || !title.trim()}>
+        <button
+          type="submit"
+          className="primary"
+          disabled={pending || !title.trim()}
+        >
           {translateText("Добавить")}
         </button>
         <button

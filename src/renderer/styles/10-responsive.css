@@ -1,11 +1,27 @@
 /* Responsive overrides (must stay after the rules they override). */
 @media (max-width: 760px) {
-  .card-dialog-columns { display: block !important; overflow: auto; }
-  .card-main, .card-journal { overflow: visible; }
-  .card-journal { border-left: 0; border-top: 1px solid var(--gray-07); }
-  .board-toolbar, .board-filterbar { flex-wrap: wrap; }
-  .card-breadcrumb > span:first-child { max-width: 100px; }
-  .card-breadcrumb select { max-width: 150px; }
+  .card-dialog-columns {
+    display: block !important;
+    overflow: auto;
+  }
+  .card-main,
+  .card-journal {
+    overflow: visible;
+  }
+  .card-journal {
+    border-left: 0;
+    border-top: 1px solid var(--gray-07);
+  }
+  .board-toolbar,
+  .board-filterbar {
+    flex-wrap: wrap;
+  }
+  .card-breadcrumb > span:first-child {
+    max-width: 100px;
+  }
+  .card-breadcrumb select {
+    max-width: 150px;
+  }
 }
 @media (max-width: 1100px) {
   .sidebar {

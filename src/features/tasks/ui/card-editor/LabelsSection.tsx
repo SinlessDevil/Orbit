@@ -18,56 +18,72 @@ export function LabelPicker({
   const board = { id: boardId };
   const [query, setQuery] = useState("");
   return (
-    <Popover panelClassName="label-panel" label={<><Tag size={15} />{translateText("Метки")}</>}>
-        <h4>{translateText("Метки доски")}</h4>
-        <input aria-label={translateText("Найти метку")} value={query} onChange={e => setQuery(e.target.value)}/>
-        {data.labels
-          .filter((l) => l.boardId === board.id && l.title.toLocaleLowerCase().includes(query.toLocaleLowerCase()))
-          .map((l) => {
-            const enabled = data.cardLabels.some(
-              (cl) => cl.cardId === id && cl.labelId === l.id,
-            );
-            return (
-              <div className="label-choice" key={l.id}>
-                <button
-                  type="button"
-                  className={"label-fill label-" + l.color}
-                  onClick={() =>
-                    void act("card.label", {
-                      cardId: id,
-                      labelId: l.id,
-                      enabled: !enabled,
+    <Popover
+      panelClassName="label-panel"
+      label={
+        <>
+          <Tag size={15} />
+          {translateText("Метки")}
+        </>
+      }
+    >
+      <h4>{translateText("Метки доски")}</h4>
+      <input
+        aria-label={translateText("Найти метку")}
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+      />
+      {data.labels
+        .filter(
+          (l) =>
+            l.boardId === board.id &&
+            l.title.toLocaleLowerCase().includes(query.toLocaleLowerCase()),
+        )
+        .map((l) => {
+          const enabled = data.cardLabels.some(
+            (cl) => cl.cardId === id && cl.labelId === l.id,
+          );
+          return (
+            <div className="label-choice" key={l.id}>
+              <button
+                type="button"
+                className={"label-fill label-" + l.color}
+                onClick={() =>
+                  void act("card.label", {
+                    cardId: id,
+                    labelId: l.id,
+                    enabled: !enabled,
+                  })
+                }
+                aria-pressed={enabled}
+              >
+                {l.title}
+                {enabled && <Check size={14} />}
+              </button>
+              <button
+                type="button"
+                className="icon-button"
+                aria-label={translateText("Удалить метку ") + l.title}
+                onClick={async () => {
+                  if (
+                    await ask({
+                      title: translateText("Удалить метку?"),
+                      confirm: true,
+                      danger: true,
+                      description: translateText(
+                        "Она будет убрана со всех карточек этой доски.",
+                      ),
                     })
-                  }
-                  aria-pressed={enabled}
-                >
-                  {l.title}
-                  {enabled && <Check size={14} />}
-                </button>
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={translateText("Удалить метку ") + l.title}
-                  onClick={async () => {
-                    if (
-                      await ask({
-                        title: translateText("Удалить метку?"),
-                        confirm: true,
-                        danger: true,
-                        description: translateText(
-                          "Она будет убрана со всех карточек этой доски.",
-                        ),
-                      })
-                    )
-                      await act("label.delete", { id: l.id });
-                  }}
-                >
-                  <X size={13} />
-                </button>
-              </div>
-            );
-          })}
-        <NewLabel boardId={board.id} />
+                  )
+                    await act("label.delete", { id: l.id });
+                }}
+              >
+                <X size={13} />
+              </button>
+            </div>
+          );
+        })}
+      <NewLabel boardId={board.id} />
     </Popover>
   );
 }
@@ -99,17 +115,24 @@ function NewLabel({ boardId }: { boardId: string }) {
       onSubmit={async (e) => {
         e.preventDefault();
         if (name.trim() && !busy.current) {
-            busy.current = true; setPending(true);
-          const result = await act("label.create", { boardId, title: name, color });
-          busy.current = false; setPending(false);
-            if (result) setName("");
+          busy.current = true;
+          setPending(true);
+          const result = await act("label.create", {
+            boardId,
+            title: name,
+            color,
+          });
+          busy.current = false;
+          setPending(false);
+          if (result) setName("");
         }
       }}
     >
       <input
         aria-label={translateText("Название метки")}
         placeholder={translateText("Новая метка")}
-        value={name} readOnly={pending}
+        value={name}
+        readOnly={pending}
         maxLength={200}
         onChange={(e) => setName(e.target.value)}
       />

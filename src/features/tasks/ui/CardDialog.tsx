@@ -19,7 +19,10 @@ import { useCardEditor } from "../presentation/useCardEditor";
 import { useTranslator as useT } from "../../../platform/localization/presentation/LanguageProvider";
 import { useWorkspace } from "../presentation/TasksContext";
 import { DescriptionEditor } from "./DescriptionEditor";
-import { ChecklistSection, ChecklistsDragArea } from "./card-editor/ChecklistSection";
+import {
+  ChecklistSection,
+  ChecklistsDragArea,
+} from "./card-editor/ChecklistSection";
 import { LabelPicker, CardLabelChips } from "./card-editor/LabelsSection";
 import {
   AttachmentsSection,
@@ -51,7 +54,10 @@ export function CardDialog({
     [hideDone, setHideDone] = useState<Record<string, boolean>>({});
   const commitTitle = () => setTitle(editor.commitTitle(title));
   const motion = useMotionClose(onClose);
-  const close = () => { commitTitle(); motion.close(); };
+  const close = () => {
+    commitTitle();
+    motion.close();
+  };
   const layer = useDialogLayer(close);
   return (
     <div
@@ -121,7 +127,16 @@ export function CardDialog({
         <div className="card-dialog-columns">
           <main className="card-main">
             <div className="card-title-row">
-              <CompletionToggle large done={card.done} label={card.done ? translateText("Отметить невыполненной") : translateText("Отметить выполненной")} onToggle={done => act('card.update', {id, done})}/>
+              <CompletionToggle
+                large
+                done={card.done}
+                label={
+                  card.done
+                    ? translateText("Отметить невыполненной")
+                    : translateText("Отметить выполненной")
+                }
+                onToggle={(done) => act("card.update", { id, done })}
+              />
               <textarea
                 aria-label={translateText("Название задачи")}
                 className="card-title-input"
@@ -137,7 +152,7 @@ export function CardDialog({
                 onBlur={commitTitle}
               />
             </div>
-            <CardQuickActions editor={editor}/>
+            <CardQuickActions editor={editor} />
             <CardLabelChips cardId={id} />
             <section className="card-section">
               <h3>
@@ -153,16 +168,20 @@ export function CardDialog({
                 content={card.description}
               />
             </section>
-            <ChecklistsDragArea>{editor.checklists.map((check) => (
-              <ChecklistSection
-                key={check.id}
-                checklist={check}
-                hiddenDone={hideDone[check.id] || false}
-                toggleHidden={() =>
-                  setHideDone({ ...hideDone, [check.id]: !hideDone[check.id] })
-                }
-              />
-            ))}
+            <ChecklistsDragArea>
+              {editor.checklists.map((check) => (
+                <ChecklistSection
+                  key={check.id}
+                  checklist={check}
+                  hiddenDone={hideDone[check.id] || false}
+                  toggleHidden={() =>
+                    setHideDone({
+                      ...hideDone,
+                      [check.id]: !hideDone[check.id],
+                    })
+                  }
+                />
+              ))}
             </ChecklistsDragArea>
             <AttachmentsSection editor={editor} onView={setViewer} />
             <footer className="card-footer">

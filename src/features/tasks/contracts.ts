@@ -53,7 +53,12 @@ export const tasksCommandSchemas = {
     .strict(),
   "card.move": z.object({ id, listId: id, index }).strict(),
   "card.copy": z
-    .object({ id, listId: id, asTemplate: bool.default(false), title: title.optional() })
+    .object({
+      id,
+      listId: id,
+      asTemplate: bool.default(false),
+      title: title.optional(),
+    })
     .strict(),
   "card.delete": z.object({ id }).strict(),
   "checklist.create": z.object({ cardId: id, title }).strict(),
