@@ -1,0 +1,57 @@
+/* Shared Orbit select: control surface and a viewport-constrained glass list. */
+.orbit-select {
+  justify-content: space-between;
+  background: var(--mat-control-bg);
+  border: 1px solid transparent;
+  box-shadow: var(--mat-control-shadow);
+  color: var(--gray-17);
+  gap: 12px;
+  text-align: left;
+  min-width: 0;
+}
+.orbit-select:hover,
+.orbit-select[aria-expanded="true"] {
+  background: var(--mat-control-bg-hover);
+}
+.orbit-select > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.orbit-select[aria-busy="true"] {
+  cursor: progress;
+}
+.orbit-select-popup {
+  position: fixed;
+  z-index: 90;
+  max-width: calc(100vw - 16px);
+  padding: 5px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--mat-panel-bg);
+  box-shadow: var(--mat-panel-shadow);
+  backdrop-filter: var(--glass-blur);
+  overflow-y: auto;
+  color: var(--gray-17);
+  font-size: 14px;
+}
+.select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 10px;
+  min-height: 36px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.select-option.active {
+  background: var(--mat-accent-bg);
+  box-shadow: var(--mat-accent-shadow);
+}
+.select-option > svg {
+  color: var(--green-14);
+  flex-shrink: 0;
+}

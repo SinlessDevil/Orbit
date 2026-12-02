@@ -20,7 +20,7 @@ My Workspace is a local Windows application with separate Tasks and Constellatio
 | Storage | Reference registry covers Tasks and ideas, including archived data; usage and unused-file cleanup | Shared reference tests and cleanup/backup UI checks |
 | Backups | Format-2 ZIP contains both systems; full restoration, automatic before-restore backup | Round trips with idea images and data changes |
 | Compatibility | Schema-1 to schema-2 migration preserves Tasks, saves pre-migration database; format-1 restore supported | Dedicated compatibility scenario on isolated legacy fixtures |
-| Localization | RU/EN labels, editor controls, system events/dialogs and persisted choice; user content unchanged | Language and Constellations UI checks |
+| Localization | RU/EN labels, dark keyboard-controlled language listbox, editor controls, events/dialogs and persisted choice; user content unchanged | Language and Constellations UI checks |
 | Lifecycle | Flush both save queues and camera state before closing; no remaining application processes | Immediate-close and process-exit checks for Tasks and 3D in packaged EXE |
 | Isolation | Sandbox/context isolation, no renderer Node API, sender checks, validated commands, blocked outgoing HTTP/WS | Existing Electron isolation checks preserved |
 
@@ -31,6 +31,8 @@ The 3D scene uses on-demand rendering, with no continuous idle animation. Images
 The `feature/tasks-view-polish` branch adds inline/collapsible lists, quick edit and explicit movement, projected DnD with keyboard support and auto-scroll, draft preservation after errors, per-board scroll positions, focus-safe layers, archive search and template previews. Checklist transfers are restricted to one card and template copies can receive a title atomically. See [implementation and acceptance coverage](TASKS-VIEW-IMPLEMENTATION.ru.md).
 
 The quick-fix batch unifies sidebar spacing and the **Settings** label, adds direct confirmed card deletion, and keeps sortable columns at full opacity instead of dimming or replaying an opacity entrance. The deletion command preserves shared blobs and neighboring data. Local `.lnk` shortcuts are ignored by Git; README screenshots show isolated app data.
+
+The next controls patch adds the shared Orbit listbox to Welcome/Settings language and board filters. Cards also stay at full opacity during drag/drop; completion retains title contrast and immediate pending feedback. Delayed and failed saves are covered. See [control responsibilities and keyboard behavior](UI-CONTROLS.md).
 
 ## Verification commands
 
@@ -44,10 +46,10 @@ The quick-fix batch unifies sidebar spacing and the **Settings** label, adds dir
 - `npm run verify` — Prettier check + build + unit tests (`npm run format` fixes formatting); also runs in GitHub Actions (`.github/workflows/verify.yml`) on every push to `main`.
 - `node scripts/preview-test.cjs` — HTML preview isolation, widths and Escape with toolbar/iframe focus; accepts `ROOM_TEST_EXE`.
 - `node scripts/tasks-view-test.cjs` — inline forms, injected save error, focus/Escape, drag/cancel, keyboard movement, auto-scroll, filters/archive, narrow layout, reduced motion and checklist transfer; accepts `ROOM_TEST_EXE`.
-- `node scripts/quick-fixes-test.cjs` — Settings RU/EN, equal sidebar geometry, column opacity during drag/drop/cancel, direct delete confirmation/cancellation, injected failure/retry and restart; accepts `ROOM_TEST_EXE`.
+- `node scripts/quick-fixes-test.cjs` — Settings RU/EN, equal sidebar geometry, card/list opacity during drag/drop/cancel, pending completion/move, failures/retry, direct deletion and restart; accepts `ROOM_TEST_EXE`.
 - `node scripts/package-preview.mjs` — after building, creates a new isolated preview EXE and data root under `work/previews`.
 - `node scripts/ui-test.cjs` — Tasks, rich text, drag and drop, templates, images, backups and restart.
-- `node scripts/language-test.cjs` — Russian/English and preserved user text.
+- `node scripts/language-test.cjs` — RU/EN, listbox keyboard/mouse/Escape/Tab/typeahead, resized window, failed save/retry, persisted choice and preserved user text.
 - `node scripts/io-test.cjs` — native clipboard image paste and native File drop; restores previous clipboard.
 - `node scripts/compatibility-test.cjs` — migration and legacy backup restoration.
 - `node scripts/constellations-test.cjs` — 3D camera and sphere drag, hierarchy/links, reading, flat map, independent spaces, favorites/archive, image cleanup, backup/restore and close/restart.

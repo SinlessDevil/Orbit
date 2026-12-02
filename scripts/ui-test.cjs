@@ -227,13 +227,28 @@ async function settleDrag() {
       .getByRole("button", { name: "Отметить выполненной", exact: true })
       .click();
     await page.getByRole("button", { name: "Закрыть карточку" }).click();
-    await page
-      .getByRole("combobox", { name: "Фильтр выполнения" })
-      .selectOption("done");
+    await require("./helpers/select.cjs").select(
+      page,
+      "Фильтр по метке",
+      "Дизайн",
+    );
+    assert((await page.locator(".board-canvas .task-card").count()) > 0);
+    await require("./helpers/select.cjs").select(
+      page,
+      "Фильтр по метке",
+      "Все метки",
+    );
+    await require("./helpers/select.cjs").select(
+      page,
+      "Фильтр выполнения",
+      "Выполненные",
+    );
     assert.equal(await page.locator(".task-card").count(), 1);
-    await page
-      .getByRole("combobox", { name: "Фильтр выполнения" })
-      .selectOption("all");
+    await require("./helpers/select.cjs").select(
+      page,
+      "Фильтр выполнения",
+      "Все задачи",
+    );
     await page.screenshot({
       path: path.join(root, "work", "tested-board.png"),
     });

@@ -14,6 +14,9 @@ export interface BoardFilter {
 export const activeLists = (data: Snapshot, boardId: string) =>
   data.lists.filter((l) => l.boardId === boardId && !l.archived);
 
+export const boardLabels = (data: Snapshot, boardId: string) =>
+  data.labels.filter((label) => label.boardId === boardId);
+
 /** Cards that live on a list's board surface: not archived, not templates. */
 export const activeCards = (data: Snapshot, listId: string) =>
   data.cards.filter((c) => c.listId === listId && !c.archived && !c.isTemplate);

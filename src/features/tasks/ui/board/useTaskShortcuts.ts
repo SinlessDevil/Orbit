@@ -19,7 +19,7 @@ export function useTaskShortcuts(resetFilter: () => void) {
         return;
       if (
         (e.target as HTMLElement).closest(
-          'input, textarea, select, [contenteditable="true"]',
+          'input, textarea, select, [role="combobox"], [contenteditable="true"]',
         )
       )
         return;

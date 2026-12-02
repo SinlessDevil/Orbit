@@ -84,7 +84,7 @@
   width: 20px;
   min-height: 22px;
 }
-.board-filterbar > select {
+.board-filterbar > .orbit-select {
   font-size: 15px;
   height: 40px;
   padding: 5px 10px;

@@ -1,5 +1,6 @@
 import { useTaskShortcuts } from "./board/useTaskShortcuts";
 import { Popover } from "../../../app/presentation/Popover";
+import { Select } from "../../../app/presentation/Select";
 // Tasks main area: location bar, board toolbar and filters, the board itself,
 // or the empty state when no active board exists.
 import {
@@ -19,6 +20,7 @@ import { useTranslator as useT } from "../../../platform/localization/presentati
 import { useWorkspace } from "../presentation/TasksContext";
 import {
   boardTaskCount,
+  boardLabels,
   type BoardFilter,
 } from "../presentation/boardSelectors";
 import { BoardCanvas } from "./Board";
@@ -182,30 +184,29 @@ export function TasksWorkspace({
                 </button>
               )}
             </label>
-            <select
-              aria-label={translateText("Фильтр выполнения")}
+            <Select
+              label={translateText("Фильтр выполнения")}
               value={filter.status}
-              onChange={(e) => onFilter({ status: e.target.value })}
-            >
-              <option value="all">{translateText("Все задачи")}</option>
-              <option value="open">{translateText("Невыполненные")}</option>
-              <option value="done">{translateText("Выполненные")}</option>
-            </select>
-            {data.labels.some((l) => l.boardId === board.id) && (
-              <select
-                aria-label={translateText("Фильтр по метке")}
+              onChange={(status) => onFilter({ status })}
+              options={[
+                { value: "all", label: translateText("Все задачи") },
+                { value: "open", label: translateText("Невыполненные") },
+                { value: "done", label: translateText("Выполненные") },
+              ]}
+            />
+            {boardLabels(data, board.id).length > 0 && (
+              <Select
+                label={translateText("Фильтр по метке")}
                 value={filter.labelId}
-                onChange={(e) => onFilter({ labelId: e.target.value })}
-              >
-                <option value="">{translateText("Все метки")}</option>
-                {data.labels
-                  .filter((l) => l.boardId === board.id)
-                  .map((l) => (
-                    <option key={l.id} value={l.id}>
-                      {l.title}
-                    </option>
-                  ))}
-              </select>
+                onChange={(labelId) => onFilter({ labelId })}
+                options={[
+                  { value: "", label: translateText("Все метки") },
+                  ...boardLabels(data, board.id).map((l) => ({
+                    value: l.id,
+                    label: l.title,
+                  })),
+                ]}
+              />
             )}
             {(filter.search || filter.status !== "all" || filter.labelId) && (
               <button

@@ -2,6 +2,7 @@
 const { _electron: electron, expect } = require("playwright/test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
+const { select } = require("./helpers/select.cjs");
 const root = path.resolve(__dirname, "..");
 const dataDir = path.join(root, "work", "quick-fixes-" + Date.now());
 let app, page;
@@ -38,12 +39,12 @@ async function assertReadableColumns() {
   assert(
     (
       await page
-        .locator(".board-column")
+        .locator(".board-column, .board-canvas .task-card")
         .evaluateAll((columns) =>
           columns.map((column) => getComputedStyle(column).opacity),
         )
     ).every((opacity) => opacity === "1"),
-    "columns keep their normal brightness",
+    "columns and cards keep their normal brightness",
   );
 }
 async function startDrag(source, target) {
@@ -58,6 +59,27 @@ async function startDrag(source, target) {
   await expect(page.locator(".drag-preview")).toBeVisible();
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 15 });
   await assertReadableColumns();
+}
+async function pauseCommand(op, fail = false) {
+  await app.evaluate(
+    ({ ipcMain }, { op, fail }) => {
+      const original = ipcMain._invokeHandlers.get("workspace:mutate");
+      ipcMain._invokeHandlers.set(
+        "workspace:mutate",
+        async (event, name, ...args) => {
+          if (name === op) {
+            ipcMain._invokeHandlers.set("workspace:mutate", original);
+            await new Promise((resolve) => {
+              globalThis.__releaseFeedback = resolve;
+            });
+            if (fail) throw new Error("Test feedback failure");
+          }
+          return original(event, name, ...args);
+        },
+      );
+    },
+    { op, fail },
+  );
 }
 (async () => {
   try {
@@ -81,13 +103,9 @@ async function startDrag(source, target) {
     const taskGeometry = await sidebarGeometry();
     await page.getByRole("button", { name: "Настройки", exact: true }).click();
     let settings = page.getByRole("dialog", { name: "Настройки", exact: true });
-    await settings
-      .getByRole("combobox", { name: "Язык интерфейса" })
-      .selectOption("en");
+    await select(page, "Язык интерфейса", "English");
     await page.getByRole("dialog", { name: "Settings", exact: true }).waitFor();
-    await page
-      .getByRole("combobox", { name: "Interface language" })
-      .selectOption("ru");
+    await select(page, "Interface language", "Русский");
     await settings
       .getByRole("button", { name: "Закрыть окно", exact: true })
       .click();
@@ -169,8 +187,70 @@ async function startDrag(source, target) {
     await page.mouse.up();
     await settle();
     await assertReadableColumns();
+
+    const tile = () => page.locator(`[data-card-id="${deletedId}"]`);
+    const completion = () => tile().locator(".completion");
+    const titleColor = await tile()
+      .locator(".task-title")
+      .evaluate((el) => getComputedStyle(el).color);
+    await pauseCommand("card.update");
+    await completion().click();
+    await expect(completion()).toHaveAttribute("aria-busy", "true");
+    await expect(completion()).toHaveAttribute("aria-pressed", "true");
+    await expect(completion()).toHaveCSS("opacity", "1");
+    await assertReadableColumns();
+    assert.equal(
+      (await snapshot()).cards.find((c) => c.id === deletedId).done,
+      false,
+    );
+    await page.screenshot({
+      path: path.join(root, "work", "card-completion-pending.png"),
+    });
+    await app.evaluate(() => globalThis.__releaseFeedback());
+    await expect(completion()).toHaveAttribute("aria-busy", "false");
+    assert.equal(
+      (await snapshot()).cards.find((c) => c.id === deletedId).done,
+      true,
+    );
+    await expect(tile().locator(".task-title")).toHaveCSS("color", titleColor);
+    await pauseCommand("card.update", true);
+    await completion().click();
+    await expect(completion()).toHaveAttribute("aria-pressed", "false");
+    await expect(completion()).toHaveCSS("opacity", "1");
+    await app.evaluate(() => globalThis.__releaseFeedback());
+    await expect(page.locator(".toast")).toContainText("Test feedback failure");
+    await expect(completion()).toHaveAttribute("aria-busy", "false");
+    await expect(completion()).toHaveAttribute("aria-pressed", "true");
+    await completion().click();
+    await expect(completion()).toHaveAttribute("aria-busy", "false");
+    await expect(completion()).toHaveAttribute("aria-pressed", "false");
+
+    await startDrag(
+      tile().locator(".task-open"),
+      second.locator(".column-cards"),
+    );
+    await expect(tile()).toHaveClass(/card-drag-source/);
+    await expect(page.locator(".drag-preview .completion")).toHaveCSS(
+      "opacity",
+      "1",
+    );
+    await page.screenshot({
+      path: path.join(root, "work", "card-drag-readable.png"),
+    });
+    await pauseCommand("card.move");
+    await page.mouse.up();
+    await page.locator('.board-canvas[aria-busy="true"]').waitFor();
+    await page.waitForTimeout(50); // sample the actual drop, including a slow save
+    await assertReadableColumns();
+    await app.evaluate(() => globalThis.__releaseFeedback());
+    await settle();
+    assert.equal(
+      (await snapshot()).cards.find((c) => c.id === deletedId).listId,
+      initial.lists[1].id,
+    );
+    await assertReadableColumns();
     console.log(
-      "PASS: readable columns during list/card drag, cancellation and persisted list drop",
+      "PASS: readable cards/lists during drag/drop/cancel, delayed completion/move, error/retry and persisted order",
     );
 
     await page.locator(`[data-card-id="${deletedId}"] .task-open`).click();

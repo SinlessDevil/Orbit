@@ -23,6 +23,8 @@ Both modes use the same **Archive** action above Settings in the sidebar footer.
 
 The interface supports **Russian / English**. The language selector is available on the welcome screen and under **Settings**. The choice persists. Existing board/list names and user-authored notes are not translated; a new board's starter lists use the selected language.
 
+Language and board filters use the shared dark Orbit listbox with mouse and keyboard control. Escape cancels navigation, Enter/Space confirm, and Tab confirms and moves focus. See [shared control behavior and responsibilities](docs/UI-CONTROLS.md).
+
 Normal use does not require Codex, Node.js, or a terminal to be running. Closing the last window terminates the application; it does not remain in the tray or run background tasks.
 
 ## Screenshots
@@ -90,7 +92,7 @@ The application evolves as a **modular monolith**: one local program containing 
 
 Tasks is one system: a future calendar, table, or additional screen uses the same tasks and commands rather than creating independent card copies.
 
-The sidebar uses the same navigation spacing in both modes. Sortable columns retain their normal opacity while moving; a dashed border marks the source. `useDeleteTaskCard` shares the confirmation and pending/error interaction between the editor and archive. `card.delete` accepts active and archived cards, removes owned records in a transaction and normalizes the remaining active card order. Shared attachment blobs remain available to other references and are reclaimed only by explicit unused-file cleanup. No database migration is needed.
+The sidebar uses the same navigation spacing in both modes. Sortable cards and columns retain their normal opacity while moving and dropping; a dashed border marks the source. Completion keeps card titles and the pending check readable. `useDeleteTaskCard` shares the confirmation and pending/error interaction between the editor and archive. `card.delete` accepts active and archived cards, removes owned records in a transaction and normalizes the remaining active card order. Shared attachment blobs remain available to other references and are reclaimed only by explicit unused-file cleanup. No database migration is needed.
 
 Constellations is a separate system. A future integration such as creating a task from an idea would call a public Tasks command and store an `ideaId ↔ taskId` relationship. Task status would be read from Tasks. This integration is not implemented yet. A star component neither accesses task tables nor maintains its own copy of task business state. Systems may physically share one SQLite file with explicit table ownership.
 
@@ -307,13 +309,13 @@ npm run make      # package the application and portable ZIP
 | `npm run dev` | Builds and launches Electron; there is currently no persistent dev server/HMR |
 | `npm test` | Model/SQLite and localization Node tests using separate test databases |
 | `npm run test:ui` | Electron card, drag and drop, template, backup, restore, and restart scenarios |
-| `node scripts/language-test.cjs` | RU/EN switching, persisted selection, text, and dialog titles |
+| `node scripts/language-test.cjs` | RU/EN, keyboard listbox, viewport bounds, failed save/retry, persisted choice and dialog titles |
 | `node scripts/io-test.cjs` | Image paste and importing a real File through drag and drop |
 | `node scripts/space-background-test.cjs` | Rendered sky at maximum zoom, reverse view and long pan; accepts `ROOM_TEST_EXE` |
 | `node scripts/constellations-test.cjs` | Real 3D camera/drag, ideas, images, branches, reading, map, backup/restore, restart and RU/EN |
 | `node scripts/compatibility-test.cjs` | Existing schema-1 data migration and restoring a format-1 backup |
 | `node scripts/packaged-test.cjs` | Packaged EXE, immediate-close saves and complete process exit; isolated data only |
-| `node scripts/quick-fixes-test.cjs` | Settings RU/EN, matching sidebar geometry, readable column drag, direct deletion/cancel/error/restart; accepts `ROOM_TEST_EXE` |
+| `node scripts/quick-fixes-test.cjs` | Settings/sidebar, readable card/list drag/drop and pending completion, failures/retry, direct deletion/restart; accepts `ROOM_TEST_EXE` |
 | `npm run package` | Source checking/building and standalone EXE packaging |
 | `npm run make` | The same steps plus a portable ZIP through Electron Forge |
 

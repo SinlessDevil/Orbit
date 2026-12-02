@@ -41,13 +41,16 @@ export function CardTile({
   });
   return (
     <article
-      className={"task-card " + (card.done ? "task-done" : "")}
+      className={
+        "task-card " +
+        (card.done ? "task-done " : "") +
+        (sortable.isDragging || dragging ? "card-drag-source" : "")
+      }
       data-card-id={card.id}
       ref={sortable.setNodeRef}
       style={{
         transform: CSS.Transform.toString(sortable.transform),
         transition: sortable.transition,
-        opacity: sortable.isDragging || dragging ? 0.25 : 1,
       }}
       {...sortable.attributes}
       {...sortable.listeners}

@@ -348,9 +348,11 @@ const saved = () =>
     assert(s.spaces[0].camera);
     assert.equal(s.links.length, 1);
     await page.getByRole("button", { name: "Настройки", exact: true }).click();
-    await page
-      .getByRole("combobox", { name: "Язык интерфейса" })
-      .selectOption("en");
+    await require("./helpers/select.cjs").select(
+      page,
+      "Язык интерфейса",
+      "English",
+    );
     await page
       .getByRole("button", { name: "Close window", exact: true })
       .click();

@@ -61,8 +61,15 @@
   min-height: 23px;
   margin-top: 7px;
 }
-.task-done .task-title {
-  color: var(--gray-16);
+.task-card.card-drag-source {
+  border-color: var(--green-12);
+  border-style: dashed;
+}
+.completion[aria-busy="true"] {
+  cursor: progress;
+}
+.drag-preview .completion:disabled {
+  opacity: 1;
 }
 .task-indicators {
   display: flex;

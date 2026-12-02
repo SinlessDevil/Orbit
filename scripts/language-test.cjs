@@ -1,4 +1,5 @@
-const { _electron: electron } = require("playwright");
+const { _electron: electron, expect } = require("playwright/test");
+const { select } = require("./helpers/select.cjs");
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const root = path.resolve(__dirname, ".."),
@@ -18,13 +19,93 @@ const launch = () =>
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await page.waitForSelector(".welcome-start");
-    await page
-      .getByRole("combobox", { name: "Язык интерфейса" })
-      .selectOption("en");
+    const language = page.getByRole("combobox", {
+      name: "Язык интерфейса",
+      exact: true,
+    });
+    await language.focus();
+    await language.press("ArrowDown");
+    await expect(language).toHaveAttribute("aria-expanded", "true");
+    await language.press("End");
+    const normalSize = await page.evaluate(() => ({
+      width: innerWidth,
+      height: innerHeight,
+    }));
+    await page.setViewportSize({ width: 760, height: 620 });
+    const popup = page.getByRole("listbox");
+    await expect
+      .poll(
+        async () => {
+          const bounds = await popup.boundingBox();
+          return (
+            bounds &&
+            bounds.x >= 0 &&
+            bounds.y >= 0 &&
+            bounds.x + bounds.width <= 760 &&
+            bounds.y + bounds.height <= 620
+          );
+        },
+        { message: "language list repositions inside a resized window" },
+      )
+      .toBe(true);
+    await page.setViewportSize(normalSize);
+    await language.press("Escape");
+    await expect(language).toBeFocused();
+    assert.equal(
+      (await page.evaluate(() => window.workspace.load())).settings.language,
+      "ru",
+    );
+    await language.press("Enter");
+    await language.press("ArrowDown");
+    await page.screenshot({
+      path: path.join(root, "work", "language-welcome-list.png"),
+    });
+    await language.press("Enter");
     await page
       .getByRole("heading", { name: "My Workspace", exact: true })
       .waitFor();
     assert.equal(await page.locator("html").getAttribute("lang"), "en");
+    await app.evaluate(({ ipcMain }) => {
+      const original = ipcMain._invokeHandlers.get("workspace:mutate");
+      ipcMain._invokeHandlers.set(
+        "workspace:mutate",
+        async (event, op, ...args) => {
+          if (op === "settings.update") {
+            ipcMain._invokeHandlers.set("workspace:mutate", original);
+            await new Promise((resolve) => {
+              globalThis.__releaseLanguage = resolve;
+            });
+            throw new Error("Test language failure");
+          }
+          return original(event, op, ...args);
+        },
+      );
+    });
+    await select(page, "Interface language", "Русский");
+    const pendingLanguage = page.getByRole("combobox", {
+      name: "Interface language",
+      exact: true,
+    });
+    await expect(pendingLanguage).toHaveAttribute("aria-busy", "true");
+    await expect(pendingLanguage).toHaveText("Русский");
+    assert.equal(
+      (await page.evaluate(() => window.workspace.load())).settings.language,
+      "en",
+    );
+    await app.evaluate(() => globalThis.__releaseLanguage());
+    await expect(page.locator(".toast")).toContainText("Test language failure");
+    await expect(pendingLanguage).toHaveAttribute("aria-busy", "false");
+    await expect(pendingLanguage).toHaveText("English");
+    await pendingLanguage.press("Home");
+    await pendingLanguage.press(" ");
+    await page
+      .getByRole("heading", { name: "Моё рабочее место", exact: true })
+      .waitFor();
+    await language.press("e");
+    await language.press("Enter");
+    await page
+      .getByRole("heading", { name: "My Workspace", exact: true })
+      .waitFor();
     await page
       .getByRole("button", { name: "Get started", exact: true })
       .click();
@@ -94,13 +175,26 @@ const launch = () =>
       .click();
     const titles = await app.evaluate(() => globalThis.__dialogTitles);
     assert.deepEqual(titles, ["Save backup", "Restore from backup"]);
+    const settingsLanguage = settings.getByRole("combobox", {
+      name: "Interface language",
+      exact: true,
+    });
+    await settingsLanguage.click();
+    await page.screenshot({
+      path: path.join(root, "work", "language-settings-list.png"),
+    });
+    await settingsLanguage.press("Home");
+    await settingsLanguage.press("Escape");
+    await expect(settings).toBeVisible();
+    await expect(settingsLanguage).toBeFocused();
+    await settingsLanguage.click();
     await settings
-      .getByRole("combobox", { name: "Interface language" })
-      .selectOption("ru");
+      .getByRole("heading", { name: "Startup", exact: true })
+      .click();
+    await expect(settingsLanguage).toHaveAttribute("aria-expanded", "false");
+    await select(page, "Interface language", "Русский");
     await page.getByRole("dialog", { name: "Настройки" }).waitFor();
-    await page
-      .getByRole("combobox", { name: "Язык интерфейса" })
-      .selectOption("en");
+    await select(page, "Язык интерфейса", "English");
     await settings
       .getByRole("button", { name: "Close window", exact: true })
       .click();
@@ -131,12 +225,15 @@ const launch = () =>
     assert.equal(
       await page
         .getByRole("combobox", { name: "Interface language" })
-        .inputValue(),
-      "en",
+        .innerText(),
+      "English",
     );
-    await page
-      .getByRole("combobox", { name: "Interface language" })
-      .selectOption("ru");
+    const persisted = page.getByRole("combobox", {
+      name: "Interface language",
+      exact: true,
+    });
+    await persisted.press("Home");
+    await persisted.press("Tab");
     await page
       .getByRole("heading", { name: "Моё рабочее место", exact: true })
       .waitFor();
@@ -146,7 +243,7 @@ const launch = () =>
     );
     assert.deepEqual(errors, []);
     console.log(
-      "OK: RU/EN welcome and settings, English cards, editor, default lists, events, native dialog titles, locale persistence and preservation of user content.",
+      "OK: RU/EN welcome/settings, listbox keyboard/mouse/Escape/Tab/typeahead, viewport bounds, failed-save feedback/retry, English content/dialogs and persistence.",
     );
   } finally {
     if (app) await app.close();

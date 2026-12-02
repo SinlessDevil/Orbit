@@ -23,13 +23,16 @@ export function CompletionToggle({
       className={
         "completion " + (large ? "large " : "") + (checked ? "checked" : "")
       }
-      disabled={disabled || pending !== null}
+      disabled={disabled}
+      aria-disabled={disabled || pending !== null}
+      aria-busy={pending !== null}
       aria-label={label}
       aria-pressed={checked}
       onPointerDown={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.stopPropagation()}
       onClick={(e) => {
         e.stopPropagation();
+        if (pending !== null || disabled) return;
         const next = !checked;
         setPending(next);
         void onToggle(next).finally(() => setPending(null));

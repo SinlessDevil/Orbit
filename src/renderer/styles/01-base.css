@@ -29,7 +29,7 @@
   color: var(--gray-14);
   font-size: 14px;
 }
-.language-picker select {
+.language-picker .orbit-select {
   min-width: 144px;
   height: 38px;
   background: var(--mat-control-bg);
