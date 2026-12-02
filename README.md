@@ -341,7 +341,7 @@ Everything an AI agent (Claude Code, Codex, ...) can use when working on this re
 | Plugin | Why | Status |
 | --- | --- | --- |
 | `figma` | Read Figma files and tokens when a design comes from Figma | enabled |
-| `frontend-design` (Anthropic) | UI implementation guidance: composition, typography, states | recommended, enable in claude.ai |
-| `Design` (Anthropic) | Design critique, accessibility/contrast review, design-system work | recommended, enable in claude.ai |
+| `frontend-design` (Anthropic) | UI implementation guidance: composition, typography, states | enabled |
+| `Design` (Anthropic) | Design critique, accessibility/contrast review, design-system work | enabled |
 
 Not recommended here: palette services that upload images to an external API (keep design data local), large third-party React skill packs (broad permissions, mostly irrelevant), a Playwright MCP server (Playwright is already used directly by the scripts above).
