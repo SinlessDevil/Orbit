@@ -69,11 +69,9 @@ const launch = () =>
       path: path.join(root, "work", "english-card.png"),
     });
     await card.getByRole("button", { name: "Close card", exact: true }).click();
-    await page
-      .getByRole("button", { name: "Settings and storage", exact: true })
-      .click();
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
     const settings = page.getByRole("dialog", {
-      name: "Settings and storage",
+      name: "Settings",
       exact: true,
     });
     await settings.getByText("Original attachments", { exact: true }).waitFor();
@@ -99,7 +97,7 @@ const launch = () =>
     await settings
       .getByRole("combobox", { name: "Interface language" })
       .selectOption("ru");
-    await page.getByRole("dialog", { name: "Настройки и хранилище" }).waitFor();
+    await page.getByRole("dialog", { name: "Настройки" }).waitFor();
     await page
       .getByRole("combobox", { name: "Язык интерфейса" })
       .selectOption("en");

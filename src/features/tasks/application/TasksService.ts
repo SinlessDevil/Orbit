@@ -211,9 +211,10 @@ export class TasksService {
       }
       case "card.delete": {
         const p = parseTasksCommand(op, input);
-        if (!need(repo.findCard(p.id)).archived)
-          throw new Error("Сначала отправьте карточку в архив.");
+        const card = need(repo.findCard(p.id));
         repo.deleteCard(p.id);
+        if (!card.archived && !card.isTemplate)
+          repo.setCardOrder(repo.activeCardIds(card.listId, p.id));
         return;
       }
       case "checklist.create": {

@@ -18,23 +18,25 @@ export function ConstellationsSidebar() {
         </button>
       </div>
       <nav className="board-navigation" aria-label={t("Пространства идей")}>
-        {vm.data.spaces
-          .filter((s) => !s.archived)
-          .sort((a, b) => Number(b.favorite) - Number(a.favorite))
-          .map((s) => (
-            <button
-              type="button"
-              key={s.id}
-              className={
-                "board-nav-item " + (vm.space?.id === s.id ? "selected" : "")
-              }
-              onClick={() => void vm.actions.changeSpace(s.id)}
-            >
-              <Orbit size={15} />
-              <span>{s.title}</span>
-              {s.favorite && <Star size={12} className="nav-star" />}
-            </button>
-          ))}
+        <div className="nav-section">
+          {vm.data.spaces
+            .filter((s) => !s.archived)
+            .sort((a, b) => Number(b.favorite) - Number(a.favorite))
+            .map((s) => (
+              <button
+                type="button"
+                key={s.id}
+                className={
+                  "board-nav-item " + (vm.space?.id === s.id ? "selected" : "")
+                }
+                onClick={() => void vm.actions.changeSpace(s.id)}
+              >
+                <Orbit size={15} />
+                <span>{s.title}</span>
+                {s.favorite && <Star size={12} className="nav-star" />}
+              </button>
+            ))}
+        </div>
       </nav>
       <button
         type="button"

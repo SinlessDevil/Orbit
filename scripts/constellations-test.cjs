@@ -247,10 +247,8 @@ const saved = () =>
         filePath: backup,
       });
     }, backup);
-    await page
-      .getByRole("button", { name: "Настройки и данные", exact: true })
-      .click();
-    let settings = page.getByRole("dialog", { name: "Настройки и хранилище" });
+    await page.getByRole("button", { name: "Настройки", exact: true }).click();
+    let settings = page.getByRole("dialog", { name: "Настройки" });
     await settings
       .getByRole("button", { name: "Сохранить копию", exact: true })
       .click();
@@ -288,10 +286,8 @@ const saved = () =>
         checkboxChecked: false,
       });
     }, backup);
-    await page
-      .getByRole("button", { name: "Настройки и данные", exact: true })
-      .click();
-    settings = page.getByRole("dialog", { name: "Настройки и хранилище" });
+    await page.getByRole("button", { name: "Настройки", exact: true }).click();
+    settings = page.getByRole("dialog", { name: "Настройки" });
     await settings
       .getByRole("button", { name: "Восстановить", exact: true })
       .click();
@@ -351,9 +347,7 @@ const saved = () =>
     );
     assert(s.spaces[0].camera);
     assert.equal(s.links.length, 1);
-    await page
-      .getByRole("button", { name: "Настройки и данные", exact: true })
-      .click();
+    await page.getByRole("button", { name: "Настройки", exact: true }).click();
     await page
       .getByRole("combobox", { name: "Язык интерфейса" })
       .selectOption("en");

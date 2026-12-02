@@ -3,6 +3,7 @@ import { useTranslator as useT } from "../../../platform/localization/presentati
 import { useRef, useState } from "react";
 import { Trash2, LayoutTemplate, Archive, RotateCcw } from "lucide-react";
 import { useWorkspace } from "../presentation/TasksContext";
+import { useDeleteTaskCard } from "../presentation/useDeleteTaskCard";
 import { Panel } from "../../../app/presentation/Panel";
 export function TemplatesPanel({
   boardId,
@@ -135,7 +136,8 @@ export function ArchivePanel({
   onBoardRestored: (id: string) => void;
 }) {
   const translateText = useT();
-  const { data, act, ask, openCard } = useWorkspace();
+  const { data, act, openCard } = useWorkspace();
+  const deletion = useDeleteTaskCard();
   const [tab, setTab] = useState("cards");
   const [query, setQuery] = useState("");
   const match = (title: string) =>
@@ -199,20 +201,8 @@ export function ArchivePanel({
                 type="button"
                 className="icon-button danger-text"
                 aria-label={translateText("Удалить навсегда ") + c.title}
-                onClick={async () => {
-                  if (
-                    await ask({
-                      title: translateText("Удалить карточку навсегда?"),
-                      description: translateText(
-                        "Будут удалены текст, чек-листы и записи этой карточки. Это действие нельзя отменить.",
-                      ),
-                      confirm: true,
-                      danger: true,
-                      submit: translateText("Удалить навсегда"),
-                    })
-                  )
-                    await act("card.delete", { id: c.id });
-                }}
+                disabled={deletion.pending}
+                onClick={() => void deletion.remove(c.id)}
               >
                 <Trash2 size={16} />
               </button>

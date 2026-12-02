@@ -39,7 +39,7 @@ export function StoragePanel({
   }
   return (
     <Panel
-      title={translateText("Настройки и хранилище")}
+      title={translateText("Настройки")}
       onClose={() => {
         if (!busy) onClose();
       }}

@@ -13,9 +13,11 @@ import {
   Archive,
   Copy,
   LayoutTemplate,
+  Trash2,
 } from "lucide-react";
 import type { Attachment } from "../../../shared/types";
 import { useCardEditor } from "../presentation/useCardEditor";
+import { useDeleteTaskCard } from "../presentation/useDeleteTaskCard";
 import { useTranslator as useT } from "../../../platform/localization/presentation/LanguageProvider";
 import { useWorkspace } from "../presentation/TasksContext";
 import { DescriptionEditor } from "./DescriptionEditor";
@@ -39,6 +41,7 @@ export function CardDialog({
   onClose: () => void;
 }) {
   const translateText = useT();
+  const deletion = useDeleteTaskCard();
   const { data, act, ask, files, notify, openCard } = useWorkspace();
   const editor = useCardEditor(id, {
     data,
@@ -203,6 +206,17 @@ export function CardDialog({
                 {card.archived
                   ? translateText("Восстановить")
                   : translateText("В архив")}
+              </button>
+              <button
+                type="button"
+                className="danger-text"
+                disabled={deletion.pending}
+                onClick={async () => {
+                  if (await deletion.remove(id)) onClose();
+                }}
+              >
+                <Trash2 size={15} />
+                {translateText("Удалить")}
               </button>
             </footer>
           </main>

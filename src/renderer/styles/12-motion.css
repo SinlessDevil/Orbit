@@ -47,8 +47,9 @@
   .board-filterbar {
     animation: orbit-fade 260ms var(--motion-out) both;
   }
+  /* Keep the short entrance movement without fading sortable content. */
   .board-column {
-    animation: orbit-rise 320ms var(--motion-out) both;
+    animation: orbit-column-enter 320ms var(--motion-out) both;
   }
   .board-column:nth-child(2) {
     animation-delay: 40ms;
@@ -82,6 +83,14 @@
       border-color 160ms,
       box-shadow 200ms,
       color 160ms;
+  }
+}
+@keyframes orbit-column-enter {
+  from {
+    translate: 0 8px;
+  }
+  to {
+    translate: 0 0;
   }
 }
 @keyframes orbit-rise {

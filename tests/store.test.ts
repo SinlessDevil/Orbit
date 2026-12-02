@@ -165,9 +165,6 @@ test("Валидация не позволяет сломать данные и�
     db.apply("card.move", { id, listId: randomUUID(), index: 0 }),
   );
   assert.equal(db.snapshot().cards[0].listId, s.lists[0].id);
-  assert.throws(() => db.apply("card.delete", { id }));
-  assert.equal(db.snapshot().cards.length, 1);
-  db.apply("card.update", { id, archived: true });
   db.apply("card.delete", { id });
   assert.equal(db.snapshot().cards.length, 0);
   db.close();

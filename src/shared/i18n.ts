@@ -258,6 +258,7 @@ export const english: Record<string, string> = {
   "Название новой карточки в ": "New card title in ",
   "Название чек-листа": "Checklist name",
   "Найти на доске…": "Search this board…",
+  Настройки: "Settings",
   "Настройки и данные": "Settings and storage",
   "Настройки и хранилище": "Settings and storage",
   Начать: "Get started",

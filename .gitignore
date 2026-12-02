@@ -6,3 +6,6 @@ data/
 .cache/
 work/
 *.log
+
+# Local Windows launch shortcuts
+*.lnk

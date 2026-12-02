@@ -7,7 +7,7 @@ My Workspace is a local Windows application with separate Tasks and Constellatio
 | Area | Capabilities | Verification |
 | --- | --- | --- |
 | Local shell | Electron window, SQLite, no background/tray process after close | Development and packaged lifecycle checks |
-| Tasks | Multiple boards, favorites, custom lists, card/list drag and drop, archive and restoration | Model tests and Electron scenarios |
+| Tasks | Multiple boards, favorites, custom lists, readable card/list drag and drop, archive/restoration and permanent deletion from the editor or archive | Model tests and Electron scenarios |
 | Task content | Rich text, checklists, labels, due dates, independent completion, personal notes/activity | Model tests and Electron scenarios |
 | Templates | Copy text/checklists/labels/attachments; reset task completion | Model and UI checks |
 | Idea spaces | Multiple spaces, favorites, archive and restoration; shared Archive button in the sidebar footer and the same side-panel layout as Tasks | Model and packaged UI checks |
@@ -30,6 +30,8 @@ The 3D scene uses on-demand rendering, with no continuous idle animation. Images
 
 The `feature/tasks-view-polish` branch adds inline/collapsible lists, quick edit and explicit movement, projected DnD with keyboard support and auto-scroll, draft preservation after errors, per-board scroll positions, focus-safe layers, archive search and template previews. Checklist transfers are restricted to one card and template copies can receive a title atomically. See [implementation and acceptance coverage](TASKS-VIEW-IMPLEMENTATION.ru.md).
 
+The quick-fix batch unifies sidebar spacing and the **Settings** label, adds direct confirmed card deletion, and keeps sortable columns at full opacity instead of dimming or replaying an opacity entrance. The deletion command preserves shared blobs and neighboring data. Local `.lnk` shortcuts are ignored by Git; README screenshots show isolated app data.
+
 ## Verification commands
 
 - `npm run build` — TypeScript, renderer and main/preload bundles.
@@ -38,10 +40,11 @@ The `feature/tasks-view-polish` branch adds inline/collapsible lists, quick edit
 - `node scripts/ui-screens.cjs <name>` — reference screenshots of welcome, board, card and 3D screens into `work/screens/<name>`.
 - `node scripts/orbit-compare.cjs <name>` — Welcome and a reference-like Tasks board at the Orbit reference window size, plus side-by-side `compare-*.png` (reference | app); needs Python with Pillow.
 - `python -I scripts/palette.py <image> [--box X0,Y0,X1,Y1] [--pick X,Y]` — dominant colors of a mockup region with the nearest token and ΔE.
-- `npm test` — 28 persistence, validation, localization, relationship, Tasks invariant and color-token tests.
+- `npm test` — 30 persistence, validation, localization, relationship, Tasks invariant and color-token tests, including active/archived deletion and shared attachments after restart.
 - `npm run verify` — Prettier check + build + unit tests (`npm run format` fixes formatting); also runs in GitHub Actions (`.github/workflows/verify.yml`) on every push to `main`.
 - `node scripts/preview-test.cjs` — HTML preview isolation, widths and Escape with toolbar/iframe focus; accepts `ROOM_TEST_EXE`.
 - `node scripts/tasks-view-test.cjs` — inline forms, injected save error, focus/Escape, drag/cancel, keyboard movement, auto-scroll, filters/archive, narrow layout, reduced motion and checklist transfer; accepts `ROOM_TEST_EXE`.
+- `node scripts/quick-fixes-test.cjs` — Settings RU/EN, equal sidebar geometry, column opacity during drag/drop/cancel, direct delete confirmation/cancellation, injected failure/retry and restart; accepts `ROOM_TEST_EXE`.
 - `node scripts/package-preview.mjs` — after building, creates a new isolated preview EXE and data root under `work/previews`.
 - `node scripts/ui-test.cjs` — Tasks, rich text, drag and drop, templates, images, backups and restart.
 - `node scripts/language-test.cjs` — Russian/English and preserved user text.

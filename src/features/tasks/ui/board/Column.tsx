@@ -61,12 +61,17 @@ export function Column({
   });
   return (
     <section
-      className={"board-column " + (drop.isOver ? "drop-target" : "")}
+      className={
+        "board-column " +
+        (drop.isOver ? "drop-target " : "") +
+        (sortable.isDragging || draggingId === list.id
+          ? "list-drag-source"
+          : "")
+      }
       ref={sortable.setNodeRef}
       style={{
         transform: CSS.Transform.toString(sortable.transform),
         transition: sortable.transition,
-        opacity: sortable.isDragging || draggingId === list.id ? 0.35 : 1,
       }}
       aria-label={translateText("Колонка ") + list.title}
     >

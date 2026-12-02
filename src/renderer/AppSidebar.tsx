@@ -61,7 +61,7 @@ export function AppSidebar({
         {archiveAction}
         <button type="button" onClick={onSettings}>
           <Settings2 size={16} />
-          {translateText("Настройки и данные")}
+          {translateText("Настройки")}
         </button>
         <div className="local-status">
           <span className="local-dot" />

@@ -4,7 +4,11 @@ import { CardFace } from "./board/CardTile";
 import { ListComposer } from "./board/ListComposer";
 import { useBoardViewport } from "./board/useBoardViewport";
 // Board canvas: sortable lists with cards, the add-column button and the drag overlay.
-import { DndContext, DragOverlay } from "@dnd-kit/core";
+import {
+  DndContext,
+  DragOverlay,
+  defaultDropAnimationSideEffects,
+} from "@dnd-kit/core";
 import {
   SortableContext,
   horizontalListSortingStrategy,
@@ -93,7 +97,19 @@ export function BoardCanvas({
           dropAnimation={
             reducedMotion
               ? null
-              : { duration: 180, easing: "cubic-bezier(0.2, 0, 0, 1)" }
+              : {
+                  duration: 180,
+                  easing: "cubic-bezier(0.2, 0, 0, 1)",
+                  sideEffects: (args) => {
+                    // dnd-kit's default hides the entire source during drop.
+                    // Keep columns readable; cards retain their usual behavior.
+                    if (args.active.node.classList.contains("board-column"))
+                      return;
+                    return defaultDropAnimationSideEffects({
+                      styles: { active: { opacity: "0" } },
+                    })(args);
+                  },
+                }
           }
         >
           {dnd.drag && (

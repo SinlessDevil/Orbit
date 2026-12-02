@@ -140,7 +140,12 @@ test("Ошибка команды откатывает транзакцию це
 
 test("Удаление несуществующих объектов — ошибка, а не тихий успех", () => {
   const { store } = fresh();
-  for (const op of ["item.delete", "label.delete", "comment.delete"])
+  for (const op of [
+    "card.delete",
+    "item.delete",
+    "label.delete",
+    "comment.delete",
+  ])
     assert.throws(() => store.apply(op, { id: randomUUID() }), /не найден/, op);
   store.close();
 });
@@ -258,3 +263,86 @@ test("История пишет структурные события; повт�
   assert.deepEqual(types, ["created", "moved", "renamed"]);
   store.close();
 });
+
+for (const archived of [false, true]) {
+  test(`Deleting an ${archived ? "archived" : "active"} card removes only its owned data and survives reopening`, () => {
+    const { dir, store, board, lists } = fresh();
+    let s = store.apply("card.create", {
+      listId: lists[0].id,
+      title: "Before",
+    });
+    const beforeId = s.cards[0].id;
+    s = store.apply("card.create", { listId: lists[0].id, title: "Delete me" });
+    const targetId = s.cards.find((c) => c.title === "Delete me")!.id;
+    s = store.apply("card.create", { listId: lists[0].id, title: "Keep me" });
+    const keepId = s.cards.find((c) => c.title === "Keep me")!.id;
+    const hash = "d".repeat(64);
+    for (const id of [targetId, keepId]) {
+      store.addAttachment(id, hash, "shared.png", 123, "image/png", true);
+      store.apply("comment.add", { cardId: id, text: "Note" });
+    }
+    s = store.apply("checklist.create", { cardId: targetId, title: "Steps" });
+    const checkId = s.checklists.find((c) => c.cardId === targetId)!.id;
+    store.apply("item.create", { checklistId: checkId, title: "Step" });
+    s = store.apply("label.create", {
+      boardId: board.id,
+      title: "Keep label",
+      color: "sage",
+    });
+    const labelId = s.labels[0].id;
+    for (const cardId of [targetId, keepId])
+      store.apply("card.label", { cardId, labelId, enabled: true });
+    s = store.apply("card.copy", {
+      id: targetId,
+      listId: lists[0].id,
+      asTemplate: true,
+    });
+    const templateId = s.cards.find((c) => c.isTemplate)!.id;
+    store.apply("card.update", { id: targetId, archived });
+    const before = store.snapshot();
+    const after = store.apply("card.delete", { id: targetId });
+    assert(!after.cards.some((c) => c.id === targetId));
+    assert(!after.checklists.some((c) => c.id === checkId));
+    assert(!after.items.some((i) => i.checklistId === checkId));
+    for (const rows of [
+      after.comments,
+      after.activity,
+      after.attachments,
+      after.cardLabels,
+    ])
+      assert(rows.every((row) => row.cardId !== targetId));
+    for (const id of [keepId, templateId]) {
+      assert(
+        after.attachments.some((a) => a.cardId === id && a.blobHash === hash),
+      );
+      assert(
+        after.cardLabels.some((l) => l.cardId === id && l.labelId === labelId),
+      );
+    }
+    assert.deepEqual(after.labels, before.labels);
+    assert.deepEqual(after.boards, before.boards);
+    assert.deepEqual(
+      after.comments.filter((c) => c.cardId === keepId),
+      before.comments.filter((c) => c.cardId === keepId),
+    );
+    assert.equal(
+      store.db
+        .prepare("SELECT count(*) AS n FROM blobs WHERE hash=?")
+        .get(hash)!.n,
+      1,
+    );
+    assert.deepEqual(
+      after.cards.filter((c) => !c.isTemplate).map((c) => c.id),
+      [beforeId, keepId],
+    );
+    if (!archived)
+      assert.deepEqual(
+        after.cards.filter((c) => !c.isTemplate).map((c) => c.position),
+        [0, 1],
+      );
+    store.close();
+    const reopened = openTasks(dir);
+    assert.deepEqual(reopened.snapshot(), after);
+    reopened.close();
+  });
+}

@@ -2,19 +2,38 @@
 
 A personal Windows desktop application. Boards, cards, and attachments are stored on this computer. The working project is located at `A:\MyWorkspace`.
 
+**Tasks** organizes work into boards and cards. **Constellations** connects ideas, text and images in a navigable 3D space. Both share local files, backups and a Russian/English interface, with the dark Orbit visual style.
+
+[Launch](#launch) · [Screenshots](#screenshots) · [Features](#implemented-capabilities) · [Architecture](#current-architecture) · [Development](#development) · [Agent tools](#agent-skills-and-tools) · [Roadmap](docs/ROADMAP.ru.md)
+
 This README is the project map: the actual structure, data ownership, startup, and extension approach. Mandatory development rules live in [AGENTS.md](AGENTS.md); implemented capabilities are tracked in [docs/FEATURES.md](docs/FEATURES.md).
 
 The application uses **TypeScript**, which adds checked types to JavaScript; it is not Java. React components build the interface, while Electron provides a desktop window and access to local system capabilities. Keep this README and the agent rules in English.
 
 ## Launch
 
-Open **My Workspace** on the desktop, or `My Workspace.lnk` in the project root. The executable is `out\MyWorkspace-win32-x64\MyWorkspace.exe`.
+Open **My Workspace** on the desktop, or run `out\MyWorkspace-win32-x64\MyWorkspace.exe`. Windows `.lnk` shortcuts are local files excluded from Git; removing them from version control does not remove the installed desktop shortcut.
+
+1. Choose Russian or English on the welcome screen and click **Get started**.
+2. In **Tasks**, create a board, add cards to its lists, and open a card for text, checklists and attachments.
+3. Switch to **Constellations** to create an idea space, add stars and connect thoughts. Rotate the background, right-drag to pan, and scroll to zoom.
+4. Use **Settings** for language, disk usage, file cleanup and ZIP backup/restore.
 
 Both modes use the same **Archive** action above Settings in the sidebar footer. It opens the active system's archive in the shared side-panel layout; idea spaces can be restored there.
 
-The interface supports **Russian / English**. The language selector is available on the welcome screen and under **Settings and storage**. The choice persists. Existing board/list names and user-authored notes are not translated; a new board's starter lists use the selected language.
+The interface supports **Russian / English**. The language selector is available on the welcome screen and under **Settings**. The choice persists. Existing board/list names and user-authored notes are not translated; a new board's starter lists use the selected language.
 
 Normal use does not require Codex, Node.js, or a terminal to be running. Closing the last window terminates the application; it does not remain in the tray or run background tasks.
+
+## Screenshots
+
+Actual application screens captured with isolated demonstration data, rather than the original design mockups.
+
+| Tasks | Constellations |
+| --- | --- |
+| ![Tasks board](docs/screenshots/tasks.png) | ![3D idea space](docs/screenshots/constellations.png) |
+
+![Welcome screen](docs/screenshots/welcome.png)
 
 ## Implemented capabilities
 
@@ -26,7 +45,7 @@ Normal use does not require Codex, Node.js, or a terminal to be running. Closing
 - Images and files: file picker, drag and drop, clipboard image paste, viewing, and card covers.
 - Card templates and copying. New tasks start with unchecked checklist items.
 - Search by title and description, plus completion and label filters.
-- Card, list, and board archives with restoration; permanent card deletion from the archive.
+- Card, list, and board archives with restoration; confirmed permanent card deletion directly from the editor or archive.
 - Disk usage statistics and cleanup of unused attachments.
 - Full ZIP backup and restoration. Restoration automatically backs up the previous state first.
 - Separate idea spaces with a real 3D scene, orbit/pan/zoom, fly-to-node, draggable stars, branches and extra links.
@@ -70,6 +89,8 @@ The application evolves as a **modular monolith**: one local program containing 
 | **Localization** | RU/EN, date and unit formatting, system labels, and events | Implemented in `src/shared/i18n.ts`, `src/renderer/i18n.tsx`, and settings |
 
 Tasks is one system: a future calendar, table, or additional screen uses the same tasks and commands rather than creating independent card copies.
+
+The sidebar uses the same navigation spacing in both modes. Sortable columns retain their normal opacity while moving; a dashed border marks the source. `useDeleteTaskCard` shares the confirmation and pending/error interaction between the editor and archive. `card.delete` accepts active and archived cards, removes owned records in a transaction and normalizes the remaining active card order. Shared attachment blobs remain available to other references and are reclaimed only by explicit unused-file cleanup. No database migration is needed.
 
 Constellations is a separate system. A future integration such as creating a task from an idea would call a public Tasks command and store an `ideaId ↔ taskId` relationship. Task status would be read from Tasks. This integration is not implemented yet. A star component neither accesses task tables nor maintains its own copy of task business state. Systems may physically share one SQLite file with explicit table ownership.
 
@@ -268,6 +289,7 @@ Stack: Electron 45.5, React 19, TypeScript, Vite, built-in SQLite, Tiptap, dnd-k
 
 ```powershell
 Set-Location 'A:\MyWorkspace'
+npm ci            # install the dependencies pinned in package-lock.json
 npm run dev       # build and open the window
 npm test          # model, persistence, and rule checks
 npm run test:ui   # Electron integration scenarios
@@ -291,6 +313,7 @@ npm run make      # package the application and portable ZIP
 | `node scripts/constellations-test.cjs` | Real 3D camera/drag, ideas, images, branches, reading, map, backup/restore, restart and RU/EN |
 | `node scripts/compatibility-test.cjs` | Existing schema-1 data migration and restoring a format-1 backup |
 | `node scripts/packaged-test.cjs` | Packaged EXE, immediate-close saves and complete process exit; isolated data only |
+| `node scripts/quick-fixes-test.cjs` | Settings RU/EN, matching sidebar geometry, readable column drag, direct deletion/cancel/error/restart; accepts `ROOM_TEST_EXE` |
 | `npm run package` | Source checking/building and standalone EXE packaging |
 | `npm run make` | The same steps plus a portable ZIP through Electron Forge |
 

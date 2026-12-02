@@ -237,10 +237,8 @@ async function settleDrag() {
     await page.screenshot({
       path: path.join(root, "work", "tested-board.png"),
     });
-    await page
-      .getByRole("button", { name: "Настройки и данные", exact: true })
-      .click();
-    let settings = page.getByRole("dialog", { name: "Настройки и хранилище" });
+    await page.getByRole("button", { name: "Настройки", exact: true }).click();
+    let settings = page.getByRole("dialog", { name: "Настройки" });
     await settings.getByText("Оригиналы вложений", { exact: true }).waitFor();
     const backup = path.join(dataDir, "roundtrip.room.zip");
     await app.evaluate(({ dialog }, backup) => {

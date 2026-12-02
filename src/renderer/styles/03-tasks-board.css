@@ -26,6 +26,10 @@
 .board-column.drop-target {
   border-color: var(--green-12);
 }
+.board-column.list-drag-source {
+  border-style: dashed;
+  border-color: var(--green-12);
+}
 .board-column > header {
   display: flex;
   align-items: center;
