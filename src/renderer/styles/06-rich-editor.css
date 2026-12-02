@@ -2,9 +2,19 @@
 .rich-editor {
   margin-left: 29px;
   border: 1px solid var(--gray-07);
-  border-radius: 7px;
+  border-radius: 10px;
   overflow: hidden;
   background: var(--gray-03);
+  transition:
+    border-color var(--motion-fast),
+    box-shadow var(--motion-fast);
+}
+.rich-editor:focus-within {
+  border-color: var(--green-07);
+  box-shadow: 0 0 0 3px var(--glow-01);
+}
+.rich-editor .tiptap:focus-visible {
+  box-shadow: none;
 }
 .editor-toolbar {
   display: flex;
@@ -35,7 +45,6 @@
   padding: 13px 15px;
   color: var(--gray-16);
   overflow-wrap: anywhere;
-  outline-offset: -2px !important;
 }
 .tiptap p {
   margin: 0 0 10px;

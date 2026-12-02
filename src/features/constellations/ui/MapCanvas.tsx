@@ -78,7 +78,7 @@ function Inner({ vm }: { vm: ConstellationsViewModel }) {
       id: "parent-" + n.id,
       source: n.parentId!,
       target: n.id,
-      type: "straight",
+      type: "default",
       style: { stroke: "#8994bd66" },
     }))
     .concat(

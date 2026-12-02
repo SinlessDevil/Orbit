@@ -37,8 +37,11 @@ export function useDialogLayer(onClose: () => void) {
         (el) => el.getClientRects().length > 0 && !el.closest("[inert]"),
       );
     const focus = () => (controls()[0] || node).focus({ preventScroll: true });
+    // Opening focuses the dialog itself, not its first control: no focus ring
+    // on a random field after a mouse click; Tab still starts at the first control.
     const frame = requestAnimationFrame(() => {
-      if (isTop() && !contains(document.activeElement!)) focus();
+      if (isTop() && !contains(document.activeElement!))
+        node.focus({ preventScroll: true });
     });
     const key = (event: KeyboardEvent) => {
       if (!isTop() || event.defaultPrevented || event.isComposing) return;

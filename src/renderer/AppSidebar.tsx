@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { Orbit, PanelsTopLeft, Settings2 } from "lucide-react";
 import { useTranslator } from "../platform/localization/presentation/LanguageProvider";
+import { BrandMark } from "./BrandMark";
 
 export type WorkspaceMode = "tasks" | "constellations";
 
@@ -28,7 +29,7 @@ export function AppSidebar({
     <aside className="sidebar">
       <button type="button" className="brand" onClick={onHome}>
         <span className="brand-mark">
-          <PanelsTopLeft size={20} />
+          <BrandMark size={20} />
         </span>
         <span>{translateText("Моё пространство")}</span>
       </button>

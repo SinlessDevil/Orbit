@@ -21,7 +21,7 @@ export function createMainWindow(deps: {
     height: 940,
     minWidth: 900,
     minHeight: 650,
-    backgroundColor: "#101113",
+    backgroundColor: "#07090d", // Orbit --gray-01, shown before the renderer paints
     title: deps.title,
     autoHideMenuBar: true,
     webPreferences: {

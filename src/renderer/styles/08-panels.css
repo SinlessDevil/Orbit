@@ -8,11 +8,15 @@
   width: 590px;
   max-width: 100%;
   max-height: calc(100vh - 64px);
-  background: var(--gray-04);
-  border: 1px solid var(--gray-08);
-  border-radius: 12px;
+  background:
+    radial-gradient(circle at 20% 0, var(--glow-01), transparent 35%),
+    var(--gray-03);
+  border: 1px solid var(--gray-06);
+  border-radius: 16px;
   overflow: hidden;
-  box-shadow: 0 20px 90px var(--overlay-04);
+  box-shadow:
+    0 20px 90px var(--overlay-04),
+    0 0 0 1px var(--glow-03);
 }
 .panel-dialog > header {
   display: flex;

@@ -74,7 +74,33 @@ export interface SceneEdge {
   color: string;
 }
 
-/** Hierarchy links: colored by parent, additive, softly transparent. */
+const CURVE_SEGMENTS = 14,
+  CURVE_BEND = 0.16,
+  WORLD_UP = new THREE.Vector3(0, 1, 0),
+  WORLD_SIDE = new THREE.Vector3(1, 0, 0);
+/** Points of a gently bent link: a quadratic Bezier whose control point is
+ *  pushed sideways from the midpoint, deterministic for the same endpoints. */
+function curvePoints(from: THREE.Vector3, to: THREE.Vector3) {
+  const dir = to.clone().sub(from),
+    length = dir.length();
+  if (length < 1e-6) return [from, to];
+  const axis =
+      Math.abs(dir.clone().normalize().dot(WORLD_UP)) > 0.95
+        ? WORLD_SIDE
+        : WORLD_UP,
+    side = dir.clone().cross(axis).normalize(),
+    control = from
+      .clone()
+      .add(to)
+      .multiplyScalar(0.5)
+      .addScaledVector(side, length * CURVE_BEND);
+  return new THREE.QuadraticBezierCurve3(from, control, to).getPoints(
+    CURVE_SEGMENTS,
+  );
+}
+
+/** Links: colored by parent, additive, softly transparent, gently curved
+ *  (sampled in one geometry, so all links stay a single draw call). */
 export function GlowLines({
   edges,
   dashed = false,
@@ -87,9 +113,12 @@ export function GlowLines({
       colors: number[] = [],
       c = new THREE.Color();
     for (const e of edges) {
-      positions.push(...e.from.toArray(), ...e.to.toArray());
+      const points = curvePoints(e.from, e.to);
       c.set(e.color);
-      colors.push(c.r, c.g, c.b, c.r, c.g, c.b);
+      for (let i = 0; i < points.length - 1; i++) {
+        positions.push(...points[i].toArray(), ...points[i + 1].toArray());
+        colors.push(c.r, c.g, c.b, c.r, c.g, c.b);
+      }
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));

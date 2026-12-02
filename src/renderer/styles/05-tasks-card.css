@@ -5,10 +5,15 @@
   width: min(1120px, 100%);
   max-height: calc(100vh - 52px);
   height: 850px;
-  border: 1px solid var(--gray-07);
-  border-radius: 12px;
-  background: var(--gray-04);
-  box-shadow: 0 25px 100px var(--overlay-05);
+  border: 1px solid var(--gray-06);
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 18% 0, var(--glow-01), transparent 32%),
+    radial-gradient(circle at 100% 100%, var(--glow-02), transparent 36%),
+    var(--gray-03);
+  box-shadow:
+    0 25px 100px var(--overlay-05),
+    0 0 0 1px var(--glow-03);
   overflow: hidden;
 }
 .card-dialog-header {
@@ -84,7 +89,7 @@
   min-height: 72px;
 }
 .card-title-input:focus-visible {
-  outline-offset: 4px;
+  border-radius: 8px;
 }
 .card-quick-actions {
   display: flex;
@@ -134,26 +139,32 @@
   font-weight: 500;
 }
 .label-sage {
+  --label-dot: var(--green-12);
   background: var(--green-05) !important;
   color: var(--green-16) !important;
 }
 .label-blue {
+  --label-dot: var(--blue-07);
   background: var(--blue-02) !important;
   color: var(--blue-09) !important;
 }
 .label-violet {
+  --label-dot: var(--violet-04);
   background: var(--violet-01) !important;
   color: var(--violet-02) !important;
 }
 .label-amber {
+  --label-dot: var(--amber-03);
   background: var(--amber-02) !important;
   color: var(--amber-05) !important;
 }
 .label-rose {
+  --label-dot: var(--red-04);
   background: var(--red-02) !important;
   color: var(--red-06) !important;
 }
 .label-gray {
+  --label-dot: var(--gray-13);
   background: var(--gray-08) !important;
   color: var(--gray-17) !important;
 }

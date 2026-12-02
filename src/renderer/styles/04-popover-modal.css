@@ -8,7 +8,7 @@
   align-items: center;
   justify-content: center;
   border: 1px solid var(--gray-06);
-  border-radius: 6px;
+  border-radius: 8px;
   padding: 6px 9px;
   list-style: none;
   min-height: 32px;
@@ -30,10 +30,13 @@
   right: 0;
   min-width: 210px;
   padding: 6px;
-  background: var(--gray-04);
-  border: 1px solid var(--gray-08);
-  border-radius: 8px;
-  box-shadow: 0 8px 30px var(--overlay-02);
+  background: var(--glass-02);
+  border: 1px solid var(--gray-07);
+  border-radius: 12px;
+  box-shadow:
+    0 12px 40px var(--overlay-04),
+    0 0 0 1px var(--glow-03);
+  backdrop-filter: blur(12px);
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -71,6 +74,7 @@
 }
 .popover-panel > button {
   justify-content: flex-start;
+  border-radius: 7px;
   font-size: 12px;
   border-color: transparent;
   background: transparent;
@@ -97,7 +101,7 @@
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: var(--overlay-04);
+  background: var(--overlay-05);
   display: flex;
   align-items: center;
   justify-content: center;

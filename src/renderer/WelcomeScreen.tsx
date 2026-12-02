@@ -1,5 +1,6 @@
-import { ChevronRight, PanelsTopLeft } from "lucide-react";
+import { CheckSquare, ChevronRight, Orbit } from "lucide-react";
 import { useTranslator } from "../platform/localization/presentation/LanguageProvider";
+import { BrandMark } from "./BrandMark";
 import { LanguageSelect } from "./i18n";
 
 export function WelcomeScreen({
@@ -14,13 +15,13 @@ export function WelcomeScreen({
   const translateText = useTranslator();
   return (
     <main className="welcome-screen">
-      <div className="welcome-grid" aria-hidden="true" />
+      <WelcomeOrbits />
       <div className="welcome-language">
         <LanguageSelect />
       </div>
-      <div className="welcome-content">
+      <div className="welcome-content welcome-card">
         <div className="welcome-mark">
-          <PanelsTopLeft size={30} strokeWidth={1.4} />
+          <BrandMark size={44} />
         </div>
         <div className="eyebrow">
           {translateText("ПРОСТРАНСТВО ДЛЯ ВАШИХ ИДЕЙ")}
@@ -47,5 +48,32 @@ export function WelcomeScreen({
         {translateText("Всё хранится на вашем компьютере")}
       </footer>
     </main>
+  );
+}
+
+/** Decorative orbits with the two sections; not interactive. */
+function WelcomeOrbits() {
+  const translateText = useTranslator();
+  return (
+    <div className="welcome-orbits" aria-hidden="true">
+      <span className="orbit-ring ring-1" />
+      <span className="orbit-ring ring-2" />
+      <span className="orbit-ring ring-3" />
+      <span className="orbit-star star-1" />
+      <span className="orbit-star star-2 violet" />
+      <span className="orbit-star star-3" />
+      <span className="orbit-star star-4 violet" />
+      <span className="orbit-star star-5 violet" />
+      <span className="orbit-chip chip-tasks">
+        <i className="orbit-node" />
+        <CheckSquare size={14} />
+        {translateText("Задачи")}
+      </span>
+      <span className="orbit-chip chip-space">
+        <i className="orbit-node" />
+        <Orbit size={14} />
+        {translateText("Созвездия")}
+      </span>
+    </div>
   );
 }

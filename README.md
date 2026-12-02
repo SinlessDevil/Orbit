@@ -65,7 +65,7 @@ The application evolves as a **modular monolith**: one local program containing 
 | --- | --- | --- |
 | **Tasks** | All boards, lists, cards, checklists, labels, templates, archives, and task representations | Implemented in `src/features/tasks`: contract, domain, application service + repository port, SQLite infrastructure, ViewModel hooks/selectors and views |
 | **Constellations** | Idea spaces, hierarchical nodes, documents, links, attachments, positions and camera state | Implemented in `src/features/constellations` |
-| **App shell** | Welcome screen, board/mode selection, panels, messages, and interface settings | `src/renderer/main.tsx` (composition root), `AppSidebar.tsx`, `WelcomeScreen.tsx`, `StoragePanel.tsx`, `i18n.tsx`; shared `src/app/presentation` (Panel, PromptDialog/usePrompt, Toast, SaveCoordinator, interactions, WorkspaceArchiveAction) |
+| **App shell** | Welcome screen, board/mode selection, panels, messages, and interface settings | `src/renderer/main.tsx` (composition root), `AppSidebar.tsx`, `BrandMark.tsx`, `WelcomeScreen.tsx`, `StoragePanel.tsx`, `i18n.tsx`; shared `src/app/presentation` (Panel, PromptDialog/usePrompt, Toast, SaveCoordinator, interactions, WorkspaceArchiveAction) |
 | **Storage / files** | Shared originals/previews, disk statistics, backups and restoration | File port/adapter and `storageMaintenance.ts` in `src/platform/files`; ZIP backup/restore staging in `src/platform/backup/main/backupArchive.ts`; the live database swap in `src/main/main.ts` |
 | **Localization** | RU/EN, date and unit formatting, system labels, and events | Implemented in `src/shared/i18n.ts`, `src/renderer/i18n.tsx`, and settings |
 
@@ -126,12 +126,13 @@ MyWorkspace/
 │  └─ renderer/
 │     ├─ main.tsx                   App composition root: loading, mode, panels; composes Tasks and Ideas
 │     ├─ AppSidebar.tsx             brand, mode switch, system navigation slot, archive/settings
-│     ├─ WelcomeScreen.tsx          welcome screen and "open boards directly" preference
+│     ├─ BrandMark.tsx              Orbit brand mark (SVG, currentColor)
+│     ├─ WelcomeScreen.tsx          welcome card, decorative orbits, "open boards directly" preference
 │     ├─ StoragePanel.tsx           settings, storage statistics, backup and restore
 │     ├─ i18n.tsx                   useT (shell) and language selector
 │     ├─ env.d.ts                   Vite declarations
 │     ├─ styles.css                 imports styles/ parts in cascade order
-│     └─ styles/                    00-tokens … 11-html-preview: tokens, base, shell, Tasks board/card, editor, panels, responsive
+│     └─ styles/                    00-tokens … 11-html-preview: Orbit tokens, base, shell, welcome, Tasks board/tiles/card, editor, panels, responsive
 ├─ tests/                          model, persistence, localization, and Tasks invariant checks
 ├─ scripts/                        build tools, Electron checks, ui-screens.cjs reference screenshots
 ├─ assets/app.ico                  application icon

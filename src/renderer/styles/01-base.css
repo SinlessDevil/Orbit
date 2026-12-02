@@ -62,7 +62,7 @@ button {
   gap: 7px;
   background: var(--gray-04);
   border: 1px solid var(--gray-06);
-  border-radius: 6px;
+  border-radius: 8px;
   padding: 7px 11px;
   min-height: 32px;
   transition:
@@ -85,7 +85,7 @@ textarea,
 select {
   border: 1px solid var(--gray-06);
   background: var(--gray-02);
-  border-radius: 5px;
+  border-radius: 8px;
   padding: 8px 10px;
   min-width: 0;
 }
@@ -104,14 +104,26 @@ input[type="checkbox"] {
   cursor: pointer;
 }
 button:focus-visible,
-input:focus-visible,
-textarea:focus-visible,
+input[type="checkbox"]:focus-visible,
+input[type="radio"]:focus-visible,
+input[type="range"]:focus-visible,
 select:focus-visible,
 summary:focus-visible,
-[contenteditable]:focus-visible,
 [role="button"]:focus-visible {
   outline: 2px solid var(--green-15);
   outline-offset: 2px;
+}
+/* Text fields show focus on every click, so they get one soft ring on their
+   own border instead of a second outline around it. */
+input:not([type="checkbox"], [type="radio"], [type="range"]):focus-visible,
+textarea:focus-visible,
+[contenteditable]:focus-visible {
+  outline: none;
+  border-color: var(--green-07);
+  box-shadow: 0 0 0 3px var(--glow-01);
+}
+[data-dialog-layer]:focus {
+  outline: none;
 }
 button.primary {
   background: var(--accent);

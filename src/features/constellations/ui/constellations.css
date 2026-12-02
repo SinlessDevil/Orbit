@@ -45,27 +45,6 @@
   --space-violet-12: #e3e5ff;
   --space-violet-13: #f3e7ff;
 }
-.workspace-mode-nav {
-  display: flex;
-  gap: 4px;
-  padding: 0 1px 13px;
-  border-bottom: 1px solid var(--space-gray-01);
-}
-.workspace-mode-nav button {
-  flex: 1;
-  min-width: 0;
-  background: transparent;
-  border-color: transparent;
-  font-size: 11px;
-  padding: 8px 4px;
-  color: var(--space-gray-02);
-  gap: 6px;
-}
-.workspace-mode-nav button[aria-pressed="true"] {
-  background: var(--space-blue-06);
-  color: var(--space-violet-12);
-  border-color: var(--space-blue-08);
-}
 .constellations-workspace {
   display: flex;
   flex-direction: column;
@@ -884,4 +863,22 @@
   font-size: 14px;
   font-weight: 650;
   color: var(--space-violet-13);
+}
+/* Orbit: titles read as compact glass pills; the selected/hovered card
+   around them keeps its existing style. */
+.const-planet-label strong {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--space-blue-07);
+  background: var(--space-tint-01);
+}
+.const-planet-label:hover strong,
+.const-planet-label.selected strong {
+  border-color: transparent;
+  background: transparent;
+}
+.const-planet-label.hub strong {
+  padding: 4px 13px;
+  border-color: var(--space-violet-05);
+  box-shadow: 0 0 16px var(--space-tint-07);
 }
