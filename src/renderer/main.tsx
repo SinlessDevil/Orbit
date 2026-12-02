@@ -21,6 +21,7 @@ import { createTranslator } from "../shared/i18n";
 import { AppSidebar, type WorkspaceMode } from "./AppSidebar";
 import { StoragePanel } from "./StoragePanel";
 import { WelcomeScreen } from "./WelcomeScreen";
+import { WindowTitleBar } from "./WindowTitleBar";
 import "@fontsource-variable/inter";
 import "./styles.css";
 
@@ -77,23 +78,32 @@ function App() {
     setPanel("templates");
   };
 
+  const titleBar = (
+    <WindowTitleBar title={translateText("Моё рабочее место")} />
+  );
   if (error)
     return (
-      <div className="startup-error">
-        <PanelsTopLeft size={36} />
-        <h1>{translateText("Не удалось открыть рабочее место")}</h1>
-        <p>{error}</p>
-        <button type="button" onClick={() => location.reload()}>
-          {translateText("Повторить")}
-        </button>
-      </div>
+      <>
+        {titleBar}
+        <div className="startup-error">
+          <PanelsTopLeft size={36} />
+          <h1>{translateText("Не удалось открыть рабочее место")}</h1>
+          <p>{error}</p>
+          <button type="button" onClick={() => location.reload()}>
+            {translateText("Повторить")}
+          </button>
+        </div>
+      </>
     );
   if (!data)
     return (
-      <div className="loading-screen">
-        <LoaderCircle className="spinner" size={24} />
-        <span>{translateText("Открываем рабочее место…")}</span>
-      </div>
+      <>
+        {titleBar}
+        <div className="loading-screen">
+          <LoaderCircle className="spinner" size={24} />
+          <span>{translateText("Открываем рабочее место…")}</span>
+        </div>
+      </>
     );
   const { board } = nav;
   return (
@@ -114,6 +124,7 @@ function App() {
         constellationsActive={started && mode === "constellations"}
         resetVersion={resetVersion}
       >
+        {titleBar}
         {!started ? (
           <WelcomeScreen
             showWelcome={data.settings.showWelcome}

@@ -7,12 +7,13 @@
   gap: 6px;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--gray-06);
+  border: 1px solid var(--glass-border);
   border-radius: 8px;
   padding: 6px 9px;
   list-style: none;
   min-height: 32px;
-  background: var(--gray-04);
+  background: var(--glass-fill-raised);
+  box-shadow: var(--glass-highlight);
   cursor: pointer;
   font-size: 12px;
 }
@@ -21,7 +22,7 @@
 }
 .popover[open] > summary,
 .popover > summary:hover {
-  background: var(--gray-06);
+  background: linear-gradient(180deg, var(--frost-05), var(--frost-03));
 }
 .popover-panel {
   position: absolute;
@@ -30,13 +31,14 @@
   right: 0;
   min-width: 210px;
   padding: 6px;
-  background: var(--glass-02);
-  border: 1px solid var(--gray-07);
+  background:
+    linear-gradient(180deg, var(--frost-03), var(--frost-01)), var(--glass-02);
+  border: 1px solid var(--glass-border);
   border-radius: 12px;
   box-shadow:
-    0 12px 40px var(--overlay-04),
-    0 0 0 1px var(--glow-03);
-  backdrop-filter: blur(12px);
+    var(--glass-highlight),
+    0 12px 40px var(--overlay-04);
+  backdrop-filter: var(--glass-blur);
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -97,6 +99,7 @@
 .column-menu > summary {
   border-color: transparent;
   background: transparent;
+  box-shadow: none;
 }
 .modal-backdrop {
   position: fixed;

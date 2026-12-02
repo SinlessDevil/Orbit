@@ -6,12 +6,15 @@
   width: 440px;
   max-width: 100%;
   background:
+    linear-gradient(180deg, var(--frost-02), transparent 110px),
     radial-gradient(circle at 50% 0, var(--glow-01), transparent 45%),
     var(--gray-03);
-  border: 1px solid var(--gray-06);
+  border: 1px solid var(--glass-border);
   border-radius: 16px;
   padding: 22px;
-  box-shadow: 0 20px 90px var(--overlay-04);
+  box-shadow:
+    var(--glass-highlight),
+    0 20px 90px var(--overlay-04);
 }
 .prompt-dialog > header {
   display: flex;

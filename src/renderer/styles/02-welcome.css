@@ -1,17 +1,18 @@
 /* Welcome screen: Orbit card, decorative orbits and section chips. */
 .welcome-screen {
   position: relative;
-  min-height: 100vh;
+  min-height: calc(100vh - var(--titlebar-height));
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
   isolation: isolate;
   background:
-    radial-gradient(circle at 50% 24%, var(--glow-01) 0, transparent 34%),
-    radial-gradient(circle at 82% 70%, var(--glow-02) 0, transparent 38%),
-    radial-gradient(circle at 12% 88%, var(--glow-01) 0, transparent 30%),
-    radial-gradient(circle at 20% 30%, var(--glow-03) 0, transparent 40%),
+    radial-gradient(circle at 50% 30%, var(--glow-08) 0, transparent 30%),
+    radial-gradient(circle at 85% 72%, var(--glow-07) 0, transparent 40%),
+    radial-gradient(circle at 4% 96%, var(--glow-08) 0, transparent 34%),
+    radial-gradient(circle at 18% 28%, var(--glow-03) 0, transparent 40%),
+    radial-gradient(circle at 70% 14%, var(--glow-03) 0, transparent 26%),
     var(--gray-01);
 }
 .welcome-orbits {
@@ -25,7 +26,7 @@
   left: 50%;
   top: 50%;
   border-radius: 50%;
-  border: 1px solid var(--tint-01);
+  border: 1px solid var(--frost-03);
   transform: translate(-50%, -50%);
 }
 .ring-1 {
@@ -35,7 +36,7 @@
 .ring-2 {
   width: min(1060px, 130vw);
   height: min(1060px, 130vw);
-  border-color: var(--glow-03);
+  border-color: var(--glow-04);
 }
 .ring-3 {
   width: min(1380px, 170vw);
@@ -43,11 +44,11 @@
 }
 .orbit-star {
   position: absolute;
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--green-15);
-  box-shadow: 0 0 10px 2px var(--glow-04);
+  box-shadow: 0 0 12px 3px var(--glow-04);
 }
 .orbit-star.violet {
   background: var(--violet-04);
@@ -79,11 +80,21 @@
   align-items: center;
   gap: 7px;
   padding: 7px 13px;
-  border: 1px solid var(--gray-06);
+  border: 1px solid var(--frost-04);
   border-radius: 999px;
-  background: var(--overlay-06);
-  color: var(--gray-15);
-  font-size: 12px;
+  background:
+    linear-gradient(180deg, var(--frost-03), var(--frost-01)), var(--glass-03);
+  box-shadow: var(--glass-highlight);
+  backdrop-filter: var(--glass-blur);
+  color: var(--gray-16);
+  font-size: 13px;
+}
+.orbit-chip::before {
+  content: "";
+  position: absolute;
+  left: -15px;
+  width: 15px;
+  border-top: 1px solid var(--glow-04);
 }
 .orbit-node {
   position: absolute;
@@ -109,31 +120,65 @@
   align-items: center;
   text-align: center;
 }
+/* Glass card: translucent fill (padding-box) over a mint-to-violet
+   gradient that shows only in the 1px transparent border (border-box). */
 .welcome-card {
-  width: min(560px, calc(100vw - 48px));
-  padding: 36px 40px 34px;
-  border-radius: 28px;
-  border: 1px solid var(--green-04);
+  width: min(600px, calc(100vw - 48px));
+  padding: 38px 44px 36px;
+  border-radius: 30px;
+  border: 1px solid transparent;
   background:
-    radial-gradient(circle at 50% 0, var(--glow-01), transparent 55%),
-    linear-gradient(160deg, var(--overlay-06), var(--overlay-06)),
-    linear-gradient(140deg, var(--glow-04), var(--glow-05));
+    radial-gradient(circle at 50% 0, var(--glow-01), transparent 55%)
+      padding-box,
+    linear-gradient(180deg, var(--frost-02), transparent 60%) padding-box,
+    linear-gradient(var(--glass-01), var(--glass-01)) padding-box,
+    linear-gradient(
+        135deg,
+        var(--glow-04),
+        var(--frost-03) 40%,
+        var(--frost-02) 60%,
+        var(--glow-05)
+      )
+      border-box;
   box-shadow:
-    0 0 0 1px var(--glow-02),
+    inset 0 1px 0 var(--frost-04),
     0 30px 90px var(--overlay-04),
-    0 -10px 60px var(--glow-01);
-  backdrop-filter: blur(10px);
+    0 0 60px var(--glow-06);
+  backdrop-filter: var(--glass-blur);
+}
+/* Glowing arc over the top edge of the card, as in the reference. */
+.welcome-card::before {
+  content: "";
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  top: -10px;
+  height: 40px;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  border-top: 2px solid var(--green-13);
+  box-shadow: 0 -6px 22px var(--glow-04);
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    black 30%,
+    black 70%,
+    transparent
+  );
+  pointer-events: none;
 }
 .welcome-mark {
   width: 96px;
   height: 96px;
   display: grid;
   place-items: center;
-  border: 1px solid var(--green-05);
-  background: linear-gradient(160deg, var(--green-02), var(--gray-02));
+  border: 1px solid var(--frost-05);
+  background:
+    linear-gradient(150deg, var(--frost-04), transparent 50%),
+    linear-gradient(160deg, var(--green-04), var(--gray-02));
   color: var(--green-15);
-  border-radius: 24px;
+  border-radius: 26px;
   box-shadow:
+    inset 0 1px 0 var(--frost-05),
     0 0 50px var(--glow-04),
     inset 0 0 24px var(--glow-01);
   margin-bottom: 30px;
@@ -143,9 +188,9 @@
   letter-spacing: 3px;
 }
 .welcome-content h1 {
-  font-size: 44px;
+  font-size: 48px;
   letter-spacing: -1.2px;
-  font-weight: 700;
+  font-weight: 650;
   margin-top: 10px;
   color: var(--gray-18);
 }
@@ -156,7 +201,7 @@
 }
 .welcome-content .welcome-start {
   margin-top: 32px;
-  background: var(--accent);
+  background: linear-gradient(180deg, var(--green-14), var(--green-15));
   color: var(--accent-text);
   border: 0;
   border-radius: 10px;
@@ -168,7 +213,8 @@
   box-shadow: 0 0 30px var(--glow-04);
 }
 .welcome-content .welcome-start:hover {
-  background: var(--green-16);
+  background: linear-gradient(180deg, var(--green-16), var(--green-14));
+  box-shadow: 0 0 40px var(--glow-04);
 }
 .welcome-skip {
   display: flex;

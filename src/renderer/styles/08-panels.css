@@ -9,14 +9,15 @@
   max-width: 100%;
   max-height: calc(100vh - 64px);
   background:
+    linear-gradient(180deg, var(--frost-02), transparent 120px),
     radial-gradient(circle at 20% 0, var(--glow-01), transparent 35%),
     var(--gray-03);
-  border: 1px solid var(--gray-06);
+  border: 1px solid var(--glass-border);
   border-radius: 16px;
   overflow: hidden;
   box-shadow:
-    0 20px 90px var(--overlay-04),
-    0 0 0 1px var(--glow-03);
+    var(--glass-highlight),
+    0 20px 90px var(--overlay-04);
 }
 .panel-dialog > header {
   display: flex;

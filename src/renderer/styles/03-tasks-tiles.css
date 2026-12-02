@@ -1,20 +1,23 @@
 /* Tasks: card tiles on the board (title, completion, indicators, cover, labels). */
 .task-card {
-  background: var(--gray-04);
-  border: 1px solid var(--gray-06);
-  border-radius: 10px;
+  background: var(--glass-fill-raised);
+  border: 1px solid var(--glass-border);
+  border-radius: 11px;
   cursor: pointer;
-  box-shadow: 0 4px 12px var(--overlay-01);
+  box-shadow:
+    var(--glass-highlight),
+    0 6px 16px var(--overlay-01);
   position: relative;
   outline-offset: 2px;
   touch-action: manipulation;
 }
 .task-card:hover {
   border-color: var(--green-07);
-  background: var(--gray-05);
+  background: linear-gradient(180deg, var(--glow-08), var(--glow-06));
   box-shadow:
-    0 4px 12px var(--overlay-01),
-    0 0 18px var(--glow-01);
+    inset 0 1px 0 var(--glow-04),
+    0 8px 20px var(--overlay-02),
+    0 0 22px var(--glow-01);
 }
 .task-card-content {
   padding: 11px 10px 9px;
@@ -25,7 +28,8 @@
   align-items: flex-start;
 }
 .task-title {
-  font-size: 13px;
+  font-size: 14px;
+  font-weight: 500;
   line-height: 1.5;
   overflow-wrap: anywhere;
   min-width: 0;
@@ -63,11 +67,7 @@
   color: var(--gray-14);
 }
 .task-done {
-  background: var(--gray-04);
-  border-color: var(--green-04);
-}
-.task-done:hover {
-  background: var(--gray-05);
+  border-color: var(--glass-border);
 }
 .task-indicators {
   display: flex;
@@ -77,7 +77,7 @@
   padding-left: 23px;
   margin-top: 9px;
   flex-wrap: wrap;
-  font-size: 10px;
+  font-size: 11px;
   min-height: 13px;
 }
 .task-indicators > span {
@@ -92,10 +92,12 @@
   border-radius: 3px;
 }
 .task-indicators .due-chip {
-  padding: 2px 7px;
+  padding: 3px 9px;
   border-radius: 999px;
-  border: 1px solid var(--gray-07);
-  background: var(--gray-03);
+  border: 1px solid var(--frost-04);
+  background: var(--frost-02);
+  font-size: 11px;
+  color: var(--gray-15);
 }
 .task-indicators .due-overdue {
   background: var(--red-01);
@@ -122,12 +124,12 @@
 /* Orbit tiles: neutral pills with the label color as a dot. */
 .task-labels .label-fill {
   gap: 5px;
-  background: var(--gray-03) !important;
-  color: var(--gray-15) !important;
-  border: 1px solid var(--gray-07);
+  background: var(--frost-02) !important;
+  color: var(--gray-16) !important;
+  border: 1px solid var(--frost-04);
   border-radius: 999px;
-  font-size: 10px;
-  padding: 2px 8px 2px 6px;
+  font-size: 11px;
+  padding: 3px 10px 3px 8px;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;

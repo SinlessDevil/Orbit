@@ -51,9 +51,10 @@
   min-width: 180px;
   max-width: 280px;
   flex: 1;
-  background: var(--glass-01);
-  border: 1px solid var(--gray-06);
-  border-radius: 8px;
+  background: var(--glass-fill);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-highlight);
+  border-radius: 9px;
   padding: 0 10px;
   color: var(--gray-11);
   height: 34px;
@@ -81,8 +82,10 @@
   font-size: 12px;
   height: 34px;
   padding: 5px 8px;
-  border-radius: 8px;
-  background: var(--glass-01);
+  border-radius: 9px;
+  background: var(--glass-fill);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-highlight);
 }
 .board-task-count {
   margin-left: auto;
@@ -105,12 +108,14 @@
   max-height: 100%;
   display: flex;
   flex-direction: column;
-  background: var(--glass-01);
-  border: 1px solid var(--gray-05);
-  border-radius: 12px;
-  box-shadow: 0 10px 30px var(--overlay-01);
-  backdrop-filter: blur(8px);
-  padding: 7px;
+  background: var(--glass-fill);
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+  box-shadow:
+    var(--glass-highlight),
+    0 18px 44px var(--overlay-02);
+  backdrop-filter: var(--glass-blur);
+  padding: 8px;
   position: relative;
 }
 .board-column.drop-target {
@@ -201,9 +206,10 @@
 .add-column {
   min-width: 215px;
   justify-content: flex-start;
-  background: var(--glass-01);
-  border: 1px dashed var(--gray-07);
-  border-radius: 12px;
+  background: var(--glass-fill);
+  border: 1px dashed var(--frost-05);
+  border-radius: 14px;
+  backdrop-filter: var(--glass-blur);
   padding: 12px 14px;
   color: var(--gray-13);
   font-size: 12px;

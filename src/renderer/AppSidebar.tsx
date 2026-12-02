@@ -29,7 +29,7 @@ export function AppSidebar({
     <aside className="sidebar">
       <button type="button" className="brand" onClick={onHome}>
         <span className="brand-mark">
-          <BrandMark size={20} />
+          <BrandMark size={24} />
         </span>
         <span>{translateText("Моё пространство")}</span>
       </button>

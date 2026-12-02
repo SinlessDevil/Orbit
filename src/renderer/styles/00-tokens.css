@@ -2,6 +2,8 @@
 /* Color tokens: every color in this file comes from these scales.
    Steps go from dark (01) to light. Change values here to retheme. */
 :root {
+  /* Must match titleBarOverlay.height in src/app/main/mainWindow.ts. */
+  --titlebar-height: 32px;
   --motion-fast: 100ms;
   --motion-enter: 180ms;
   --motion-layout: 160ms;
@@ -82,6 +84,17 @@
   /* Glass: translucent surfaces over the Orbit background. */
   --glass-01: #0e121ad1;
   --glass-02: #151a24e6;
+  --glass-03: #121722b3;
+  /* Frost: white at low alpha; lightens whatever is behind (real glass). */
+  --frost-01: #ffffff05;
+  --frost-02: #ffffff09;
+  --frost-03: #ffffff0f;
+  --frost-04: #ffffff17;
+  --frost-05: #ffffff24;
+  --frost-06: #ffffff38;
+  --glow-06: #77f0c60f;
+  --glow-07: #6b3df540;
+  --glow-08: #2fb39a2e;
 }
 :root {
   /* Inter is bundled locally (@fontsource-variable/inter, OFL); Segoe UI is the fallback. */
@@ -104,4 +117,16 @@
   --text: var(--gray-17);
   --accent: var(--green-15);
   --accent-text: var(--green-01);
+  /* Orbit glass recipe: frost gradient over a translucent base, light hairline
+     border and a top highlight. Large surfaces also blur what is behind them. */
+  --glass-fill:
+    linear-gradient(180deg, var(--frost-03), var(--frost-01)), var(--glass-03);
+  --glass-fill-raised: linear-gradient(
+    180deg,
+    var(--frost-04),
+    var(--frost-02)
+  );
+  --glass-border: var(--frost-04);
+  --glass-highlight: inset 0 1px 0 var(--frost-04);
+  --glass-blur: blur(16px) saturate(140%);
 }

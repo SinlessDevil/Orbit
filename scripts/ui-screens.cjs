@@ -22,7 +22,7 @@ fs.mkdirSync(out, { recursive: true });
     const page = await app.firstWindow({ timeout: 30000 });
     await page.setViewportSize({ width: 1400, height: 860 });
     const shot = async (file) => {
-      await page.waitForTimeout(400);
+      await page.waitForTimeout(900); // let entrance animations finish
       await page.screenshot({ path: path.join(out, file + ".png") });
     };
     const answer = async (title, text) => {

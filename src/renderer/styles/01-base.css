@@ -60,18 +60,20 @@ button {
   align-items: center;
   justify-content: center;
   gap: 7px;
-  background: var(--gray-04);
-  border: 1px solid var(--gray-06);
+  background: var(--glass-fill-raised);
+  border: 1px solid var(--glass-border);
   border-radius: 8px;
   padding: 7px 11px;
   min-height: 32px;
   transition:
     background 0.12s,
-    border-color 0.12s;
+    border-color 0.12s,
+    box-shadow 0.12s,
+    scale 0.1s;
 }
 button:hover {
-  background: var(--gray-05);
-  border-color: var(--gray-08);
+  background: linear-gradient(180deg, var(--frost-05), var(--frost-03));
+  border-color: var(--frost-05);
 }
 button:disabled {
   opacity: 0.4;
@@ -83,8 +85,8 @@ button svg {
 input,
 textarea,
 select {
-  border: 1px solid var(--gray-06);
-  background: var(--gray-02);
+  border: 1px solid var(--glass-border);
+  background: var(--glass-03);
   border-radius: 8px;
   padding: 8px 10px;
   min-width: 0;
@@ -152,9 +154,15 @@ button.icon-button:hover {
   background: var(--gray-06);
   color: var(--gray-18);
 }
+/* Framed glass buttons (toolbar actions, "•••" menus) carry the top highlight;
+   transparent buttons stay flat. */
 button.quiet-button {
-  background: transparent;
-  border-color: var(--line);
+  background: var(--glass-fill-raised);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-highlight);
+}
+button.quiet-button:hover {
+  background: linear-gradient(180deg, var(--frost-05), var(--frost-03));
 }
 button.text-button {
   background: transparent;

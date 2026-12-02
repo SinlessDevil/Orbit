@@ -16,7 +16,7 @@ export function BrandMark({ size = 20 }: { size?: number }) {
         rx="13"
         ry="6.2"
         stroke="currentColor"
-        strokeWidth="1.8"
+        strokeWidth="1.5"
         transform="rotate(35 16 16)"
       />
       <ellipse
@@ -25,11 +25,11 @@ export function BrandMark({ size = 20 }: { size?: number }) {
         rx="13"
         ry="6.2"
         stroke="currentColor"
-        strokeWidth="1.8"
+        strokeWidth="1.5"
         transform="rotate(-35 16 16)"
       />
-      <circle cx="16" cy="16" r="3.4" fill="currentColor" />
-      <circle cx="25.6" cy="7.4" r="2.1" fill="currentColor" />
+      <circle cx="16" cy="16" r="3.2" fill="currentColor" />
+      <circle cx="25.6" cy="7.4" r="1.9" fill="currentColor" />
     </svg>
   );
 }

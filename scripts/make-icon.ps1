@@ -31,7 +31,7 @@ function New-OrbitPng([int]$size) {
 
   # Orbits, nucleus and satellite in mint (--green-15 #77f0c6).
   $mint = [System.Drawing.Color]::FromArgb(119, 240, 198)
-  $pen = [System.Drawing.Pen]::new($mint, [Math]::Max(1.2, 12 * $s))
+  $pen = [System.Drawing.Pen]::new($mint, [Math]::Max(1.2, 9 * $s))
   $brush = [System.Drawing.SolidBrush]::new($mint)
   $c = $size / 2.0; $rx = 86 * $s; $ry = 40 * $s
   foreach ($angle in 35, -35) {

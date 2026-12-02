@@ -5,15 +5,16 @@
   width: min(1120px, 100%);
   max-height: calc(100vh - 52px);
   height: 850px;
-  border: 1px solid var(--gray-06);
+  border: 1px solid var(--glass-border);
   border-radius: 16px;
   background:
+    linear-gradient(180deg, var(--frost-02), transparent 140px),
     radial-gradient(circle at 18% 0, var(--glow-01), transparent 32%),
     radial-gradient(circle at 100% 100%, var(--glow-02), transparent 36%),
     var(--gray-03);
   box-shadow:
-    0 25px 100px var(--overlay-05),
-    0 0 0 1px var(--glow-03);
+    var(--glass-highlight),
+    0 25px 100px var(--overlay-05);
   overflow: hidden;
 }
 .card-dialog-header {
