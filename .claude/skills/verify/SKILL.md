@@ -9,7 +9,8 @@ Always isolated: every script below uses its own directory under `work/` via `MY
 
 ## 1. Always
 ```
-npm run verify          # tsc + vite + main bundle + unit tests
+npm run verify          # Prettier check + tsc + vite + main bundle + unit tests
+npm run format          # fix formatting if the check fails
 ```
 
 ## 2. By area (run the ones the change touches)

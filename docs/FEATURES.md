@@ -37,7 +37,7 @@ The `feature/tasks-view-polish` branch adds inline/collapsible lists, quick edit
 - `node scripts/space-demo.cjs <name>` — seeds a demo idea space with generated images in an isolated directory and screenshots the 3D view into `work/screens/<name>`.
 - `node scripts/ui-screens.cjs <name>` — reference screenshots of welcome, board, card and 3D screens into `work/screens/<name>`.
 - `npm test` — 28 persistence, validation, localization, relationship, Tasks invariant and color-token tests.
-- `npm run verify` — build + unit tests; also runs in GitHub Actions (`.github/workflows/verify.yml`) on every push to `main`.
+- `npm run verify` — Prettier check + build + unit tests (`npm run format` fixes formatting); also runs in GitHub Actions (`.github/workflows/verify.yml`) on every push to `main`.
 - `node scripts/preview-test.cjs` — HTML preview isolation, widths and Escape with toolbar/iframe focus; accepts `ROOM_TEST_EXE`.
 - `node scripts/tasks-view-test.cjs` — inline forms, injected save error, focus/Escape, drag/cancel, keyboard movement, auto-scroll, filters/archive, narrow layout, reduced motion and checklist transfer; accepts `ROOM_TEST_EXE`.
 - `node scripts/package-preview.mjs` — after building, creates a new isolated preview EXE and data root under `work/previews`.

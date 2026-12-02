@@ -54,7 +54,7 @@ Write `AGENTS.md` and `README.md` in English. Chat responses and user-facing rep
 
 ## Code and changes
 
-- Use TypeScript in `src/`; `.cjs` / `.mjs` are retained for build and launch tools. Follow the existing style: two-space indentation, Prettier formatting, `PascalCase` for components/types, and `camelCase` for functions/variables.
+- Use TypeScript in `src/`; `.cjs` / `.mjs` are retained for build and launch tools. Follow the existing style: two-space indentation, Prettier formatting (pinned in `package.json`; run `npm run format`, checked by `npm run verify`), `PascalCase` for components/types, and `camelCase` for functions/variables.
 - Prefer composition, small functions, and explicit dependencies over deep class hierarchies. Introduce interfaces at real boundaries, not for every visual element.
 - Use specific types and validated `unknown` instead of `any` in new external contracts. Do not spread existing technical exceptions such as SQL `Row` into new layers.
 - A control whose value is committed through an async command (checkbox, toggle) shows the toggled value locally until the command settles, then follows the snapshot again; it must not depend on IPC timing to look correct.
