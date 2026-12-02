@@ -17,6 +17,13 @@ async function drag(source, target, cancel = false) {
   if (cancel) await page.keyboard.press('Escape');
   await page.mouse.up();
   await expect(page.locator('.drag-preview')).toHaveCount(0);
+  await settleDrag();
+}
+// dnd-kit swallows clicks for 50 ms after a drop or cancel (so releasing the mouse
+// does not open a card). Users never click that fast; tests must wait it out.
+async function settleDrag() {
+  await page.locator('.board-canvas[aria-busy="false"]').waitFor();
+  await page.waitForTimeout(120);
 }
 (async () => {
   try {
@@ -160,6 +167,7 @@ async function drag(source, target, cancel = false) {
     await expect.poll(() => page.locator('.board-canvas').evaluate(e => e.scrollLeft)).toBeGreaterThan(10);
     await page.keyboard.press('Escape');
     await page.mouse.up();
+    await settleDrag();
     assert.equal((await state()).cards.find(c => c.id === alpha).listId,todoId);
     await page.locator('.board-canvas').evaluate(e => { e.scrollLeft = 0; });
     console.log('PASS: keyboard drag/drop, long-list vertical and board horizontal autoscroll, Escape after scrolling');
@@ -190,6 +198,7 @@ async function drag(source, target, cancel = false) {
     await page.mouse.move(from.x+7,from.y+10);await page.mouse.down();
     await page.mouse.move(from.x+17,from.y+10,{steps:4});
     await page.mouse.move(to.x+40,to.y+15,{steps:20});await page.mouse.up();
+    await page.waitForTimeout(120); // dnd-kit click guard after a drop, see settleDrag
     await expect.poll(async () => (await state()).items.find(i=>i.id===checks.item).checklistId).toBe(checks.target);
     await page.keyboard.press('Escape');await expect(card).toHaveCount(0);
     await page.locator('.board-canvas').evaluate(e=>{e.scrollLeft=25;});

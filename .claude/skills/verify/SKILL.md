@@ -23,6 +23,8 @@ npm run verify          # tsc + vite + main bundle + unit tests
 | HTML previews, CSP, protocols | `node scripts/preview-test.cjs` |
 | Visual/CSS | `node scripts/ui-screens.cjs before` → change → `npm run build` → `node scripts/ui-screens.cjs after`, compare `work/screens/*`; for 3D also `node scripts/space-demo.cjs <name>` |
 
+After a pointer drag or a cancelled drag, dnd-kit swallows clicks for ~50 ms (so the release does not open a card). Scenarios must wait (`settleDrag()` in `ui-test.cjs` / `tasks-view-test.cjs`) before the next click; a "first click after drag does nothing" failure is this, not an app bug — measure the window before changing the app.
+
 A UI scenario that fails once and passes on rerun is not "flaky" by default: rerun 3 times and, if it keeps failing, compare against the previous commit before blaming the test.
 
 ## 3. Rebuilding the EXE

@@ -53,6 +53,13 @@ async function drag(source, target) {
   });
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 24 });
   await page.mouse.up();
+  await settleDrag();
+}
+// dnd-kit swallows clicks for 50 ms after a drop or cancel (so releasing the mouse
+// does not open a card). Users never click that fast; tests must wait it out.
+async function settleDrag() {
+  await page.locator('.board-canvas[aria-busy="false"]').waitFor();
+  await page.waitForTimeout(120);
 }
 (async () => {
   try {
