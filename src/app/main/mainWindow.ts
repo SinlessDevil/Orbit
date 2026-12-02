@@ -21,13 +21,13 @@ export function createMainWindow(deps: {
     height: 940,
     minWidth: 900,
     minHeight: 650,
-    backgroundColor: "#07090d", // Orbit --gray-01, shown before the renderer paints
+    backgroundColor: "#0b1019", // Orbit --gray-01, shown before the renderer paints
     title: deps.title,
     autoHideMenuBar: true,
     // Orbit title bar: the renderer draws its own strip (WindowTitleBar);
     // Windows keeps native caption buttons, drawn in Orbit colors.
     titleBarStyle: "hidden",
-    titleBarOverlay: { color: "#0a0d12", symbolColor: "#9aa3b2", height: 32 },
+    titleBarOverlay: { color: "#0d121b", symbolColor: "#9aa3b2", height: 32 },
     webPreferences: {
       preload: path.join(deps.preloadDir, "preload.cjs"),
       nodeIntegration: false,

@@ -63,15 +63,57 @@ const VIEWPORT = { width: 1584, height: 890 };
       Planning: await label("Planning", "violet"),
       Assets: await label("Assets", "sage"),
     };
+    // Small round "photo" thumbnails like the reference, drawn in the renderer.
+    let hue = 260;
+    const makeImage = async () => {
+      hue = (hue + 83) % 360;
+      const dataUrl = await page.evaluate((h) => {
+        const c = document.createElement("canvas");
+        c.width = c.height = 120;
+        const g = c.getContext("2d");
+        const grad = g.createLinearGradient(0, 0, 0, 120);
+        grad.addColorStop(0, `hsl(${h},55%,62%)`);
+        grad.addColorStop(1, `hsl(${(h + 50) % 360},45%,18%)`);
+        g.fillStyle = grad;
+        g.fillRect(0, 0, 120, 120);
+        g.fillStyle = `hsla(${(h + 180) % 360},60%,70%,0.6)`;
+        g.beginPath();
+        g.arc(70, 50, 22, 0, Math.PI * 2);
+        g.fill();
+        return c.toDataURL("image/png");
+      }, hue);
+      const file = path.join(dataDir, `thumb-${hue}.png`);
+      fs.writeFileSync(file, Buffer.from(dataUrl.split(",")[1], "base64"));
+      return file;
+    };
+    const description = {
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "Notes" }] },
+      ],
+    };
     const card = async (listId, title, tag, due, isDone) => {
       s = await mutate("card.create", { listId, title });
       const id = s.cards.filter((c) => c.title === title).at(-1).id;
-      await mutate("card.update", { id, due, done: isDone });
+      await mutate("card.update", {
+        id,
+        due,
+        done: isDone,
+        description: JSON.stringify(description),
+      });
       await mutate("card.label", {
         cardId: id,
         labelId: labels[tag],
         enabled: true,
       });
+      const file = await makeImage();
+      await app.evaluate(({ dialog }, f) => {
+        dialog.showOpenDialog = async () => ({
+          canceled: false,
+          filePaths: [f],
+        });
+      }, file);
+      await page.evaluate((cardId) => window.workspace.addFiles(cardId), id);
     };
     await card(
       todo.id,

@@ -61,14 +61,14 @@
   display: flex;
   justify-content: flex-start;
   gap: 10px;
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: -0.1px;
-  padding: 22px 8px;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.2px;
+  padding: 24px 8px;
   background: transparent;
   border: 0;
   border-radius: 0;
-  min-height: 77px;
+  min-height: 86px;
   color: var(--gray-18);
 }
 .brand:hover {
@@ -78,8 +78,8 @@
 .brand-mark {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 42px;
+  height: 42px;
   background:
     linear-gradient(150deg, var(--frost-04), transparent 55%),
     linear-gradient(160deg, var(--green-04), var(--gray-02));
@@ -101,11 +101,12 @@
   min-width: 0;
   background: transparent;
   border-color: transparent;
-  border-radius: 8px;
-  font-size: 12px;
-  padding: 8px 4px;
-  color: var(--gray-13);
-  gap: 6px;
+  border-radius: 10px;
+  font-size: 13px;
+  padding: 10px 6px;
+  min-height: 40px;
+  color: var(--gray-15);
+  gap: 7px;
 }
 .workspace-mode-nav button[aria-pressed="true"] {
   background: var(--glass-fill-raised);
@@ -151,12 +152,14 @@
   justify-content: flex-start;
   background: transparent;
   border: 1px solid transparent;
-  gap: 10px;
-  min-height: 37px;
-  padding: 8px 10px;
-  font-size: 14px;
+  gap: 11px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 500;
   text-align: left;
-  color: var(--gray-14);
+  color: var(--gray-16);
 }
 .board-nav-item > span:nth-child(2) {
   min-width: 0;
@@ -215,10 +218,10 @@
   width: 100%;
   background: transparent;
   border-color: transparent;
-  color: var(--gray-13);
-  font-size: 13px;
-  gap: 11px;
-  padding: 9px 10px;
+  color: var(--gray-15);
+  font-size: 14px;
+  gap: 12px;
+  padding: 10px 10px;
 }
 .sidebar-bottom > button:hover {
   background: var(--gray-04);
@@ -238,36 +241,46 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  /* Nebulae (teal top-left, violet bottom-right, navy middle) over a static
-     star field: two tiles of tiny dots with different sizes break up repeats. */
+  /* Local light sources on a deep navy base (not broad washes): a teal
+     light under the top arc, a violet one around the planet, faint diffuse
+     light in the middle, a few blooming stars and a sparse star tile. */
   background:
-    radial-gradient(circle at 30% -12%, var(--glow-08) 0, transparent 38%),
-    radial-gradient(circle at 0 100%, var(--glow-08) 0, transparent 30%),
-    radial-gradient(circle at 100% 100%, var(--glow-07) 0, transparent 42%),
-    radial-gradient(circle at 72% 38%, var(--glow-03) 0, transparent 50%),
+    radial-gradient(
+      circle at 62% 66px,
+      var(--green-16) 0 1.6px,
+      var(--glow-09) 2.5px,
+      var(--glow-01) 9px,
+      transparent 26px
+    ),
+    radial-gradient(
+      circle at 21% 38%,
+      var(--frost-06) 0 1px,
+      var(--glow-01) 3px,
+      transparent 9px
+    ),
+    radial-gradient(
+      circle at 78% 21%,
+      var(--frost-06) 0 1px,
+      var(--glow-06) 3px,
+      transparent 9px
+    ),
+    radial-gradient(
+      circle at 47% 83%,
+      var(--frost-05) 0 1px,
+      var(--glow-06) 3px,
+      transparent 8px
+    ),
+    radial-gradient(ellipse 22% 16% at 40% 6%, var(--glow-08), transparent),
+    radial-gradient(ellipse 18% 22% at 90% 66%, var(--glow-07), transparent),
+    radial-gradient(ellipse 22% 28% at 0 100%, var(--glow-08), transparent),
+    radial-gradient(ellipse 45% 40% at 55% 45%, var(--glow-03), transparent),
     radial-gradient(
       circle at 18% 22%,
-      var(--frost-06) 0 1px,
-      transparent 1.6px
-    ),
-    radial-gradient(
-      circle at 63% 71%,
-      var(--frost-05) 0 1px,
-      transparent 1.6px
-    ),
-    radial-gradient(
-      circle at 86% 14%,
       var(--frost-05) 0 0.8px,
       transparent 1.4px
     ),
     radial-gradient(
-      circle at 41% 52%,
-      var(--frost-04) 0 0.8px,
-      transparent 1.4px
-    ),
-    radial-gradient(circle at 9% 83%, var(--frost-05) 0 1px, transparent 1.6px),
-    radial-gradient(
-      circle at 74% 92%,
+      circle at 63% 71%,
       var(--frost-04) 0 0.8px,
       transparent 1.4px
     ),
@@ -277,12 +290,12 @@
     auto,
     auto,
     auto,
-    337px 291px,
-    337px 291px,
-    337px 291px,
-    523px 449px,
-    523px 449px,
-    523px 449px,
+    auto,
+    auto,
+    auto,
+    auto,
+    611px 523px,
+    611px 523px,
     auto;
 }
 /* Orbit decor: thin arcs drawn inside the element bounds (no overflow),
@@ -302,21 +315,26 @@
     var(--glow-04) 880px,
     transparent 882px
   );
+  /* Uneven brightness along the arc: bright near the star, faded elsewhere. */
   mask-image: linear-gradient(
     90deg,
-    transparent 8%,
-    black 40%,
-    black 60%,
-    transparent 92%
+    transparent 6%,
+    var(--overlay-02) 28%,
+    black 52%,
+    black 64%,
+    var(--overlay-02) 80%,
+    transparent 96%
   );
 }
 .workspace-main::after {
   background:
     radial-gradient(
       circle at 91% 64%,
-      var(--violet-04) 0 2.5px,
-      var(--glow-05) 4px,
-      transparent 12px
+      var(--violet-02) 0 2px,
+      var(--violet-04) 3px,
+      var(--glow-05) 7px,
+      var(--glow-02) 18px,
+      transparent 40px
     ),
     radial-gradient(
       circle at 104% 108%,
@@ -326,8 +344,8 @@
     );
 }
 .workspace-topbar {
-  height: 54px;
-  min-height: 54px;
+  height: 62px;
+  min-height: 62px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -339,8 +357,8 @@
   display: flex;
   gap: 10px;
   align-items: center;
-  color: var(--gray-11);
-  font-size: 12px;
+  color: var(--gray-13);
+  font-size: 13px;
   min-width: 0;
 }
 .workspace-location > span:last-child {

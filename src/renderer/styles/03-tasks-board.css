@@ -4,7 +4,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 25px 28px 16px;
+  padding: 30px 28px 20px;
   gap: 16px;
 }
 .board-heading {
@@ -21,11 +21,15 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.board-heading .favorite {
+  color: var(--green-13);
+}
 .favorite.is-favorite {
-  color: var(--amber-03);
+  color: var(--green-15);
 }
 .favorite.is-favorite svg {
-  fill: var(--amber-03);
+  fill: var(--green-15);
+  filter: drop-shadow(0 0 5px var(--glow-04));
 }
 .board-tools {
   display: flex;
@@ -33,16 +37,16 @@
   gap: 9px;
 }
 .board-tools > .quiet-button {
-  font-size: 13px;
-  padding: 6px 10px;
-  min-height: 31px;
-  color: var(--gray-15);
+  font-size: 14px;
+  padding: 8px 14px;
+  min-height: 40px;
+  color: var(--gray-16);
 }
 .board-filterbar {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 0 28px 22px;
+  padding: 0 28px 28px;
 }
 .search-input {
   display: flex;
@@ -57,7 +61,7 @@
   border-radius: 9px;
   padding: 0 10px;
   color: var(--gray-11);
-  height: 34px;
+  height: 38px;
 }
 .search-input > input {
   width: 100%;
@@ -80,7 +84,7 @@
 }
 .board-filterbar > select {
   font-size: 13px;
-  height: 34px;
+  height: 38px;
   padding: 5px 8px;
   border-radius: 9px;
   background: var(--glass-fill);
@@ -108,14 +112,15 @@
   max-height: 100%;
   display: flex;
   flex-direction: column;
-  background: var(--glass-fill);
+  background:
+    linear-gradient(180deg, var(--frost-02), transparent 35%), var(--glass-03);
   border: 1px solid var(--glass-border);
   border-radius: 14px;
   box-shadow:
     var(--glass-highlight),
     0 18px 44px var(--overlay-02);
   backdrop-filter: var(--glass-blur);
-  padding: 8px;
+  padding: 10px;
   position: relative;
 }
 .board-column.drop-target {
@@ -125,8 +130,8 @@
   display: flex;
   align-items: center;
   gap: 3px;
-  padding: 3px 0 7px;
-  min-height: 37px;
+  padding: 4px 0 10px;
+  min-height: 42px;
 }
 .board-column .column-drag {
   width: 19px;
@@ -169,7 +174,7 @@
 .column-cards {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   min-height: 22px;
   overflow-y: auto;
   overflow-x: hidden;

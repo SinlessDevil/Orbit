@@ -7,17 +7,30 @@
   justify-content: center;
   overflow: hidden;
   isolation: isolate;
+  /* Local light sources and blooming stars on deep navy, like the board. */
   background:
     radial-gradient(
       ellipse 16% 7% at 50% 26%,
       var(--glow-09) 0,
       transparent 100%
     ),
-    radial-gradient(circle at 50% 30%, var(--glow-08) 0, transparent 34%),
-    radial-gradient(circle at 85% 72%, var(--glow-07) 0, transparent 40%),
-    radial-gradient(circle at 4% 96%, var(--glow-08) 0, transparent 34%),
-    radial-gradient(circle at 18% 28%, var(--glow-03) 0, transparent 40%),
-    radial-gradient(circle at 70% 14%, var(--glow-03) 0, transparent 26%),
+    radial-gradient(
+      circle at 58% 9%,
+      var(--frost-06) 0 1px,
+      var(--glow-06) 3px,
+      transparent 9px
+    ),
+    radial-gradient(
+      circle at 8% 47%,
+      var(--frost-06) 0 1px,
+      var(--glow-06) 3px,
+      transparent 9px
+    ),
+    radial-gradient(ellipse 20% 16% at 50% 30%, var(--glow-08), transparent),
+    radial-gradient(ellipse 16% 20% at 84% 64%, var(--glow-07), transparent),
+    radial-gradient(ellipse 14% 16% at 14% 32%, var(--glow-03), transparent),
+    radial-gradient(ellipse 12% 14% at 72% 12%, var(--glow-03), transparent),
+    radial-gradient(ellipse 18% 20% at 2% 98%, var(--glow-06), transparent),
     var(--gray-01);
 }
 .welcome-orbits {

@@ -102,14 +102,18 @@ export function CardFace({
       {" "}
       {summary.cover?.hasPreview && (
         <img
-          className="task-cover"
+          className="task-thumb"
           src={media(summary.cover.blobHash)}
           alt=""
           loading="lazy"
           draggable={false}
         />
       )}
-      <div className="task-card-content">
+      <div
+        className={
+          "task-card-content" + (summary.cover?.hasPreview ? " has-thumb" : "")
+        }
+      >
         <div className="task-title-row">
           <CompletionToggle
             done={card.done}
