@@ -135,7 +135,7 @@ MyWorkspace/
 │     ├─ styles.css                 imports styles/ parts in cascade order
 │     └─ styles/                    00-tokens … 12-motion: Orbit tokens (incl. glass/frost recipe), base, shell, welcome, Tasks board/tiles/card, editor, panels, responsive, preview, motion
 ├─ tests/                          model, persistence, localization, and Tasks invariant checks
-├─ scripts/                        build tools, Electron checks, ui-screens.cjs reference screenshots
+├─ scripts/                        build tools, Electron checks, ui-screens.cjs reference screenshots, orbit-compare.cjs design comparison
 ├─ assets/app.ico                  application icon
 ├─ index.html                      local renderer entry point and CSP
 ├─ vite.config.ts                  renderer build

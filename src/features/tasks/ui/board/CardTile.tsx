@@ -110,15 +110,6 @@ export function CardFace({
         />
       )}
       <div className="task-card-content">
-        {summary.labels.length > 0 && (
-          <div className="task-labels">
-            {summary.labels.map((l) => (
-              <span className={"label-fill label-" + l.color} key={l.id}>
-                {l.title}
-              </span>
-            ))}
-          </div>
-        )}
         <div className="task-title-row">
           <CompletionToggle
             done={card.done}
@@ -142,8 +133,18 @@ export function CardFace({
             </button>
           )}
         </div>
-        {summary.hasIndicators && (
+        {(summary.hasIndicators || summary.labels.length > 0) && (
           <div className="task-indicators">
+            {summary.hasDescription && (
+              <span title={translateText("Есть описание")}>
+                <AlignLeft size={14} />
+              </span>
+            )}
+            {summary.labels.map((l) => (
+              <span className={"label-fill label-" + l.color} key={l.id}>
+                {l.title}
+              </span>
+            ))}
             {card.due && (
               <span
                 className={
@@ -159,11 +160,6 @@ export function CardFace({
               >
                 <CalendarDays size={12} />
                 {shortDate(card.due, data.settings.language)}
-              </span>
-            )}
-            {summary.hasDescription && (
-              <span title={translateText("Есть описание")}>
-                <AlignLeft size={13} />
               </span>
             )}
             {summary.checklistTotal > 0 && (

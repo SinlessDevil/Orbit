@@ -8,7 +8,7 @@
   background: var(--gray-02);
   border-bottom: 1px solid var(--gray-04);
   color: var(--gray-14);
-  font-size: 12px;
+  font-size: 13px;
   user-select: none;
   -webkit-app-region: drag;
 }
@@ -47,8 +47,8 @@
   overflow: hidden;
 }
 .sidebar {
-  width: 224px;
-  min-width: 224px;
+  width: 272px;
+  min-width: 272px;
   background:
     radial-gradient(circle at 0 92%, var(--glow-01) 0, transparent 34%),
     var(--sidebar);
@@ -61,7 +61,7 @@
   display: flex;
   justify-content: flex-start;
   gap: 10px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: -0.1px;
   padding: 22px 8px;
@@ -102,7 +102,7 @@
   background: transparent;
   border-color: transparent;
   border-radius: 8px;
-  font-size: 11px;
+  font-size: 12px;
   padding: 8px 4px;
   color: var(--gray-13);
   gap: 6px;
@@ -124,7 +124,7 @@
   justify-content: space-between;
   padding: 17px 7px 7px;
   color: var(--gray-10);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 1.1px;
   font-weight: 600;
 }
@@ -143,7 +143,7 @@
   gap: 7px;
   align-items: center;
   padding: 9px 10px 6px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--gray-13);
 }
 .board-nav-item {
@@ -154,7 +154,7 @@
   gap: 10px;
   min-height: 37px;
   padding: 8px 10px;
-  font-size: 13px;
+  font-size: 14px;
   text-align: left;
   color: var(--gray-14);
 }
@@ -198,7 +198,7 @@
   background: transparent;
   border: 0;
   padding: 7px 10px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--gray-13);
 }
 .sidebar-add:hover {
@@ -216,7 +216,7 @@
   background: transparent;
   border-color: transparent;
   color: var(--gray-13);
-  font-size: 12px;
+  font-size: 13px;
   gap: 11px;
   padding: 9px 10px;
 }
@@ -228,7 +228,7 @@
   align-items: center;
   gap: 7px;
   padding: 17px 10px 1px;
-  font-size: 10px;
+  font-size: 11px;
   color: var(--green-08);
 }
 .workspace-main {
@@ -340,7 +340,7 @@
   gap: 10px;
   align-items: center;
   color: var(--gray-11);
-  font-size: 11px;
+  font-size: 12px;
   min-width: 0;
 }
 .workspace-location > span:last-child {
@@ -355,6 +355,6 @@
   align-items: center;
   gap: 6px;
   color: var(--green-09);
-  font-size: 10px;
+  font-size: 11px;
   white-space: nowrap;
 }

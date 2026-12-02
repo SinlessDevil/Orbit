@@ -8,7 +8,12 @@
   overflow: hidden;
   isolation: isolate;
   background:
-    radial-gradient(circle at 50% 30%, var(--glow-08) 0, transparent 30%),
+    radial-gradient(
+      ellipse 16% 7% at 50% 26%,
+      var(--glow-09) 0,
+      transparent 100%
+    ),
+    radial-gradient(circle at 50% 30%, var(--glow-08) 0, transparent 34%),
     radial-gradient(circle at 85% 72%, var(--glow-07) 0, transparent 40%),
     radial-gradient(circle at 4% 96%, var(--glow-08) 0, transparent 34%),
     radial-gradient(circle at 18% 28%, var(--glow-03) 0, transparent 40%),
@@ -86,8 +91,9 @@
     linear-gradient(180deg, var(--frost-03), var(--frost-01)), var(--glass-03);
   box-shadow: var(--glass-highlight);
   backdrop-filter: var(--glass-blur);
-  color: var(--gray-16);
-  font-size: 13px;
+  color: var(--gray-17);
+  font-size: 14px;
+  padding: 8px 15px;
 }
 .orbit-chip::before {
   content: "";
@@ -123,21 +129,23 @@
 /* Glass card: translucent fill (padding-box) over a mint-to-violet
    gradient that shows only in the 1px transparent border (border-box). */
 .welcome-card {
-  width: min(600px, calc(100vw - 48px));
-  padding: 38px 44px 36px;
+  width: min(680px, calc(100vw - 48px));
+  padding: 44px 52px 40px;
   border-radius: 30px;
   border: 1px solid transparent;
   background:
     radial-gradient(circle at 50% 0, var(--glow-01), transparent 55%)
       padding-box,
-    linear-gradient(180deg, var(--frost-02), transparent 60%) padding-box,
+    linear-gradient(180deg, var(--frost-01), transparent 50%) padding-box,
     linear-gradient(var(--glass-01), var(--glass-01)) padding-box,
     linear-gradient(
-        135deg,
-        var(--glow-04),
-        var(--frost-03) 40%,
-        var(--frost-02) 60%,
-        var(--glow-05)
+        140deg,
+        var(--green-12),
+        var(--glow-04) 22%,
+        var(--frost-03) 45%,
+        var(--frost-03) 60%,
+        var(--glow-05) 80%,
+        var(--violet-04)
       )
       border-box;
   box-shadow:
@@ -146,29 +154,32 @@
     0 0 60px var(--glow-06);
   backdrop-filter: var(--glass-blur);
 }
-/* Glowing arc over the top edge of the card, as in the reference. */
+/* Glow on the top edge of the card, as in the reference: a bright band that
+   sits on the border itself and dissolves into it at both ends. */
 .welcome-card::before {
   content: "";
   position: absolute;
-  left: 22%;
-  right: 22%;
-  top: -10px;
-  height: 40px;
-  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
-  border-top: 2px solid var(--green-13);
-  box-shadow: 0 -6px 22px var(--glow-04);
-  mask-image: linear-gradient(
+  left: 18%;
+  right: 18%;
+  top: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(
     90deg,
     transparent,
-    black 30%,
-    black 70%,
+    var(--green-13) 35%,
+    var(--green-14) 50%,
+    var(--green-13) 65%,
     transparent
   );
+  box-shadow:
+    0 0 14px 1px var(--glow-04),
+    0 -6px 30px 4px var(--glow-01);
   pointer-events: none;
 }
 .welcome-mark {
-  width: 96px;
-  height: 96px;
+  width: 116px;
+  height: 116px;
   display: grid;
   place-items: center;
   border: 1px solid var(--frost-05);
@@ -184,18 +195,19 @@
   margin-bottom: 30px;
 }
 .welcome-content .eyebrow {
-  color: var(--green-13);
-  letter-spacing: 3px;
+  color: var(--gray-16);
+  font-size: 13px;
+  letter-spacing: 3.5px;
 }
 .welcome-content h1 {
-  font-size: 48px;
-  letter-spacing: -1.2px;
+  font-size: 58px;
+  letter-spacing: -1.4px;
   font-weight: 650;
   margin-top: 10px;
   color: var(--gray-18);
 }
 .welcome-content p {
-  font-size: 15px;
+  font-size: 18px;
   color: var(--gray-14);
   margin-top: 14px;
 }
@@ -205,9 +217,9 @@
   color: var(--accent-text);
   border: 0;
   border-radius: 10px;
-  min-width: 170px;
-  padding: 12px 22px;
-  font-size: 15px;
+  min-width: 210px;
+  padding: 15px 26px;
+  font-size: 18px;
   font-weight: 650;
   gap: 23px;
   box-shadow: 0 0 30px var(--glow-04);
@@ -219,10 +231,10 @@
 .welcome-skip {
   display: flex;
   align-items: center;
-  gap: 9px;
-  font-size: 13px;
-  color: var(--gray-14);
-  margin-top: 20px;
+  gap: 10px;
+  font-size: 15px;
+  color: var(--gray-15);
+  margin-top: 22px;
 }
 .welcome-screen > footer {
   position: absolute;

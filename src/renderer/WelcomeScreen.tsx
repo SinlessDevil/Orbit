@@ -21,7 +21,7 @@ export function WelcomeScreen({
       </div>
       <div className="welcome-content welcome-card">
         <div className="welcome-mark">
-          <BrandMark size={44} />
+          <BrandMark size={58} />
         </div>
         <div className="eyebrow">
           {translateText("ПРОСТРАНСТВО ДЛЯ ВАШИХ ИДЕЙ")}

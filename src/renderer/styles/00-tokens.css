@@ -95,6 +95,7 @@
   --glow-06: #77f0c60f;
   --glow-07: #6b3df540;
   --glow-08: #2fb39a2e;
+  --glow-09: #77f0c680;
 }
 :root {
   /* Inter is bundled locally (@fontsource-variable/inter, OFL); Segoe UI is the fallback. */
