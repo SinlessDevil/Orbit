@@ -1,7 +1,8 @@
-import { CheckSquare, ChevronRight, Orbit } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useTranslator } from "../platform/localization/presentation/LanguageProvider";
 import { BrandMark } from "./BrandMark";
 import { LanguageSelect } from "./i18n";
+import { WelcomeOrbits } from "./WelcomeOrbits";
 
 export function WelcomeScreen({
   showWelcome,
@@ -21,7 +22,7 @@ export function WelcomeScreen({
       </div>
       <div className="welcome-content welcome-card">
         <div className="welcome-mark">
-          <BrandMark size={58} />
+          <BrandMark size={80} />
         </div>
         <div className="eyebrow">
           {translateText("ПРОСТРАНСТВО ДЛЯ ВАШИХ ИДЕЙ")}
@@ -32,7 +33,7 @@ export function WelcomeScreen({
         </p>
         <button type="button" className="welcome-start" onClick={onStart}>
           {translateText("Начать")}
-          <ChevronRight size={17} />
+          <ChevronRight size={20} />
         </button>
         <label className="welcome-skip">
           <input
@@ -43,37 +44,10 @@ export function WelcomeScreen({
           {translateText("В следующий раз сразу открывать доски")}
         </label>
       </div>
-      <footer>
+      <footer className="welcome-footer">
         <span className="local-dot" />
         {translateText("Всё хранится на вашем компьютере")}
       </footer>
     </main>
-  );
-}
-
-/** Decorative orbits with the two sections; not interactive. */
-function WelcomeOrbits() {
-  const translateText = useTranslator();
-  return (
-    <div className="welcome-orbits" aria-hidden="true">
-      <span className="orbit-ring ring-1" />
-      <span className="orbit-ring ring-2" />
-      <span className="orbit-ring ring-3" />
-      <span className="orbit-star star-1" />
-      <span className="orbit-star star-2 violet" />
-      <span className="orbit-star star-3" />
-      <span className="orbit-star star-4 violet" />
-      <span className="orbit-star star-5 violet" />
-      <span className="orbit-chip chip-tasks">
-        <i className="orbit-node" />
-        <CheckSquare size={14} />
-        {translateText("Задачи")}
-      </span>
-      <span className="orbit-chip chip-space">
-        <i className="orbit-node" />
-        <Orbit size={14} />
-        {translateText("Созвездия")}
-      </span>
-    </div>
   );
 }

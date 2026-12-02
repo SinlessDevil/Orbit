@@ -63,26 +63,27 @@ const VIEWPORT = { width: 1584, height: 890 };
       Planning: await label("Planning", "violet"),
       Assets: await label("Assets", "sage"),
     };
-    // Small round "photo" thumbnails like the reference, drawn in the renderer.
-    let hue = 260;
-    const makeImage = async () => {
-      hue = (hue + 83) % 360;
-      const dataUrl = await page.evaluate((h) => {
-        const c = document.createElement("canvas");
-        c.width = c.height = 120;
-        const g = c.getContext("2d");
-        const grad = g.createLinearGradient(0, 0, 0, 120);
-        grad.addColorStop(0, `hsl(${h},55%,62%)`);
-        grad.addColorStop(1, `hsl(${(h + 50) % 360},45%,18%)`);
-        g.fillStyle = grad;
-        g.fillRect(0, 0, 120, 120);
-        g.fillStyle = `hsla(${(h + 180) % 360},60%,70%,0.6)`;
-        g.beginPath();
-        g.arc(70, 50, 22, 0, Math.PI * 2);
-        g.fill();
-        return c.toDataURL("image/png");
-      }, hue);
-      const file = path.join(dataDir, `thumb-${hue}.png`);
+    // Real photos as covers (the reference shows real miniature images):
+    // the local Welcome preview images, copied in as card attachments.
+    const photos = path.join(root, "src", "renderer", "assets", "orbit");
+    // Converted to PNG in the renderer: Electron's nativeImage makes no
+    // preview for WebP attachments.
+    const photo = async (name) => {
+      const webp = fs.readFileSync(path.join(photos, name + ".webp"));
+      const dataUrl = await page.evaluate(
+        async (src) => {
+          const img = new Image();
+          img.src = src;
+          await img.decode();
+          const c = document.createElement("canvas");
+          c.width = img.naturalWidth;
+          c.height = img.naturalHeight;
+          c.getContext("2d").drawImage(img, 0, 0);
+          return c.toDataURL("image/png");
+        },
+        "data:image/webp;base64," + webp.toString("base64"),
+      );
+      const file = path.join(dataDir, name + ".png");
       fs.writeFileSync(file, Buffer.from(dataUrl.split(",")[1], "base64"));
       return file;
     };
@@ -92,7 +93,7 @@ const VIEWPORT = { width: 1584, height: 890 };
         { type: "paragraph", content: [{ type: "text", text: "Notes" }] },
       ],
     };
-    const card = async (listId, title, tag, due, isDone) => {
+    const card = async (listId, title, tag, due, isDone, image) => {
       s = await mutate("card.create", { listId, title });
       const id = s.cards.filter((c) => c.title === title).at(-1).id;
       await mutate("card.update", {
@@ -106,7 +107,7 @@ const VIEWPORT = { width: 1584, height: 890 };
         labelId: labels[tag],
         enabled: true,
       });
-      const file = await makeImage();
+      const file = await photo(image);
       await app.evaluate(({ dialog }, f) => {
         dialog.showOpenDialog = async () => ({
           canceled: false,
@@ -121,6 +122,7 @@ const VIEWPORT = { width: 1584, height: 890 };
       "Design",
       "2027-01-28",
       true,
+      "galaxy",
     );
     await card(
       todo.id,
@@ -128,16 +130,32 @@ const VIEWPORT = { width: 1584, height: 890 };
       "Dev",
       "2027-02-02",
       false,
+      "mountains",
     );
-    await card(progress.id, "Project setup", "Setup", "2027-01-20", true);
+    await card(
+      progress.id,
+      "Project setup",
+      "Setup",
+      "2027-01-20",
+      true,
+      "leaves",
+    );
     await card(
       progress.id,
       "Define requirements",
       "Planning",
       "2027-01-22",
       true,
+      "galaxy",
     );
-    await card(done.id, "Create level assets", "Assets", "2027-02-05", false);
+    await card(
+      done.id,
+      "Create level assets",
+      "Assets",
+      "2027-02-05",
+      false,
+      "dunes",
+    );
     await mutate("settings.update", {
       showWelcome: false,
       lastBoardId: board.id,

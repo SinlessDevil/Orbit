@@ -1,4 +1,5 @@
-/* Welcome screen: Orbit card, decorative orbits and section chips. */
+/* Welcome screen: background lights, the Glass Panel card and its content.
+   The decorative constellation is in 02-welcome-orbits.css. */
 .welcome-screen {
   position: relative;
   min-height: calc(100vh - var(--titlebar-height));
@@ -7,130 +8,14 @@
   justify-content: center;
   overflow: hidden;
   isolation: isolate;
-  /* Local light sources and blooming stars on deep navy, like the board. */
+  /* Deep navy with weak local color transitions; bright points are SVG. */
   background:
-    radial-gradient(
-      ellipse 16% 7% at 50% 26%,
-      var(--glow-09) 0,
-      transparent 100%
-    ),
-    radial-gradient(
-      circle at 58% 9%,
-      var(--frost-06) 0 1px,
-      var(--glow-06) 3px,
-      transparent 9px
-    ),
-    radial-gradient(
-      circle at 8% 47%,
-      var(--frost-06) 0 1px,
-      var(--glow-06) 3px,
-      transparent 9px
-    ),
-    radial-gradient(ellipse 20% 16% at 50% 30%, var(--glow-08), transparent),
-    radial-gradient(ellipse 16% 20% at 84% 64%, var(--glow-07), transparent),
+    radial-gradient(ellipse 18% 20% at 84% 62%, var(--glow-02), transparent),
     radial-gradient(ellipse 14% 16% at 14% 32%, var(--glow-03), transparent),
-    radial-gradient(ellipse 12% 14% at 72% 12%, var(--glow-03), transparent),
+    radial-gradient(ellipse 12% 14% at 72% 14%, var(--glow-03), transparent),
+    radial-gradient(ellipse 30% 30% at 50% 45%, var(--glow-11), transparent),
     radial-gradient(ellipse 18% 20% at 2% 98%, var(--glow-06), transparent),
     var(--gray-01);
-}
-.welcome-orbits {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-}
-.orbit-ring {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  border-radius: 50%;
-  border: 1px solid var(--frost-03);
-  transform: translate(-50%, -50%);
-}
-.ring-1 {
-  width: min(760px, 92vw);
-  height: min(760px, 92vw);
-}
-.ring-2 {
-  width: min(1060px, 130vw);
-  height: min(1060px, 130vw);
-  border-color: var(--glow-04);
-}
-.ring-3 {
-  width: min(1380px, 170vw);
-  height: min(1380px, 170vw);
-}
-.orbit-star {
-  position: absolute;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--green-15);
-  box-shadow: 0 0 12px 3px var(--glow-04);
-}
-.orbit-star.violet {
-  background: var(--violet-04);
-  box-shadow: 0 0 10px 2px var(--glow-05);
-}
-.star-1 {
-  left: 30%;
-  top: 18%;
-}
-.star-2 {
-  left: 76%;
-  top: 56%;
-}
-.star-3 {
-  left: 69%;
-  top: 16%;
-}
-.star-4 {
-  left: 31%;
-  top: 82%;
-}
-.star-5 {
-  left: 12%;
-  top: 46%;
-}
-.orbit-chip {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 7px 13px;
-  border: 1px solid var(--frost-04);
-  border-radius: 999px;
-  background:
-    linear-gradient(180deg, var(--frost-03), var(--frost-01)), var(--glass-03);
-  box-shadow: var(--glass-highlight);
-  backdrop-filter: var(--glass-blur);
-  color: var(--gray-17);
-  font-size: 14px;
-  padding: 8px 15px;
-}
-.orbit-chip::before {
-  content: "";
-  position: absolute;
-  left: -15px;
-  width: 15px;
-  border-top: 1px solid var(--glow-04);
-}
-.orbit-node {
-  position: absolute;
-  left: -22px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--green-15);
-  box-shadow: 0 0 12px 3px var(--glow-04);
-}
-.chip-tasks {
-  left: 19%;
-  top: 31%;
-}
-.chip-space {
-  left: 16%;
-  top: 67%;
 }
 .welcome-content {
   position: relative;
@@ -139,127 +24,149 @@
   align-items: center;
   text-align: center;
 }
-/* Glass card: translucent fill (padding-box) over a mint-to-violet
-   gradient that shows only in the 1px transparent border (border-box). */
+/* Glass Panel with its own light sources: mint light around the logo,
+   a violet reflex in the bottom-right corner; the middle stays neutral. */
 .welcome-card {
-  width: min(680px, calc(100vw - 48px));
-  padding: 44px 52px 40px;
-  border-radius: 30px;
+  width: min(615px, calc(100vw - 48px));
+  margin-top: -40px;
+  padding: 30px 40px 43px;
+  border-radius: 34px;
   border: 1px solid transparent;
   background:
-    radial-gradient(circle at 50% 0, var(--glow-01), transparent 55%)
+    radial-gradient(40% 28% at 50% 16%, var(--glow-08), transparent 100%)
       padding-box,
-    linear-gradient(180deg, var(--frost-01), transparent 50%) padding-box,
-    linear-gradient(var(--glass-01), var(--glass-01)) padding-box,
+    radial-gradient(40% 34% at 100% 100%, var(--glow-02), transparent 100%)
+      padding-box,
+    linear-gradient(var(--gray-02), var(--gray-02)) padding-box,
     linear-gradient(
-        140deg,
+        160deg,
         var(--green-12),
-        var(--glow-04) 22%,
-        var(--frost-03) 45%,
-        var(--frost-03) 60%,
-        var(--glow-05) 80%,
+        var(--green-07) 25%,
+        var(--frost-03) 50%,
+        var(--frost-03) 70%,
         var(--violet-04)
       )
       border-box;
   box-shadow:
-    inset 0 1px 0 var(--frost-04),
-    0 30px 90px var(--overlay-04),
-    0 0 60px var(--glow-06);
+    var(--depth-edges),
+    inset 0 -1px 1px var(--glow-10),
+    inset 0 -30px 50px var(--overlay-08),
+    0 2px 6px var(--overlay-07),
+    0 30px 90px var(--overlay-04);
   backdrop-filter: var(--glass-blur);
 }
-/* Glow on the top edge of the card, as in the reference: a bright band that
-   sits on the border itself and dissolves into it at both ends. */
+/* Bright band where the mint light meets the top edge. */
 .welcome-card::before {
   content: "";
   position: absolute;
-  left: 18%;
-  right: 18%;
+  left: 30%;
+  right: 30%;
   top: -1px;
-  height: 2px;
-  border-radius: 2px;
+  height: 1px;
   background: linear-gradient(
     90deg,
     transparent,
-    var(--green-13) 35%,
+    var(--green-13) 40%,
     var(--green-14) 50%,
-    var(--green-13) 65%,
+    var(--green-13) 60%,
     transparent
   );
-  box-shadow:
-    0 0 14px 1px var(--glow-04),
-    0 -6px 30px 4px var(--glow-01);
+  box-shadow: 0 0 12px 1px var(--glow-04);
   pointer-events: none;
 }
 .welcome-mark {
-  width: 116px;
-  height: 116px;
+  width: 120px;
+  height: 120px;
   display: grid;
   place-items: center;
-  border: 1px solid var(--frost-05);
-  background:
-    linear-gradient(150deg, var(--frost-04), transparent 50%),
-    linear-gradient(160deg, var(--green-04), var(--gray-02));
-  color: var(--green-15);
+  border: 1px solid transparent;
+  background: var(--mat-logo-bg);
+  color: var(--green-14);
   border-radius: 26px;
   box-shadow:
-    inset 0 1px 0 var(--frost-05),
-    0 0 50px var(--glow-04),
-    inset 0 0 24px var(--glow-01);
-  margin-bottom: 30px;
+    var(--mat-logo-shadow),
+    0 0 60px var(--glow-01);
+}
+.welcome-mark .brand-orbit {
+  filter: drop-shadow(0 0 6px var(--glow-04));
 }
 .welcome-content .eyebrow {
-  color: var(--gray-16);
-  font-size: 13px;
-  letter-spacing: 3.5px;
+  margin-top: 32px;
+  color: var(--green-13);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 4px;
 }
 .welcome-content h1 {
-  font-size: 58px;
-  letter-spacing: -1.4px;
-  font-weight: 650;
-  margin-top: 10px;
+  font-size: 56px;
+  line-height: 1.1;
+  letter-spacing: -1.2px;
+  font-weight: 600;
+  margin-top: 14px;
   color: var(--gray-18);
 }
 .welcome-content p {
-  font-size: 18px;
-  color: var(--gray-14);
-  margin-top: 14px;
+  font-size: 19px;
+  color: var(--gray-15);
+  margin-top: 18px;
 }
 .welcome-content .welcome-start {
-  margin-top: 32px;
-  background: linear-gradient(180deg, var(--green-14), var(--green-15));
+  margin-top: 46px;
+  background: var(--mat-primary-bg);
   color: var(--accent-text);
-  border: 0;
-  border-radius: 10px;
-  min-width: 210px;
-  padding: 15px 26px;
-  font-size: 18px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  min-width: 236px;
+  min-height: 57px;
+  padding: 14px 28px;
+  font-size: 20px;
   font-weight: 650;
-  gap: 23px;
-  box-shadow: 0 0 30px var(--glow-04);
+  gap: 34px;
+  box-shadow: var(--mat-primary-shadow);
 }
 .welcome-content .welcome-start:hover {
-  background: linear-gradient(180deg, var(--green-16), var(--green-14));
-  box-shadow: 0 0 40px var(--glow-04);
+  background: var(--mat-primary-bg-hover);
 }
 .welcome-skip {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 15px;
+  gap: 14px;
+  font-size: 17px;
   color: var(--gray-15);
-  margin-top: 22px;
+  margin-top: 28px;
+  cursor: pointer;
 }
-.welcome-screen > footer {
+.welcome-skip input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+}
+.welcome-skip input[type="checkbox"]:checked::after {
+  left: 6px;
+  top: 2px;
+}
+.welcome-footer {
   position: absolute;
-  bottom: 30px;
+  bottom: 40px;
   display: flex;
-  gap: 7px;
+  gap: 10px;
   align-items: center;
-  color: var(--gray-11);
-  font-size: 11px;
+  color: var(--gray-14);
+  font-size: 15px;
 }
-@media (max-width: 900px) {
-  .orbit-chip {
-    display: none;
-  }
+.welcome-footer .local-dot {
+  width: 8px;
+  height: 8px;
+  background: var(--green-14);
+  box-shadow: 0 0 8px var(--glow-04);
+}
+.welcome-footer::before,
+.welcome-footer::after {
+  content: "";
+  width: 94px;
+  height: 1px;
+  margin: 0 22px;
+  background: linear-gradient(90deg, transparent, var(--frost-05));
+}
+.welcome-footer::after {
+  background: linear-gradient(90deg, var(--frost-05), transparent);
 }

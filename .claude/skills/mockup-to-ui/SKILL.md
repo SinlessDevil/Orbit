@@ -20,7 +20,8 @@ Each color is matched to the nearest opaque token in `src/renderer/styles/00-tok
 
 ## 3. Implement
 - Change token **values** first (retheme), add tokens only when no step fits; never literal hex in rules (`tests/styles.test.ts`).
-- Surfaces: glass recipe `--glass-fill`, `--glass-border`, `--glass-highlight`, `--glass-blur`; card tiles use `--gray-04` with a frost gradient.
+- Surfaces: pick a material from `styles/01-materials.css` (`--mat-panel|surface|card|control|accent|primary-bg` + `-shadow`; transparent 1px border). Tune the material, not single components. A material = base fill + key light top-left + colored reflex bottom-right + edge highlight/bevel/inner depth + contact and ambient shadows.
+- Orbits and star bloom are SVG (`OrbitBackdrop.tsx`, colors in `02-orbits.css`), brightness varies along the path via gradient stops; stars sit on the orbits.
 - Lighting: local `radial-gradient` light sources and bloomed stars, not broad washes; decor in `::before/::after`, `pointer-events: none`, inside element bounds.
 - Motion goes to `styles/12-motion.css`, gated by `prefers-reduced-motion`.
 - Keep file size limits (AGENTS.md); split a CSS part rather than growing one past ~400 lines.

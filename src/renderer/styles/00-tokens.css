@@ -96,6 +96,12 @@
   --glow-07: #6b3df540;
   --glow-08: #2fb39a2e;
   --glow-09: #77f0c680;
+  /* Weak colored reflexes and soft shade for layered materials. */
+  --glow-10: #b58cff1f;
+  --glow-11: #77f0c60a;
+  --glow-12: #8fb4ff1a;
+  --overlay-07: #0000004d;
+  --overlay-08: #0000001f;
 }
 :root {
   /* Inter is bundled locally (@fontsource-variable/inter, OFL); Segoe UI is the fallback. */
@@ -130,4 +136,5 @@
   --glass-border: var(--frost-04);
   --glass-highlight: inset 0 1px 0 var(--frost-04);
   --glass-blur: blur(16px) saturate(140%);
+  /* Layered materials (--mat-*) are composed in 01-materials.css. */
 }

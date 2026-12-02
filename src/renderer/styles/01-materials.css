@@ -1,0 +1,144 @@
+/* Material system: every raised surface is one of six materials.
+   A material is a base fill plus independent light layers, not one gradient
+   that imitates all of the lighting:
+   - key light from the top left (specular wash + brighter top-left edge);
+   - colored reflex from the environment at the bottom right of the edge;
+   - edge highlight on top, soft bevel at the bottom, inner thickness;
+   - contact shadow (close, dark) and ambient shadow (wide, soft).
+   Usage: `background: var(--mat-X-bg); border: 1px solid transparent;
+   box-shadow: var(--mat-X-shadow)`. The edge is the border-box layer that
+   shows through the transparent border, so `border-color` still overrides it
+   (focus, drop targets). Change a material here to change it everywhere. */
+:root {
+  /* Shared depth stacks. */
+  --depth-edges: inset 0 1px 0 var(--frost-04), inset 0 -1px 0 var(--frost-01);
+  --depth-contact: 0 1px 2px var(--overlay-07);
+
+  /* Glass Panel: Welcome card, dialogs, menus. */
+  --mat-panel-bg:
+    radial-gradient(90% 60% at 0 0, var(--frost-02), transparent 70%)
+      padding-box,
+    linear-gradient(180deg, transparent 60%, var(--overlay-08)) padding-box,
+    linear-gradient(var(--glass-01), var(--glass-01)) padding-box,
+    linear-gradient(
+        155deg,
+        var(--frost-05),
+        var(--frost-02) 30%,
+        var(--frost-01) 62%,
+        var(--glow-10)
+      )
+      border-box;
+  --mat-panel-shadow:
+    var(--depth-edges), inset 0 -24px 40px var(--overlay-08),
+    0 2px 6px var(--overlay-07), 0 24px 70px var(--overlay-04);
+
+  /* Glass Surface: board columns, "Add list", side containers. */
+  --mat-surface-bg:
+    radial-gradient(110% 50% at 0 0, var(--frost-02), transparent 70%)
+      padding-box,
+    linear-gradient(var(--glass-03), var(--glass-03)) padding-box,
+    linear-gradient(
+        165deg,
+        var(--frost-04),
+        var(--frost-01) 34%,
+        var(--frost-01) 70%,
+        var(--glow-12)
+      )
+      border-box;
+  --mat-surface-shadow:
+    inset 0 1px 0 var(--frost-03), inset 0 -1px 0 var(--frost-01),
+    var(--depth-contact), 0 18px 44px var(--overlay-02);
+
+  /* Glass Card: task tiles, Welcome chips and previews. Darker than before;
+     brightness comes from the key light, not from a lighter fill. */
+  --mat-card-bg:
+    radial-gradient(130% 110% at 0 0, var(--frost-03), transparent 62%)
+      padding-box,
+    linear-gradient(180deg, transparent 50%, var(--overlay-08)) padding-box,
+    linear-gradient(var(--gray-03), var(--gray-03)) padding-box,
+    linear-gradient(
+        160deg,
+        var(--frost-05),
+        var(--frost-02) 36%,
+        var(--frost-01) 68%,
+        var(--frost-03)
+      )
+      border-box;
+  --mat-card-shadow:
+    var(--depth-edges), inset 0 -8px 16px var(--overlay-08),
+    var(--depth-contact), 0 10px 24px var(--overlay-01);
+
+  /* Glass Control: search, selects, framed secondary buttons. */
+  --mat-control-bg:
+    linear-gradient(180deg, var(--frost-03), var(--frost-01)) padding-box,
+    linear-gradient(var(--glass-03), var(--glass-03)) padding-box,
+    linear-gradient(
+        170deg,
+        var(--frost-05),
+        var(--frost-03) 45%,
+        var(--frost-02) 80%,
+        var(--frost-04)
+      )
+      border-box;
+  --mat-control-bg-hover:
+    linear-gradient(180deg, var(--frost-04), var(--frost-02)) padding-box,
+    linear-gradient(var(--glass-03), var(--glass-03)) padding-box,
+    linear-gradient(170deg, var(--frost-06), var(--frost-04)) border-box;
+  --mat-control-shadow:
+    inset 0 1px 0 var(--frost-03), inset 0 -1px 0 var(--overlay-01),
+    var(--depth-contact), 0 4px 12px var(--overlay-01);
+
+  /* Glass Accent: selected/hovered card, active navigation. Mint edge with
+     an inner reflex of the same light. */
+  --mat-accent-bg:
+    radial-gradient(120% 110% at 0 0, var(--glow-08), transparent 66%)
+      padding-box,
+    linear-gradient(180deg, var(--glow-11), var(--overlay-08)) padding-box,
+    linear-gradient(var(--gray-03), var(--gray-03)) padding-box,
+    linear-gradient(
+        160deg,
+        var(--green-13),
+        var(--green-07) 40%,
+        var(--green-06) 75%,
+        var(--green-10)
+      )
+      border-box;
+  --mat-accent-shadow:
+    inset 0 1px 0 var(--glow-04), inset 0 0 18px var(--glow-06),
+    var(--depth-contact), 0 10px 26px var(--overlay-02), 0 0 22px var(--glow-01);
+
+  /* Logo tile: dark green inner surface, thin light bevel, local mint glow
+     (sidebar brand and Welcome). */
+  --mat-logo-bg:
+    radial-gradient(70% 60% at 50% 45%, var(--glow-08), transparent 75%)
+      padding-box,
+    linear-gradient(160deg, var(--green-03), var(--gray-01) 85%) padding-box,
+    linear-gradient(
+        150deg,
+        var(--green-13),
+        var(--green-06) 35%,
+        var(--green-04) 65%,
+        var(--green-09)
+      )
+      border-box;
+  --mat-logo-shadow:
+    inset 0 1px 0 var(--frost-05), inset 0 0 22px var(--glow-06),
+    inset 0 -6px 14px var(--overlay-07), 0 2px 4px var(--overlay-07),
+    0 0 26px var(--glow-04);
+
+  /* Primary Button: lit mint with a contact shadow and a soft bloom. */
+  --mat-primary-bg:
+    radial-gradient(80% 120% at 30% 0, var(--frost-05), transparent 70%)
+      padding-box,
+    linear-gradient(180deg, var(--green-14), var(--green-15)) padding-box,
+    linear-gradient(180deg, var(--green-16), var(--green-12)) border-box;
+  --mat-primary-bg-hover:
+    radial-gradient(80% 120% at 30% 0, var(--frost-06), transparent 70%)
+      padding-box,
+    linear-gradient(180deg, var(--green-16), var(--green-14)) padding-box,
+    linear-gradient(180deg, var(--gray-19), var(--green-13)) border-box;
+  --mat-primary-shadow:
+    inset 0 1px 0 var(--frost-06), inset 0 -2px 0 var(--overlay-01),
+    0 2px 4px var(--overlay-07), 0 8px 24px var(--glow-04),
+    0 0 36px var(--glow-01);
+}

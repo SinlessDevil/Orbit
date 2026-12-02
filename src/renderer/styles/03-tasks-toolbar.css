@@ -1,0 +1,102 @@
+/* Tasks: board toolbar (title, favorite, tools) and filter bar (search,
+   filters, count). Imported right before 03-tasks-board.css. */
+.board-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 34px 36px 22px;
+  gap: 16px;
+}
+.board-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.board-heading h1 {
+  font-size: 38px;
+  font-weight: 650;
+  letter-spacing: -0.6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.board-heading .favorite {
+  color: var(--green-13);
+}
+.favorite.is-favorite {
+  color: var(--green-15);
+}
+.favorite.is-favorite svg {
+  fill: var(--green-15);
+  filter: drop-shadow(0 0 5px var(--glow-04));
+}
+.board-tools {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.board-tools > .quiet-button,
+.board-tools .popover > summary {
+  font-size: 15px;
+  padding: 8px 16px;
+  min-height: 42px;
+  border-radius: 10px;
+  color: var(--gray-17);
+}
+.board-filterbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 36px 32px;
+}
+.search-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 180px;
+  max-width: 350px;
+  flex: 1;
+  background: var(--mat-control-bg);
+  border: 1px solid transparent;
+  box-shadow: var(--mat-control-shadow);
+  border-radius: 10px;
+  padding: 0 12px;
+  color: var(--gray-13);
+  height: 40px;
+}
+.search-input > input {
+  width: 100%;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  font-size: 15px;
+}
+.search-input > input:focus-visible {
+  border: 0;
+  box-shadow: none;
+}
+.search-input:focus-within {
+  border-color: var(--green-07);
+  box-shadow: 0 0 0 3px var(--glow-01);
+}
+.search-input > button.icon-button {
+  width: 20px;
+  min-height: 22px;
+}
+.board-filterbar > select {
+  font-size: 15px;
+  height: 40px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: var(--mat-control-bg);
+  border-color: transparent;
+  box-shadow: var(--mat-control-shadow);
+  color: var(--gray-17);
+}
+.board-task-count {
+  margin-left: auto;
+  font-size: 14px;
+  color: var(--gray-13);
+  white-space: nowrap;
+}

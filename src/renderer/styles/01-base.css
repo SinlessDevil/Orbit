@@ -26,14 +26,18 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  color: var(--muted);
-  font-size: 12px;
+  color: var(--gray-14);
+  font-size: 14px;
 }
 .language-picker select {
-  min-width: 125px;
-  background: var(--gray-03);
-  border-color: var(--green-04);
-  padding: 6px 9px;
+  min-width: 144px;
+  height: 38px;
+  background: var(--mat-control-bg);
+  border: 1px solid transparent;
+  box-shadow: var(--mat-control-shadow);
+  padding: 6px 11px;
+  font-size: 14px;
+  color: var(--gray-17);
 }
 .language-picker span {
   white-space: nowrap;
@@ -98,12 +102,44 @@ input::placeholder,
 textarea::placeholder {
   color: var(--gray-11);
 }
+/* Own checkbox: glass box, mint when checked, check drawn with borders. */
 input[type="checkbox"] {
-  accent-color: var(--accent);
-  width: 15px;
-  height: 15px;
+  appearance: none;
+  position: relative;
+  margin: 0;
+  padding: 0;
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
   cursor: pointer;
+  border-radius: 5px;
+  border: 1px solid var(--frost-05);
+  background: linear-gradient(180deg, var(--frost-02), var(--frost-01));
+  box-shadow: inset 0 1px 2px var(--overlay-07);
+  transition:
+    background var(--motion-fast),
+    border-color var(--motion-fast);
+}
+input[type="checkbox"]:hover {
+  border-color: var(--green-10);
+}
+input[type="checkbox"]:checked {
+  border-color: var(--green-13);
+  background: linear-gradient(180deg, var(--green-14), var(--green-15));
+  box-shadow:
+    inset 0 1px 0 var(--frost-06),
+    0 0 10px var(--glow-04);
+}
+input[type="checkbox"]:checked::after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 1.5px;
+  width: 5px;
+  height: 10px;
+  border: solid var(--green-01);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
 }
 button:focus-visible,
 input[type="checkbox"]:focus-visible,
@@ -128,13 +164,14 @@ textarea:focus-visible,
   outline: none;
 }
 button.primary {
-  background: var(--accent);
+  background: var(--mat-primary-bg);
   color: var(--accent-text);
-  border-color: var(--accent);
+  border: 1px solid transparent;
+  box-shadow: var(--mat-primary-shadow);
   font-weight: 600;
 }
 button.primary:hover {
-  background: var(--green-16);
+  background: var(--mat-primary-bg-hover);
 }
 button.destructive {
   background: var(--red-03);
@@ -157,12 +194,12 @@ button.icon-button:hover {
 /* Framed glass buttons (toolbar actions, "•••" menus) carry the top highlight;
    transparent buttons stay flat. */
 button.quiet-button {
-  background: var(--glass-fill-raised);
-  border-color: var(--glass-border);
-  box-shadow: var(--glass-highlight);
+  background: var(--mat-control-bg);
+  border-color: transparent;
+  box-shadow: var(--mat-control-shadow);
 }
 button.quiet-button:hover {
-  background: linear-gradient(180deg, var(--frost-05), var(--frost-03));
+  background: var(--mat-control-bg-hover);
 }
 button.text-button {
   background: transparent;

@@ -79,7 +79,7 @@ export function useBoardDnd(boardId: string) {
     setDrag({
       kind: d.kind,
       id: d.cardId || d.listId,
-      width: e.active.rect.current.initial?.width || 332,
+      width: e.active.rect.current.initial?.width || 337,
     });
   };
   const over = (e: DragOverEvent) => {

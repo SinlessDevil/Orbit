@@ -65,7 +65,7 @@ The application evolves as a **modular monolith**: one local program containing 
 | --- | --- | --- |
 | **Tasks** | All boards, lists, cards, checklists, labels, templates, archives, and task representations | Implemented in `src/features/tasks`: contract, domain, application service + repository port, SQLite infrastructure, ViewModel hooks/selectors and views |
 | **Constellations** | Idea spaces, hierarchical nodes, documents, links, attachments, positions and camera state | Implemented in `src/features/constellations` |
-| **App shell** | Welcome screen, board/mode selection, panels, messages, and interface settings | `src/renderer/main.tsx` (composition root), `AppSidebar.tsx`, `BrandMark.tsx`, `WindowTitleBar.tsx`, `WelcomeScreen.tsx`, `StoragePanel.tsx`, `i18n.tsx`; shared `src/app/presentation` (Panel, PromptDialog/usePrompt, Toast, SaveCoordinator, interactions, WorkspaceArchiveAction) |
+| **App shell** | Welcome screen, board/mode selection, panels, messages, and interface settings | `src/renderer/main.tsx` (composition root), `AppSidebar.tsx`, `BrandMark.tsx`, `OrbitBackdrop.tsx`, `WindowTitleBar.tsx`, `WelcomeScreen.tsx`, `WelcomeOrbits.tsx`, `StoragePanel.tsx`, `i18n.tsx`; shared `src/app/presentation` (Panel, PromptDialog/usePrompt, Toast, SaveCoordinator, interactions, WorkspaceArchiveAction) |
 | **Storage / files** | Shared originals/previews, disk statistics, backups and restoration | File port/adapter and `storageMaintenance.ts` in `src/platform/files`; ZIP backup/restore staging in `src/platform/backup/main/backupArchive.ts`; the live database swap in `src/main/main.ts` |
 | **Localization** | RU/EN, date and unit formatting, system labels, and events | Implemented in `src/shared/i18n.ts`, `src/renderer/i18n.tsx`, and settings |
 
@@ -127,13 +127,16 @@ MyWorkspace/
 │     ├─ main.tsx                   App composition root: loading, mode, panels; composes Tasks and Ideas
 │     ├─ AppSidebar.tsx             brand, mode switch, system navigation slot, archive/settings
 │     ├─ BrandMark.tsx              Orbit brand mark (SVG, currentColor)
+│     ├─ OrbitBackdrop.tsx          decorative SVG orbits, stars and bloom (main area, sidebar)
+│     ├─ WelcomeOrbits.tsx          decorative Welcome constellation (Tasks, Constellations, Notes, Ideas)
+│     ├─ assets/orbit/              local Welcome preview images (cropped from docs/design/orbit)
 │     ├─ WindowTitleBar.tsx         own title strip (drag area); native caption buttons via titleBarOverlay
 │     ├─ WelcomeScreen.tsx          welcome card, decorative orbits, "open boards directly" preference
 │     ├─ StoragePanel.tsx           settings, storage statistics, backup and restore
 │     ├─ i18n.tsx                   useT (shell) and language selector
 │     ├─ env.d.ts                   Vite declarations
 │     ├─ styles.css                 imports styles/ parts in cascade order
-│     └─ styles/                    00-tokens … 12-motion: Orbit tokens (incl. glass/frost recipe), base, shell, welcome, Tasks board/tiles/card, editor, panels, responsive, preview, motion
+│     └─ styles/                    00-tokens … 12-motion: Orbit tokens, base, 01-materials (six layered materials: panel, surface, card, control, accent, primary), shell, SVG orbit colors, welcome + its constellation, Tasks toolbar/board/tiles/card, editor, panels, responsive, preview, motion
 ├─ tests/                          model, persistence, localization, and Tasks invariant checks
 ├─ scripts/                        build tools, Electron checks, ui-screens.cjs reference screenshots, orbit-compare.cjs design comparison
 ├─ assets/app.ico                  application icon
@@ -316,7 +319,7 @@ Everything an AI agent (Claude Code, Codex, ...) can use when working on this re
 | `verify` | Choosing and running checks (build, unit tests, Electron scenarios, screenshots, packaged EXE) and reporting what was verified |
 | `add-task-command` | Adding or changing a persisted Tasks command through contracts → domain → service → repository, with invariant tests and RU/EN strings |
 | `ui-preview` | Self-contained HTML mockups for the in-app preview, app screenshots, Orbit comparison images |
-| `mockup-to-ui` | Matching a mockup or reference image: measure colors, map them to tokens, implement with the glass recipe, compare side by side |
+| `mockup-to-ui` | Matching a mockup or reference image: measure colors, map them to tokens, implement with the material system (`01-materials.css`), compare side by side |
 
 ### Design and comparison scripts
 

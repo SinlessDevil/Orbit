@@ -20,6 +20,7 @@ import { ArchivePanel, TemplatesPanel } from "../features/tasks/ui/Panels";
 import { createTranslator } from "../shared/i18n";
 import { AppSidebar, type WorkspaceMode } from "./AppSidebar";
 import { StoragePanel } from "./StoragePanel";
+import { OrbitBackdrop } from "./OrbitBackdrop";
 import { WelcomeScreen } from "./WelcomeScreen";
 import { WindowTitleBar } from "./WindowTitleBar";
 import "@fontsource-variable/inter";
@@ -158,6 +159,7 @@ function App() {
               )}
             </AppSidebar>
             <div className="workspace-main">
+              {mode === "tasks" && <OrbitBackdrop />}
               {mode === "constellations" ? (
                 <ConstellationsWorkspace />
               ) : (

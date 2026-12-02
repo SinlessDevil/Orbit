@@ -1,0 +1,108 @@
+/* Welcome constellation (WelcomeOrbits.tsx): rings, linked nodes, preview
+   tiles and direction chips. Positions are offsets from the screen center,
+   measured on the reference. Decorative: never intercepts input. */
+.welcome-orbits {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.welcome-sky {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.welcome-ring {
+  fill: none;
+  stroke: var(--frost-02);
+  stroke-width: 1;
+}
+.welcome-ring.strong {
+  stroke-width: 1.1;
+}
+.welcome-ring.faint {
+  stroke: var(--frost-01);
+}
+/* Glass Card tile with a real preview image. */
+.orbit-tile {
+  position: absolute;
+  width: 100px;
+  height: 100px;
+  padding: 8px;
+  border-radius: 22px;
+  border: 1px solid transparent;
+  background: var(--mat-card-bg);
+  box-shadow: var(--mat-card-shadow);
+}
+.orbit-tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 15px;
+  object-fit: cover;
+}
+.tile-tasks {
+  left: calc(50% - 639px);
+  top: calc(50% - 280px);
+}
+.tile-space {
+  left: calc(50% - 691px);
+  top: calc(50% + 48px);
+}
+.tile-notes {
+  left: calc(50% + 493px);
+  top: calc(50% - 273px);
+}
+.tile-ideas {
+  left: calc(50% + 601px);
+  top: calc(50% + 72px);
+}
+.orbit-chip {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--mat-control-bg);
+  box-shadow: var(--mat-control-shadow);
+  backdrop-filter: var(--glass-blur);
+  color: var(--gray-17);
+  font-size: 16px;
+}
+.orbit-chip svg {
+  color: var(--gray-15);
+}
+.orbit-chip.violet {
+  background:
+    radial-gradient(90% 120% at 100% 100%, var(--glow-10), transparent 70%)
+      padding-box,
+    var(--mat-control-bg);
+}
+.chip-tasks {
+  left: calc(50% - 505px);
+  top: calc(50% - 183px);
+}
+.chip-space {
+  left: calc(50% - 550px);
+  top: calc(50% + 140px);
+}
+.chip-notes {
+  left: calc(50% + 496px);
+  top: calc(50% - 94px);
+}
+.chip-ideas {
+  left: calc(50% + 473px);
+  top: calc(50% + 172px);
+}
+/* The composition needs about 1440px; narrower windows keep only rings. */
+@media (max-width: 1440px) {
+  .orbit-tile,
+  .orbit-chip,
+  .welcome-links {
+    display: none;
+  }
+}

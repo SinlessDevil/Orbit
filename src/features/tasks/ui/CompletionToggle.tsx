@@ -35,7 +35,7 @@ export function CompletionToggle({
         void onToggle(next).finally(() => setPending(null));
       }}
     >
-      {checked && <Check size={large ? 16 : 11} />}
+      {checked && <Check size={large ? 16 : 13} strokeWidth={2.6} />}
     </button>
   );
 }

@@ -99,7 +99,6 @@ export function CardFace({
   const summary = cardSummary(data, card, new Date());
   return (
     <>
-      {" "}
       {summary.cover?.hasPreview && (
         <img
           className="task-thumb"
@@ -137,15 +136,24 @@ export function CardFace({
             </button>
           )}
         </div>
-        {(summary.hasIndicators || summary.labels.length > 0) && (
+        {(summary.hasIndicators ||
+          summary.labels.length > 0 ||
+          summary.cover?.hasPreview) && (
           <div className="task-indicators">
             {summary.hasDescription && (
-              <span title={translateText("Есть описание")}>
-                <AlignLeft size={14} />
+              <span
+                className="desc-icon"
+                title={translateText("Есть описание")}
+              >
+                <AlignLeft size={18} />
               </span>
             )}
             {summary.labels.map((l) => (
-              <span className={"label-fill label-" + l.color} key={l.id}>
+              <span
+                className={"label-fill label-" + l.color}
+                key={l.id}
+                title={l.title}
+              >
                 {l.title}
               </span>
             ))}
@@ -162,7 +170,7 @@ export function CardFace({
                         : "")
                 }
               >
-                <CalendarDays size={12} />
+                <CalendarDays size={14} />
                 {shortDate(card.due, data.settings.language)}
               </span>
             )}
@@ -175,13 +183,13 @@ export function CardFace({
                 }
                 title={translateText("Чек-лист")}
               >
-                <CheckSquare size={12} />
+                <CheckSquare size={13} />
                 {summary.checklistDone}/{summary.checklistTotal}
               </span>
             )}
             {summary.attachmentCount > 0 && (
               <span title={translateText("Вложения")}>
-                <Paperclip size={12} />
+                <Paperclip size={13} />
                 {summary.attachmentCount}
               </span>
             )}

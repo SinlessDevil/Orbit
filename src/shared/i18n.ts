@@ -43,6 +43,8 @@ export const english: Record<string, string> = {
     "Wait for the storage operation to finish.",
   Задачи: "Tasks",
   Созвездия: "Constellations",
+  Заметки: "Notes",
+  Идеи: "Ideas",
   "Новое пространство": "New space",
   "Название пространства": "Space name",
   "Переименовать пространство": "Rename space",

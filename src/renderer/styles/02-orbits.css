@@ -1,0 +1,106 @@
+/* Orbit decor drawn as SVG (OrbitBackdrop.tsx, WelcomeOrbits.tsx): line and
+   bloom colors. Brightness changes along each orbit through gradient stops. */
+.orbit-backdrop,
+.sidebar-orbit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+.orbit-line {
+  fill: none;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+}
+.orbit-line-glow {
+  fill: none;
+  stroke-width: 6;
+  stroke-linecap: round;
+  opacity: 0.28;
+}
+.arc-fade {
+  stop-color: var(--green-13);
+  stop-opacity: 0;
+}
+.arc-mint-dim {
+  stop-color: var(--green-12);
+  stop-opacity: 0.3;
+}
+.arc-mint {
+  stop-color: var(--green-14);
+  stop-opacity: 0.95;
+}
+.arc-teal {
+  stop-color: var(--green-10);
+  stop-opacity: 0.45;
+}
+.arc-violet {
+  stop-color: var(--violet-04);
+  stop-opacity: 0.4;
+}
+.arc-violet-bright {
+  stop-color: var(--violet-04);
+  stop-opacity: 0.9;
+}
+.arc-dim {
+  stop-color: var(--gray-14);
+  stop-opacity: 0.12;
+}
+.haze-mint {
+  stop-color: var(--green-12);
+  stop-opacity: 0.16;
+}
+.haze-violet {
+  stop-color: var(--violet-03);
+  stop-opacity: 0.22;
+}
+.haze-blue {
+  stop-color: var(--blue-02);
+  stop-opacity: 0.35;
+}
+.bloom-out {
+  stop-color: var(--gray-01);
+  stop-opacity: 0;
+}
+.bloom-in.tone-violet {
+  stop-color: var(--violet-04);
+  stop-opacity: 0.6;
+}
+.bloom-mid.tone-violet {
+  stop-color: var(--violet-03);
+  stop-opacity: 0.2;
+}
+.bloom-in.tone-mint {
+  stop-color: var(--green-14);
+  stop-opacity: 0.55;
+}
+.bloom-mid.tone-mint {
+  stop-color: var(--green-12);
+  stop-opacity: 0.16;
+}
+.bloom-in.tone-white {
+  stop-color: var(--gray-16);
+  stop-opacity: 0.4;
+}
+.bloom-mid.tone-white {
+  stop-color: var(--blue-08);
+  stop-opacity: 0.1;
+}
+.star-core {
+  fill: var(--violet-02);
+}
+.tone-mint .star-core {
+  fill: var(--green-16);
+}
+.tone-white .star-core {
+  fill: var(--gray-17);
+}
+.constellation-line {
+  fill: none;
+  stroke: var(--blue-06);
+  stroke-width: 1;
+  opacity: 0.4;
+}
