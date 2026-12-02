@@ -304,3 +304,44 @@ The project root is found through the `.room-home` marker; without it, the appli
 The composition-root, feature-service, and Model / ViewModel / View approach was adapted from the local Battle City project's rules and [AI Unity Pipeline](https://github.com/SinlessDevil/AI-UnityPipeline/blob/main/AGENTS.md). Following the [Pipeline adaptation principles](https://github.com/SinlessDevil/AI-UnityPipeline#step-2-adapt-the-rules-to-the-current-project), these documents describe this application's actual technologies and commands. Unity, Zenject, Addressables, and game-build constraints are not carried over.
 
 Tasks and Constellations are implemented. Advanced task views, automations, idea-to-task integration, and GitHub integrations belong to later stages.
+
+## Agent skills and tools
+
+Everything an AI agent (Claude Code, Codex, ...) can use when working on this repository. Project skills live in `.claude/skills/<name>/SKILL.md`; Claude Code loads them automatically, other agents should read the matching file before such a task.
+
+### Project skills
+
+| Skill | Use it for |
+| --- | --- |
+| `verify` | Choosing and running checks (build, unit tests, Electron scenarios, screenshots, packaged EXE) and reporting what was verified |
+| `add-task-command` | Adding or changing a persisted Tasks command through contracts → domain → service → repository, with invariant tests and RU/EN strings |
+| `ui-preview` | Self-contained HTML mockups for the in-app preview, app screenshots, Orbit comparison images |
+| `mockup-to-ui` | Matching a mockup or reference image: measure colors, map them to tokens, implement with the glass recipe, compare side by side |
+
+### Design and comparison scripts
+
+| Command | Purpose |
+| --- | --- |
+| `python -I scripts/palette.py <image> [--box X0,Y0,X1,Y1] [--pick X,Y]` | Dominant colors of an image or region, nearest token in `00-tokens.css` and ΔE (local, Pillow) |
+| `node scripts/orbit-compare.cjs <name>` | Welcome and a reference-like Tasks board at the Orbit reference size, side-by-side `compare-*.png` |
+| `node scripts/ui-screens.cjs <name>` | Screenshots of Welcome, board, card and 3D into `work/screens/<name>` |
+| `node scripts/space-demo.cjs <name>` | Populated idea space screenshots |
+| `powershell -File scripts/make-icon.ps1` | Regenerates `assets/app.ico` (Orbit mark, 16–256 px) |
+
+### Built-in Claude Code commands worth using
+
+| Command | When |
+| --- | --- |
+| `/code-review` | Correctness review of the current diff before a larger commit |
+| `/security-review` | Changes to IPC, preload, protocols, previews, file import or anything touching the sandbox/CSP |
+| `/simplify` | Cleanup pass on changed code (reuse, duplication) |
+
+### Recommended plugins (claude.ai plugin directory)
+
+| Plugin | Why | Status |
+| --- | --- | --- |
+| `figma` | Read Figma files and tokens when a design comes from Figma | enabled |
+| `frontend-design` (Anthropic) | UI implementation guidance: composition, typography, states | recommended, enable in claude.ai |
+| `Design` (Anthropic) | Design critique, accessibility/contrast review, design-system work | recommended, enable in claude.ai |
+
+Not recommended here: palette services that upload images to an external API (keep design data local), large third-party React skill packs (broad permissions, mostly irrelevant), a Playwright MCP server (Playwright is already used directly by the scripts above).

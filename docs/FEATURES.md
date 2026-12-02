@@ -37,6 +37,7 @@ The `feature/tasks-view-polish` branch adds inline/collapsible lists, quick edit
 - `node scripts/space-demo.cjs <name>` — seeds a demo idea space with generated images in an isolated directory and screenshots the 3D view into `work/screens/<name>`.
 - `node scripts/ui-screens.cjs <name>` — reference screenshots of welcome, board, card and 3D screens into `work/screens/<name>`.
 - `node scripts/orbit-compare.cjs <name>` — Welcome and a reference-like Tasks board at the Orbit reference window size, plus side-by-side `compare-*.png` (reference | app); needs Python with Pillow.
+- `python -I scripts/palette.py <image> [--box X0,Y0,X1,Y1] [--pick X,Y]` — dominant colors of a mockup region with the nearest token and ΔE.
 - `npm test` — 28 persistence, validation, localization, relationship, Tasks invariant and color-token tests.
 - `npm run verify` — Prettier check + build + unit tests (`npm run format` fixes formatting); also runs in GitHub Actions (`.github/workflows/verify.yml`) on every push to `main`.
 - `node scripts/preview-test.cjs` — HTML preview isolation, widths and Escape with toolbar/iframe focus; accepts `ROOM_TEST_EXE`.

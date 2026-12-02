@@ -97,7 +97,7 @@ Until Tasks is extracted into `src/features/tasks`, a command goes through these
 
 ## Project skills
 
-`.claude/skills/` holds step-by-step recipes: `verify` (which checks to run, EXE rebuild precautions), `add-task-command` (layered Tasks command with tests) and `ui-preview` (self-contained HTML mockups for the in-app preview, app screenshots). Claude Code loads them automatically; other agents should read the matching `SKILL.md` before such a task.
+`.claude/skills/` holds step-by-step recipes: `verify` (which checks to run, EXE rebuild precautions), `add-task-command` (layered Tasks command with tests), `ui-preview` (self-contained HTML mockups for the in-app preview, app screenshots) and `mockup-to-ui` (match a mockup: measure colors with `scripts/palette.py`, map to tokens, compare side by side). The full list of skills, scripts, commands and recommended plugins is in README, "Agent skills and tools". Claude Code loads them automatically; other agents should read the matching `SKILL.md` before such a task.
 
 ## Definition of Done
 
