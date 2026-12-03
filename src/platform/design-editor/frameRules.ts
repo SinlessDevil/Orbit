@@ -22,7 +22,10 @@ function originOf(url: string | undefined) {
 }
 
 /** True when a frame at `url` asks for a permission only the editor gets. */
-export function isEditorPermission(permission: string, url: string | undefined) {
+export function isEditorPermission(
+  permission: string,
+  url: string | undefined,
+) {
   return EDITOR_PERMISSIONS.has(permission) && originOf(url) === EDITOR_ORIGIN;
 }
 

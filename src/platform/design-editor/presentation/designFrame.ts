@@ -105,7 +105,9 @@ export function createDesignFrame(
       while (!disposed) {
         const answered = await Promise.race([
           call("connect").then(() => true),
-          new Promise<false>((r) => setTimeout(() => r(false), CONNECT_ATTEMPT_MS)),
+          new Promise<false>((r) =>
+            setTimeout(() => r(false), CONNECT_ATTEMPT_MS),
+          ),
         ]);
         if (answered) return;
         if (Date.now() > until)
