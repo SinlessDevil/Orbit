@@ -2,7 +2,7 @@
 
 ## Implemented and verified
 
-My Workspace is a local Windows application with separate Tasks, Notes and Worlds modes, a Russian/English interface, and the existing **My Workspace** desktop shortcut.
+My Workspace is a local Windows application with separate Tasks, Notes, Worlds and Design modes, a Russian/English interface, and the existing **My Workspace** desktop shortcut.
 
 | Area | Capabilities | Verification |
 | --- | --- | --- |
@@ -11,6 +11,7 @@ My Workspace is a local Windows application with separate Tasks, Notes and World
 | Task content | Rich text, checklists, labels, due dates, independent completion, personal notes/activity | Model tests and Electron scenarios |
 | Templates | Copy text/checklists/labels/attachments; reset task completion | Model and UI checks |
 | Notes | Standalone notes: quick capture line, rich-text editor (Tiptap JSON), optional title, colors, labels with colors and counters, pin, drag/keyboard reorder, grid/list layout, search with highlights, image/file attachments with cover, archive, trash with restore and permanent delete (only from trash, manual emptying); blank new notes are discarded on close | `tests/notes.test.ts` invariants (migration 2 → 3, sections, lifecycle, labels, attachment references), `tests/note-selectors.test.ts`, `scripts/notes-test.cjs` |
+| Design | Design documents in the bundled OpenPencil editor (MIT, `.fig` format) inside the app: create, open, draw, autosave 1.5 s after an edit and on Ctrl+S, edits kept when leaving the section or closing the window, rename, archive, trash with restore and permanent delete, import/export `.fig`, search; offline (no network in the editor frame). Not yet: thumbnails, save history, links from Notes/Tasks/Worlds, Orbit theme inside the editor | `tests/design.test.ts` (migration 4 → 5 keeps Tasks/Worlds/Notes, file versions, trash rules, references, import limits, backup validation, list selectors), `scripts/design-test.cjs` (needs `npm run build:design-editor`) |
 | Notes 2 | Checklists in text with progress on the card; built-in and own templates; `[[links]]` to notes, task cards and world stars with live titles and "Linked from"; automatic version history with restore; Markdown export (frontmatter, attachments) and import (labels, links, local images) | `tests/notes.test.ts` (schema 4, templates, history), `tests/note-selectors.test.ts`, `tests/notes-markdown.test.ts`, `scripts/notes-features-test.cjs` |
 | Idea spaces | Multiple spaces, favorites, archive and restoration; shared Archive button in the sidebar footer and the same side-panel layout as Tasks | Model and packaged UI checks |
 | Worlds | Real WebGL 3D scene with nebulae, glowing stars, branch-colored glowing links (selected branch highlighted), glass label pills with decluttering (leaves hide, hubs move) and floating image attachments; baked procedural nebula sky, twinkling stars and optional "Living space" (dust, asteroids, shooting stars, branch particles; ≤30 fps, paused when hidden/unfocused/reduced motion); "Arrange" force layout saved atomically with undo; orbit/pan/zoom, fly to selection, draggable spheres with persisted XYZ | Packaged Electron test projects a node through the saved camera and drags the actual sphere |
@@ -54,6 +55,7 @@ The next controls patch adds the shared Orbit listbox to Welcome/Settings langua
 - `node scripts/language-test.cjs` — RU/EN, listbox keyboard/mouse/Escape/Tab/typeahead, resized window, failed save/retry, persisted choice and preserved user text.
 - `node scripts/io-test.cjs` — native clipboard image paste and native File drop; restores previous clipboard.
 - `node scripts/compatibility-test.cjs` — migration and legacy backup restoration.
+- `node scripts/design-test.cjs` — Design: create, draw + autosave, edits kept when leaving the section, export/import `.fig`, trash/restore, reopen after restart.
 - `node scripts/notes-features-test.cjs` — templates and checklist progress, `[[links]]` to notes and task cards, backlinks, version restore, save/use template, Markdown export/import.
 - `node scripts/notes-test.cjs` — Notes quick capture, editor with files/labels/pin, blank-note discard, search, keyboard reorder, archive/trash/restore/permanent delete, save on window close, restart and RU/EN.
 - `node scripts/worlds-test.cjs` — 3D camera and sphere drag, hierarchy/links, reading, flat map, independent spaces, favorites/archive, image cleanup, backup/restore and close/restart.
@@ -67,5 +69,7 @@ Worlds and language scripts accept `ROOM_TEST_EXE`. All supported tests use dedi
 - Advanced task fields, Inbox, mirror cards, calendar/table/timeline views.
 - Bulk actions, additional shortcuts and automations.
 - GitHub and other external APIs, with deliberate secret storage.
+
+- Design: thumbnails and save history, links from Notes/Tasks/Worlds, Orbit theme inside the editor.
 
 There is no collaboration/account system, cloud synchronization, internet integration or AI generation in this version. True 3D is implemented; it is more than a flat map with a cosmic background.

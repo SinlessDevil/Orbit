@@ -5,6 +5,7 @@ import {
   SaveCoordinatorProvider,
   type SaveCoordinator,
 } from "./SaveCoordinator";
+import { DesignProvider } from "../../features/design/presentation/DesignProvider";
 import { WorldsProvider } from "../../features/worlds/presentation/WorldsProvider";
 import {
   LinkedNotesProvider,
@@ -17,6 +18,7 @@ export function ApplicationProviders({
   saves,
   worldsActive,
   notesActive,
+  designActive,
   navigation,
   resetVersion,
   children,
@@ -26,6 +28,7 @@ export function ApplicationProviders({
   saves: SaveCoordinator;
   worldsActive: boolean;
   notesActive: boolean;
+  designActive: boolean;
   navigation: SectionNavigation;
   resetVersion: number;
   children: ReactNode;
@@ -40,7 +43,9 @@ export function ApplicationProviders({
               navigation={navigation}
               key={resetVersion}
             >
-              {children}
+              <DesignProvider active={designActive} key={resetVersion}>
+                {children}
+              </DesignProvider>
             </LinkedNotesProvider>
           </WorldsProvider>
         </SaveCoordinatorProvider>

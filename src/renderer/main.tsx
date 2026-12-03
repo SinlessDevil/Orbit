@@ -1,5 +1,5 @@
 // Renderer composition root: loads the workspace, wires shell state (mode,
-// panels, prompts, toasts) and composes the Tasks, Notes and Worlds
+// panels, prompts, toasts) and composes the Tasks, Notes, Worlds and Design
 // systems.
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -13,6 +13,8 @@ import { WorldsSidebar } from "../features/worlds/ui/WorldsSidebar";
 import { NotesSidebar } from "../features/notes/ui/NotesSidebar";
 import { NotesWorkspace } from "../features/notes/ui/NotesWorkspace";
 import { WorldsWorkspace } from "../features/worlds/ui/WorldsWorkspace";
+import { DesignSidebar } from "../features/design/ui/DesignSidebar";
+import { DesignWorkspace } from "../features/design/ui/DesignWorkspace";
 import { useTasksController } from "../features/tasks/presentation/useTasksController";
 import { useBoardNavigation } from "../features/tasks/presentation/useBoardNavigation";
 import { WorkspaceContext } from "../features/tasks/presentation/TasksContext";
@@ -73,6 +75,11 @@ function App() {
     document.title = translateText("Моё рабочее место");
   }, [data?.settings.language]);
 
+  /** Leaving Design closes its editor, so its unsaved edits are kept first. */
+  const changeMode = async (next: WorkspaceMode) => {
+    if (mode === "design" && next !== "design") await saves.flush();
+    setMode(next);
+  };
   const onRestored = async () => {
     setResetVersion((v) => v + 1);
     nav.reset(await tasks.reload());
@@ -128,6 +135,7 @@ function App() {
         // Notes link to stars, so Worlds data loads with Notes too.
         worldsActive={started && (mode === "worlds" || mode === "notes")}
         notesActive={started && mode === "notes"}
+        designActive={started && mode === "design"}
         navigation={{
           toCard: (boardId, cardId) => {
             setMode("tasks");
@@ -151,8 +159,8 @@ function App() {
           <div className="app-shell">
             <AppSidebar
               mode={mode}
-              onMode={setMode}
-              onHome={() => setStarted(false)}
+              onMode={(next) => void changeMode(next)}
+              onHome={() => void saves.flush().then(() => setStarted(false))}
               archiveAction={
                 <WorkspaceArchiveAction
                   mode={mode}
@@ -169,6 +177,8 @@ function App() {
                 />
               ) : mode === "notes" ? (
                 <NotesSidebar />
+              ) : mode === "design" ? (
+                <DesignSidebar />
               ) : (
                 <WorldsSidebar />
               )}
@@ -177,6 +187,8 @@ function App() {
               {mode !== "worlds" && <OrbitBackdrop />}
               {mode === "worlds" ? (
                 <WorldsWorkspace />
+              ) : mode === "design" ? (
+                <DesignWorkspace />
               ) : mode === "notes" ? (
                 <NotesWorkspace />
               ) : (

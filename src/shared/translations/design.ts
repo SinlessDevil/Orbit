@@ -1,6 +1,42 @@
 // English for Design (design list, embedded editor, import/export and the
 // service errors). Keys are the Russian phrases used in t("…"); keep both together.
 export const designEnglish: Record<string, string> = {
+  Дизайн: "Design",
+  ДИЗАЙН: "DESIGN",
+  "Разделы дизайна": "Design sections",
+  "Все макеты": "All designs",
+  "Архив макетов": "Designs archive",
+  "Новый макет": "New design",
+  "Переименовать макет": "Rename design",
+  "Удалить макет навсегда?": "Delete the design forever?",
+  "Макет «{name}» нельзя будет восстановить.":
+    "The design “{name}” cannot be restored.",
+  "Все макеты в корзине будут удалены без возможности восстановления.":
+    "All designs in the trash will be deleted permanently.",
+  "Макет сохранён: {name}": "Design saved: {name}",
+  "Изменён {date}": "Edited {date}",
+  "Экспорт в .fig": "Export to .fig",
+  "Импорт .fig": "Import .fig",
+  "Найти макет…": "Find a design…",
+  "Поиск макетов": "Search designs",
+  "Открываем макеты…": "Opening designs…",
+  "К макетам": "Back to designs",
+  "Все изменения сохранены": "All changes saved",
+  "Есть несохранённые изменения": "Unsaved changes",
+  "Открываем редактор…": "Opening the editor…",
+  "Редактор дизайна": "Design editor",
+  "Здесь будут ваши макеты": "Your designs will be here",
+  "Создайте макет — экраны, иконки, схемы — или импортируйте файл .fig из Figma.":
+    "Create a design — screens, icons, diagrams — or import a .fig file from Figma.",
+  "Сюда попадают макеты, которые сейчас не в работе.":
+    "Designs you are not working on right now go here.",
+  "Удалённые макеты появятся здесь.": "Deleted designs will appear here.",
+  "Редактор дизайна не собран": "The design editor is not built",
+  "Список макетов работает, но открыть их нельзя. Соберите редактор командой npm run build:design-editor и перезапустите приложение.":
+    "The design list works, but designs cannot be opened. Build the editor with npm run build:design-editor and restart the app.",
+  "Редактор закрыт.": "The editor is closed.",
+  "Редактор дизайна не отвечает.": "The design editor does not respond.",
+  "Не удалось сохранить макет.": "Could not save the design.",
   "Импорт макетов": "Import designs",
   "Экспорт макета": "Export design",
   "Макет не найден.": "Design not found.",

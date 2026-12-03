@@ -1,12 +1,18 @@
 // App sidebar: brand, mode switch, the active system's navigation and
 // shell actions (archive, settings).
 import type { ReactNode } from "react";
-import { NotebookPen, Orbit, PanelsTopLeft, Settings2 } from "lucide-react";
+import {
+  NotebookPen,
+  Orbit,
+  PanelsTopLeft,
+  PenTool,
+  Settings2,
+} from "lucide-react";
 import { useTranslator } from "../platform/localization/presentation/LanguageProvider";
 import { BrandMark } from "./BrandMark";
 import { SidebarOrbit } from "./OrbitBackdrop";
 
-export type WorkspaceMode = "tasks" | "notes" | "worlds";
+export type WorkspaceMode = "tasks" | "notes" | "worlds" | "design";
 
 export function AppSidebar({
   mode,
@@ -62,6 +68,14 @@ export function AppSidebar({
         >
           <Orbit size={14} />
           {translateText("Миры")}
+        </button>
+        <button
+          type="button"
+          aria-pressed={mode === "design"}
+          onClick={() => onMode("design")}
+        >
+          <PenTool size={14} />
+          {translateText("Дизайн")}
         </button>
       </nav>
       {children}
