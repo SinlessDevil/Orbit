@@ -1,6 +1,6 @@
 // Public contract of the Design system: design documents (.fig files kept in
 // the shared file storage), typed commands and the renderer bridge. The
-// editor itself is the bundled OpenPencil app (platform/design-editor).
+// editor itself is the bundled design editor (platform/design-editor).
 export interface DesignDocument {
   id: string;
   title: string;

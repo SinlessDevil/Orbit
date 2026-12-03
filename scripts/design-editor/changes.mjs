@@ -1,10 +1,10 @@
-// MyWorkspace changes to the OpenPencil checkout, applied by
+// MyWorkspace changes to the editor checkout, applied by
 // scripts/build-design-editor.mjs. With VITE_MYWORKSPACE=1 the editor runs
-// inside the Design section: MyWorkspace keeps the files, so OpenPencil's own
+// inside the Design section: MyWorkspace keeps the files, so the editor's own
 // home, tabs, sharing, AI, update and survey prompts are hidden, the menus
 // keep only what works for one embedded, offline document, and the colors
 // follow Orbit. Each topic lives in its own file; every change is a small,
-// anchored edit (see edit.mjs). Updating OpenPencil: docs/DESIGN-EDITOR-PLAN.ru.md.
+// anchored edit (see edit.mjs). Updating the editor: README, Design editor.
 import { createEditor } from "./edit.mjs";
 import { applyEmbedding } from "./embedding.mjs";
 import { applyMenus } from "./menus.mjs";

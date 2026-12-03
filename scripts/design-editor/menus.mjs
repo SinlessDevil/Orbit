@@ -5,7 +5,7 @@ import { IMPORT } from "./edit.mjs";
 /** Menu entries (and their shortcuts and palette commands) MyWorkspace hides:
  *  other documents and tabs, cloud and versions, split views, theme and
  *  language (MyWorkspace sets them), AI, icons from the internet, links to
- *  the OpenPencil site, update and diagnostics. */
+ *  the editor's own site, update and diagnostics. */
 export const HIDDEN_MENU_IDS = [
   "view-comments",
   "view-minimap",

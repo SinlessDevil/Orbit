@@ -1,4 +1,4 @@
-// Helpers for MyWorkspace's anchored edits to the OpenPencil checkout.
+// Helpers for MyWorkspace's anchored edits to the editor checkout.
 // An edit replaces one exact piece of their code ("anchor"); an edit whose
 // result is already there is skipped, so applying twice changes nothing.
 // A missing anchor means the pinned version changed: the build stops, and the

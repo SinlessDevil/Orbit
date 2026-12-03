@@ -29,7 +29,7 @@ export function applyEmbedding(ed) {
     [
       "  if ((await builtHash(output, stamp)) === hash) {",
       "  // MyWorkspace: use the module published with this release (npm) instead of building it with Rust.\n" +
-        "  if (process.env.OPENPENCIL_PREBUILT_WASM === '1' && (await Bun.file(output).exists())) {\n" +
+        "  if (process.env.MYWORKSPACE_PREBUILT_WASM === '1' && (await Bun.file(output).exists())) {\n" +
         "    process.stdout.write(`${name}: using the prebuilt release module\\n`)\n" +
         "    return\n" +
         "  }\n" +

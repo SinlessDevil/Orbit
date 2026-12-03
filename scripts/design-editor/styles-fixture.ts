@@ -1,7 +1,7 @@
 // Makes tests/fixtures/styles.fig: two local paint styles (Brand/Mint, Brand/Ink)
 // and a rectangle "Button" using Brand/Mint, for design-files-test.cjs.
 // After npm run build:design-editor, copy it into the checkout (it resolves
-// OpenPencil's packages there) and run: cd work/op; bun run styles-fixture.ts
+// the editor's packages there) and run: cd work/op; bun run styles-fixture.ts
 // ../../tests/fixtures/styles.fig
 import { SceneGraph } from "@open-pencil/scene-graph";
 import { exportFigFile } from "@open-pencil/core/io/formats/fig";

@@ -10,7 +10,7 @@ const TOKENS = path.resolve(
   "../../src/renderer/styles/00-tokens.css",
 );
 
-/** OpenPencil theme variable → Orbit token (and whether it wants rgb()). */
+/** Editor theme variable → Orbit token (and whether it wants rgb()). */
 const THEME = [
   ["--color-panel", "gray-04"],
   ["--color-panel-secondary", "gray-03"],

@@ -1,8 +1,8 @@
 // room-design:// — the bundled design editor (a build of the open-source
-// OpenPencil web app) on an origin of its own. It gets no preload bridge and
+// open-source web editor) on an origin of its own. It gets no preload bridge and
 // no Node.js; its CSP allows nothing outside its own files, so fonts, AI,
 // cloud and collaboration cannot reach the network. The app page talks to it
-// only through postMessage (the OpenPencil embed protocol).
+// only through postMessage (the editor's embed protocol).
 import { app, net, protocol } from "electron";
 import fs from "node:fs";
 import path from "node:path";

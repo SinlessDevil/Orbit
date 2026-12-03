@@ -1,10 +1,10 @@
 // Builds the design editor bundled with MyWorkspace: the open-source
-// OpenPencil web app (MIT, https://github.com/open-pencil/open-pencil) at a
+// open-source web editor (MIT license, kept as LICENSE-OpenPencil.txt) at a
 // pinned release, with MyWorkspace's changes, into design-editor/ (gitignored,
 // packaged with the EXE). Needs Git, npm and Bun (`npm i -g bun@1.4.4`); no
 // Rust: the one Rust-built module comes from the release's npm package.
 // Usage: npm run build:design-editor
-// Before moving to a newer OpenPencil: `node scripts/build-design-editor.mjs
+// Before moving to a newer editor release: `node scripts/build-design-editor.mjs
 // --check <tag>` applies our changes to that release in work/op-check and
 // lists every change whose anchor is gone (nothing is built).
 import { execFileSync, spawnSync } from "node:child_process";
@@ -53,10 +53,10 @@ if (checkAt >= 0) {
   const tag = process.argv[checkAt + 1] || TAG,
     dir = path.join(root, "work", "op-check");
   checkoutTag(dir, tag);
-  const { applyChanges } = await import("./open-pencil/changes.mjs");
+  const { applyChanges } = await import("./design-editor/changes.mjs");
   const failures = applyChanges(dir, { check: true });
   if (failures.length === 0) {
-    console.log("All MyWorkspace changes apply to OpenPencil " + tag + ".");
+    console.log("All MyWorkspace changes apply to " + tag + ".");
     process.exit(0);
   }
   console.log(failures.length + " anchors not found in " + tag + ":");
@@ -64,7 +64,7 @@ if (checkAt >= 0) {
   process.exit(1);
 }
 
-// Bun: the real executable must be on PATH (OpenPencil's scripts call it).
+// Bun: the real executable must be on PATH (the editor's scripts call it).
 const npmPrefix = execFileSync("npm", ["prefix", "-g"], {
   shell: true,
   encoding: "utf8",
@@ -78,7 +78,7 @@ if (
 const env = {
   ...process.env,
   PATH: bunDir + path.delimiter + npmPrefix + path.delimiter + process.env.PATH,
-  OPENPENCIL_PREBUILT_WASM: "1",
+  MYWORKSPACE_PREBUILT_WASM: "1",
   VITE_OPENPENCIL_CLOUD: "off",
   VITE_MYWORKSPACE: "1",
 };
@@ -89,10 +89,10 @@ const head = execFileSync("git", ["-C", checkout, "rev-parse", "HEAD"], {
   encoding: "utf8",
 }).trim();
 if (!head.startsWith(COMMIT))
-  throw new Error("Unexpected OpenPencil commit " + head);
+  throw new Error("Unexpected editor commit " + head);
 
-// 2. MyWorkspace changes (see scripts/open-pencil/changes.mjs).
-const { applyChanges } = await import("./open-pencil/changes.mjs");
+// 2. MyWorkspace changes (see scripts/design-editor/changes.mjs).
+const { applyChanges } = await import("./design-editor/changes.mjs");
 applyChanges(checkout);
 
 // 3. The Rust-built html-engine module, taken from the same release on npm.
@@ -154,7 +154,6 @@ fs.writeFileSync(
   path.join(out, "BUILD.json"),
   JSON.stringify(
     {
-      name: "OpenPencil",
       tag: TAG,
       commit: head,
       builtAt: new Date().toISOString(),

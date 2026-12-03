@@ -66,7 +66,7 @@ protocol.registerSchemesAsPrivileged([
   APP_SCHEME_PRIVILEGES,
   // HTML previews: own origin, no fetch/CORS privileges.
   { scheme: PREVIEW_SCHEME, privileges: { standard: true, secure: true } },
-  // The bundled design editor (OpenPencil) on its own origin.
+  // The bundled design editor on its own origin.
   DESIGN_SCHEME_PRIVILEGES,
 ]);
 

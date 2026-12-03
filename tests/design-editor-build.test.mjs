@@ -1,11 +1,11 @@
-// The design editor build (scripts/open-pencil): its Orbit theme follows the
+// The design editor build (scripts/design-editor): its Orbit theme follows the
 // app's tokens, and the changes apply to a checkout without touching it twice.
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { orbitThemeCss, readTokens } from "../scripts/open-pencil/theme.mjs";
-import { createEditor } from "../scripts/open-pencil/edit.mjs";
+import { orbitThemeCss, readTokens } from "../scripts/design-editor/theme.mjs";
+import { createEditor } from "../scripts/design-editor/edit.mjs";
 
 test("the editor theme takes every color from 00-tokens.css", () => {
   const css = orbitThemeCss();

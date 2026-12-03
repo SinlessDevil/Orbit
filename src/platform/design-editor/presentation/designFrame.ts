@@ -1,4 +1,4 @@
-// Page side of the bundled editor's embed protocol (OpenPencil, MIT). The
+// Page side of the bundled editor's embed protocol. The
 // editor runs in an iframe on room-design://editor and talks to our page with
 // postMessage: we ask it to connect, open a .fig and export the open one; it
 // asks us to save a .fig (Ctrl+S) and tells us when edits are unsaved.
@@ -16,6 +16,7 @@ export function designEditorUrl(pageOrigin: string, language: "ru" | "en") {
 }
 
 type Message = {
+  /** The editor's protocol marker (its own field name). */
   openpencil?: unknown;
   id?: unknown;
   method?: unknown;
