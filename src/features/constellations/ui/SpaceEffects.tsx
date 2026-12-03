@@ -1,9 +1,9 @@
-// Visual layer of the 3D space: cluster nebulae, glow sprites and links.
+// Visual layer of the 3D space: glow sprites, links and branch particles.
 // Purely presentational; nothing here reads or writes idea data.
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { Line } from "@react-three/drei";
-import { spaceColors } from "./palette";
 
 const textures = new Map<string, THREE.Texture>();
 
@@ -152,34 +152,60 @@ export function GlowLines({
   );
 }
 
-/** Big colored glow around the visible cluster of ideas (the "nebula core"). */
-export function ClusterNebula({
-  center,
-  radius,
-}: {
-  center: THREE.Vector3;
-  radius: number;
-}) {
-  const r = Math.max(6, radius);
-  const [magenta, indigo, teal, rose] = [
-    spaceColors.nebulae[0],
-    spaceColors.nebulae[1],
-    spaceColors.nebulae[2],
-    spaceColors.nebulae[3],
-  ];
-  const clouds: [THREE.Vector3, number, string, number][] = [
-    [new THREE.Vector3(0, 0, -r * 0.6), r * 4.2, magenta, 0.5],
-    [new THREE.Vector3(-r * 1.1, r * 0.5, -r), r * 3.6, indigo, 0.42],
-    [new THREE.Vector3(r * 1.5, -r * 0.3, -r * 0.8), r * 3.2, teal, 0.32],
-    [new THREE.Vector3(r * 0.3, -r * 0.9, -r * 0.4), r * 2.2, rose, 0.28],
-  ];
+/** Lights travelling along the links of the selected branch, in the manner
+ *  of 3d-force-graph's directional particles: two per link, parent to child.
+ *  Positions are sampled from the same curves the links use. */
+export function BranchParticles({ edges }: { edges: SceneEdge[] }) {
+  const points = useRef<THREE.Points>(null);
+  const curves = useMemo(
+    () => edges.map((e) => curvePoints(e.from, e.to)),
+    [edges],
+  );
+  const geometry = useMemo(() => {
+    const g = new THREE.BufferGeometry(),
+      colors: number[] = [],
+      c = new THREE.Color();
+    for (const e of edges) {
+      c.set(e.color);
+      colors.push(c.r, c.g, c.b, c.r, c.g, c.b);
+    }
+    g.setAttribute(
+      "position",
+      new THREE.Float32BufferAttribute(new Float32Array(edges.length * 6), 3),
+    );
+    g.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+    return g;
+  }, [edges]);
+  const point = useRef(new THREE.Vector3()).current;
+  useFrame(({ clock }) => {
+    const positions = geometry.getAttribute("position");
+    curves.forEach((curve, i) => {
+      for (let k = 0; k < 2; k++) {
+        const t = (clock.elapsedTime * 0.22 + k * 0.5 + i * 0.137) % 1,
+          f = t * (curve.length - 1),
+          j = Math.floor(f);
+        point.lerpVectors(
+          curve[j],
+          curve[Math.min(j + 1, curve.length - 1)],
+          f - j,
+        );
+        positions.setXYZ(i * 2 + k, point.x, point.y, point.z);
+      }
+    });
+    positions.needsUpdate = true;
+  });
+  if (!edges.length) return null;
   return (
-    <group position={center}>
-      {clouds.map(([offset, scale, color, opacity], i) => (
-        <group key={i} position={offset}>
-          <GlowSprite color={color} scale={scale} opacity={opacity} />
-        </group>
-      ))}
-    </group>
+    <points ref={points} geometry={geometry} raycast={() => {}}>
+      <pointsMaterial
+        map={spriteTexture("glow")}
+        vertexColors
+        size={0.34}
+        transparent
+        opacity={0.95}
+        depthWrite={false}
+        blending={THREE.AdditiveBlending}
+      />
+    </points>
   );
 }

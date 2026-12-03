@@ -1,7 +1,8 @@
 // HTML layer over the 3D space: node labels and floating images, projected
 // from node positions every rendered frame. Labels never overlap: when two
-// collide, the more important one stays (selected, root, hub, then nearer to
-// the camera); a colliding leaf label is hidden until there is room again. View only:
+// collide, the more important one keeps its place (selected, root, hub, then
+// nearer to the camera): an important label moves below or above its star,
+// a colliding leaf label is hidden until there is room again. View only:
 // nothing here reads or writes idea data beyond the props it is given.
 import { useRef, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -204,15 +205,28 @@ export function ProjectedLabels({
     candidates.sort((a, b) => a.rank - b.rank || a.distance - b.distance);
     const placed: Placed[] = [];
     for (const c of candidates) {
-      const box = { x: c.x - c.w / 2, y: c.y, w: c.w, h: c.h };
-      // Root, hubs and the selection always stay; only leaves give way.
-      const free = c.rank <= 2 || !placed.some((p) => overlaps(box, p, 4));
-      if (free) placed.push(box);
+      // Root, hubs and the selection always stay: on a collision they move
+      // below, then above their star. Only leaf labels give way entirely.
+      const offsets = c.rank <= 2 ? [0, c.h + 6, -2 * c.h - 30] : [0];
+      let dy: number | null = null;
+      for (const o of offsets) {
+        const box = { x: c.x - c.w / 2, y: c.y + o, w: c.w, h: c.h };
+        if (!placed.some((p) => overlaps(box, p, 4))) {
+          dy = o;
+          placed.push(box);
+          break;
+        }
+      }
+      const free = dy !== null || c.rank <= 2;
+      if (dy === null && c.rank <= 2) {
+        dy = 0;
+        placed.push({ x: c.x - c.w / 2, y: c.y, w: c.w, h: c.h });
+      }
       c.el.style.display = "block";
       c.el.dataset.hidden = String(!free);
       c.el.dataset.detailed = String(c.distance < 20);
       c.el.style.transform =
-        "translate(" + c.x + "px," + c.y + "px) translateX(-50%)";
+        "translate(" + c.x + "px," + (c.y + (dy ?? 0)) + "px) translateX(-50%)";
     }
     const byId = new Map(nodes.map((n) => [n.id, n]));
     for (const g of gallery) {
@@ -225,12 +239,12 @@ export function ProjectedLabels({
       const distance = delta.length(),
         visible =
           delta.dot(direction) > 0 &&
-          distance < 90 &&
+          distance < 160 &&
           Math.abs(point.x) < 1.2 &&
           Math.abs(point.y) < 1.2;
       el.style.display = visible ? "block" : "none";
       if (!visible) continue;
-      const scale = Math.min(1.1, Math.max(0.22, 9 / distance));
+      const scale = Math.min(1.1, Math.max(0.3, 12 / distance));
       el.style.transform =
         "translate(" +
         ((point.x + 1) * size.width) / 2 +

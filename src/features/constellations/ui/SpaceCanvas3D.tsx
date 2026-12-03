@@ -1,5 +1,6 @@
 import {
   Component,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -9,7 +10,7 @@ import {
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
-import { Focus, Plus, Minus } from "lucide-react";
+import { Focus, Plus, Minus, Sparkle } from "lucide-react";
 import type {
   CameraView,
   IdeaAttachment,
@@ -20,6 +21,12 @@ import type {
 import { useTranslator } from "../../../platform/localization/presentation/LanguageProvider";
 import { planetColors, spaceColors } from "./palette";
 import { SpaceBackground } from "./SpaceBackground";
+import {
+  AmbientClock,
+  Asteroids,
+  SpaceDust,
+  useAmbientActive,
+} from "./SpaceAmbient";
 import { CameraRig, type CameraAction } from "./SpaceCamera";
 import { Planet } from "./SpacePlanet";
 import {
@@ -28,7 +35,7 @@ import {
   SpaceLabelLayer,
   vector,
 } from "./SpaceLabels";
-import { ClusterNebula, GlowLines, type SceneEdge } from "./SpaceEffects";
+import { BranchParticles, GlowLines, type SceneEdge } from "./SpaceEffects";
 interface Props {
   nodes: IdeaNode[];
   links: IdeaLink[];
@@ -37,6 +44,8 @@ interface Props {
   selectedId: string | null;
   camera: CameraView | null;
   focus: { id: string; revision: number } | null;
+  /** Changes after Arrange or its undo: the camera fits the new layout. */
+  fitRevision?: number;
   onSelect: (id: string) => void;
   onEnter: (id: string) => void;
   onMove: (id: string, p: Position3) => Promise<unknown>;
@@ -46,12 +55,19 @@ interface Props {
 export function SpaceCanvas3D(props: Props) {
   const t = useTranslator(),
     [action, setAction] = useState<CameraAction>({ type: "fit", revision: 0 }),
+    // Living space (ambient motion) is View state; on by default.
+    [live, setLive] = useState(true),
     labels = useRef(new Map<string, HTMLDivElement>()),
     images = useRef(new Map<string, HTMLDivElement>()),
     gallery = useMemo(
       () => galleryItems(props.nodes, props.attachments),
       [props.nodes, props.attachments],
     );
+  useEffect(() => {
+    if (props.fitRevision)
+      setAction((a) => ({ type: "fit", revision: a.revision + 1 }));
+  }, [props.fitRevision]);
+  const ambient = useAmbientActive(live);
   return (
     <div className="const-space-canvas" data-testid="space-3d">
       <SpaceError
@@ -65,6 +81,7 @@ export function SpaceCanvas3D(props: Props) {
           gl={{ antialias: true, alpha: false }}
         >
           <color attach="background" args={[spaceColors.background]} />
+          <AmbientClock active={ambient} />
           <ambientLight intensity={1.3} />
           <directionalLight position={[3, 8, 10]} intensity={1.8} />
           <Scene {...props} action={action} />
@@ -115,6 +132,15 @@ export function SpaceCanvas3D(props: Props) {
         >
           <Focus size={15} />
           {t("Общий вид")}
+        </button>
+        <button
+          type="button"
+          aria-pressed={live}
+          title={t("Живой космос: пыль, астероиды и мерцание звёзд")}
+          onClick={() => setLive((v) => !v)}
+        >
+          <Sparkle size={15} />
+          {t("Живой космос")}
         </button>
       </div>
       <div className="const-navigation-hint">
@@ -194,7 +220,11 @@ function Scene(props: Props & { action: CameraAction }) {
   }, [props.nodes, props.links, props.selectedId]);
   return (
     <>
-      <ClusterNebula center={cluster.center} radius={cluster.radius} />
+      <SpaceDust center={cluster.center} radius={cluster.radius} />
+      <Asteroids center={cluster.center} radius={cluster.radius} />
+      {props.selectedId && (
+        <BranchParticles edges={hierarchy.filter((e) => e.strength === 1)} />
+      )}
       <GlowLines edges={hierarchy} />
       <GlowLines edges={extra} dashed />
       {props.nodes.map((n) => (

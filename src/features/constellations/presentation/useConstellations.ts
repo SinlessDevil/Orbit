@@ -11,6 +11,7 @@ import type {
   Position3,
 } from "../contracts";
 import { descendantIds } from "../domain/rules";
+import { layoutBranches } from "../domain/layout";
 import type { AppInteractions } from "../../../app/presentation/interactions";
 import type { SaveCoordinator } from "../../../app/presentation/SaveCoordinator";
 import { createTranslator, type Language } from "../../../shared/i18n";
@@ -38,7 +39,14 @@ export function useConstellations(
     [query, setQuery] = useState(""),
     [reading, setReading] = useState(false),
     [linkFrom, setLinkFrom] = useState<string | null>(null),
-    [focus, setFocus] = useState<{ id: string; revision: number } | null>(null);
+    [focus, setFocus] = useState<{ id: string; revision: number } | null>(null),
+    // Positions before the last "Arrange" of this space, for its undo.
+    [arranged, setArranged] = useState<{
+      spaceId: string;
+      positions: { id: string; position: Position3 }[];
+    } | null>(null),
+    // Bumped after an arrangement so the 3D view fits the new layout.
+    [layoutRevision, setLayoutRevision] = useState(0);
   const store = useConstellationStore(
     client,
     active,
@@ -225,6 +233,7 @@ export function useConstellations(
     linkFrom,
     setLinkFrom,
     focus,
+    layoutRevision,
     archiveOpen: archive.archiveOpen,
     archivedSpaces: archive.archivedSpaces,
     setArchiveOpen: archive.setArchiveOpen,
@@ -243,6 +252,41 @@ export function useConstellations(
       addFiles,
       pasteImage,
       dropFiles,
+      /** Lays out every branch of the open space; returns false if nothing moved. */
+      arrange: async () => {
+        if (!space) return false;
+        const positions = layoutBranches(allNodes);
+        if (!positions.length) return false;
+        const previous = allNodes.map((n) => ({
+          id: n.id,
+          position: n.position,
+        }));
+        const result = await execute({
+          type: "nodes.move",
+          spaceId: space.id,
+          positions,
+        });
+        if (result) {
+          setArranged({ spaceId: space.id, positions: previous });
+          setLayoutRevision((r) => r + 1);
+        }
+        return !!result;
+      },
+      canUndoArrange: arranged?.spaceId === space?.id && !!arranged,
+      undoArrange: async () => {
+        if (!arranged) return;
+        const alive = new Set(stateRef.current.nodes.map((n) => n.id));
+        const positions = arranged.positions.filter((p) => alive.has(p.id));
+        setArranged(null);
+        if (positions.length) {
+          await execute({
+            type: "nodes.move",
+            spaceId: arranged.spaceId,
+            positions,
+          });
+          setLayoutRevision((r) => r + 1);
+        }
+      },
       toggleFavorite: () => {
         if (space)
           void execute({

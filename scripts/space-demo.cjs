@@ -158,6 +158,13 @@ const HUES = [300, 200, 40, 140, 0, 260, 180, 20];
       .click();
     await page.waitForTimeout(1500);
     await page.screenshot({ path: path.join(out, "hub.png") });
+    // Arranged layout ("Arrange"), framed after the camera fits it.
+    await page
+      .getByRole("button", { name: "Закрыть узел", exact: true })
+      .click();
+    await page.getByRole("button", { name: "Разложить", exact: true }).click();
+    await page.waitForTimeout(1800);
+    await page.screenshot({ path: path.join(out, "arranged.png") });
     console.log("Space demo saved to", out);
   } finally {
     if (app) await app.close();

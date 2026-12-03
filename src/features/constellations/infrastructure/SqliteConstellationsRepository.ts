@@ -203,6 +203,10 @@ PRAGMA user_version=2;COMMIT;`);
         this.getNode(c.id);
         this.patch("c_nodes", c.id, { ...c.position, updatedAt: now });
         break;
+      case "nodes.move":
+        for (const p of c.positions)
+          this.patch("c_nodes", p.id, { ...p.position, updatedAt: now });
+        break;
       case "node.reparent":
         this.getNode(c.id);
         this.patch("c_nodes", c.id, { parentId: c.parentId, updatedAt: now });

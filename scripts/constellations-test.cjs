@@ -157,6 +157,52 @@ const saved = () =>
     await page
       .getByRole("button", { name: "Закрыть узел", exact: true })
       .click();
+    // Arrange lays out the branches in one command; undo restores them.
+    const positionsOf = (state) =>
+      JSON.stringify(
+        state.nodes
+          .map((n) => [n.id, n.position.x, n.position.y, n.position.z])
+          .sort(),
+      );
+    const beforeArrange = positionsOf(await load());
+    await page.getByRole("button", { name: "Разложить", exact: true }).click();
+    await page.waitForFunction(
+      (before) =>
+        window.constellations
+          .load()
+          .then(
+            (s) =>
+              JSON.stringify(
+                s.nodes
+                  .map((n) => [n.id, n.position.x, n.position.y, n.position.z])
+                  .sort(),
+              ) !== before,
+          ),
+      beforeArrange,
+    );
+    await page
+      .getByRole("button", { name: "Отменить раскладку", exact: true })
+      .click();
+    await page.waitForFunction(
+      (before) =>
+        window.constellations
+          .load()
+          .then(
+            (s) =>
+              JSON.stringify(
+                s.nodes
+                  .map((n) => [n.id, n.position.x, n.position.y, n.position.z])
+                  .sort(),
+              ) === before,
+          ),
+      beforeArrange,
+    );
+    assert.equal(
+      await page
+        .getByRole("button", { name: "Отменить раскладку", exact: true })
+        .count(),
+      0,
+    );
     await page.getByRole("button", { name: "Общий вид", exact: true }).click();
     await page.waitForTimeout(1100);
     await saved();

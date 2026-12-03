@@ -80,4 +80,12 @@ export const constellationsEnglish: Record<string, string> = {
   "Повреждено содержимое узла.": "The node content is damaged.",
   " · Обложка": " · Cover",
   "Сохранение…": "Saving…",
+  "Узел указан дважды.": "A node is listed twice.",
+  "Отменить раскладку": "Undo arrangement",
+  Разложить: "Arrange",
+  "Разложить ветки так, чтобы они не пересекались":
+    "Lay out branches so they do not overlap",
+  "Живой космос": "Living space",
+  "Живой космос: пыль, астероиды и мерцание звёзд":
+    "Living space: dust, asteroids and twinkling stars",
 };

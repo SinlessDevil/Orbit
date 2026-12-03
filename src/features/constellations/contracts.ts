@@ -93,6 +93,12 @@ export type ConstellationCommand =
       color?: NodeColor;
     }
   | { type: "node.move"; id: string; position: Position3 }
+  /** Moves many nodes of one space at once (Arrange and its undo). */
+  | {
+      type: "nodes.move";
+      spaceId: string;
+      positions: { id: string; position: Position3 }[];
+    }
   | { type: "node.reparent"; id: string; parentId: string }
   | { type: "node.delete"; id: string }
   | { type: "link.create"; sourceId: string; targetId: string; label?: string }

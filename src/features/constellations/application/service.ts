@@ -70,6 +70,13 @@ const schemas = z.discriminatedUnion("type", [
     })
     .strict(),
   z.object({ type: z.literal("node.move"), id, position }).strict(),
+  z
+    .object({
+      type: z.literal("nodes.move"),
+      spaceId: id,
+      positions: z.array(z.object({ id, position }).strict()).min(1).max(5000),
+    })
+    .strict(),
   z.object({ type: z.literal("node.reparent"), id, parentId: id }).strict(),
   z.object({ type: z.literal("node.delete"), id }).strict(),
   z
@@ -165,6 +172,16 @@ export class ConstellationsService {
         if (!n.parentId) throw new Error("Главную звезду нельзя удалить.");
         this.repository.deleteNodes(descendantIds(state.nodes, n.id));
         return;
+      }
+      if (c.type === "nodes.move") {
+        this.repository.getSpace(c.spaceId);
+        const seen = new Set<string>();
+        for (const p of c.positions) {
+          if (seen.has(p.id)) throw new Error("Узел указан дважды.");
+          seen.add(p.id);
+          if (this.repository.getNode(p.id).spaceId !== c.spaceId)
+            throw new Error("Узлы должны принадлежать одному пространству.");
+        }
       }
       if (c.type === "node.reparent")
         assertParent(

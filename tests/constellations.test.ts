@@ -9,6 +9,7 @@ import {
   constellationReferences,
   validateConstellationBackup,
 } from "../src/features/constellations/infrastructure/SqliteConstellationsRepository";
+import { layoutBranches } from "../src/features/constellations/domain/layout";
 import { taskFileReferences } from "../src/features/tasks/infrastructure/fileReferences";
 import { referencedHashes } from "../src/platform/files/main/references";
 import type { FileStoragePort } from "../src/platform/files/contracts";
@@ -209,5 +210,87 @@ test("Image references survive archive and participate in shared cleanup/backup 
     .prepare("UPDATE c_nodes SET parentId=id WHERE id=?")
     .run(space.rootId);
   assert.throws(() => validateConstellationBackup(store.db));
+  store.close();
+});
+
+test("Arrange: deterministic layout, root stays, positions saved atomically and undoable", () => {
+  const { store, service } = fixture();
+  const a = service.execute({ type: "space.create", title: "A" }).spaces[0];
+  const b = service.execute({ type: "space.create", title: "B" }).spaces[1];
+  let state = service.load();
+  for (let i = 0; i < 3; i++) {
+    state = service.execute({
+      type: "node.create",
+      spaceId: a.id,
+      parentId: a.rootId,
+      title: "Hub " + i,
+    });
+    const hub = state.nodes.find((n) => n.title === "Hub " + i)!;
+    for (let j = 0; j < 4; j++)
+      state = service.execute({
+        type: "node.create",
+        spaceId: a.id,
+        parentId: hub.id,
+        title: `Leaf ${i}.${j}`,
+      });
+  }
+  const nodes = state.nodes.filter((n) => n.spaceId === a.id);
+  const root = nodes.find((n) => !n.parentId)!;
+  const layout = layoutBranches(nodes);
+  assert.deepEqual(layoutBranches(nodes), layout, "same input, same layout");
+  assert.equal(layout.length, nodes.length);
+  assert.deepEqual(
+    layout.find((p) => p.id === root.id)!.position,
+    root.position,
+    "the root keeps its place",
+  );
+  for (const p of layout)
+    for (const q of layout)
+      if (p !== q)
+        assert(
+          Math.hypot(
+            p.position.x - q.position.x,
+            p.position.y - q.position.y,
+            p.position.z - q.position.z,
+          ) > 100,
+          "spheres do not overlap",
+        );
+
+  const before = nodes.map((n) => ({ id: n.id, position: n.position }));
+  // A node of another space makes the whole command fail: nothing moves.
+  assert.throws(() =>
+    service.execute({
+      type: "nodes.move",
+      spaceId: a.id,
+      positions: [...layout, { id: b.rootId, position: { x: 1, y: 1, z: 1 } }],
+    }),
+  );
+  assert.throws(() =>
+    service.execute({
+      type: "nodes.move",
+      spaceId: a.id,
+      positions: [layout[1], layout[1]],
+    }),
+  );
+  const unchanged = service.load().nodes;
+  for (const p of before)
+    assert.deepEqual(
+      unchanged.find((n) => n.id === p.id)!.position,
+      p.position,
+    );
+
+  service.execute({ type: "nodes.move", spaceId: a.id, positions: layout });
+  for (const p of layout)
+    assert.deepEqual(
+      service.load().nodes.find((n) => n.id === p.id)!.position,
+      p.position,
+    );
+  // Undo is the same command with the previous positions.
+  service.execute({ type: "nodes.move", spaceId: a.id, positions: before });
+  for (const p of before)
+    assert.deepEqual(
+      service.load().nodes.find((n) => n.id === p.id)!.position,
+      p.position,
+    );
   store.close();
 });
