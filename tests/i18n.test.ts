@@ -42,8 +42,8 @@ test("Системные сообщения и старые события пе�
   assert.equal(translate("en", "Моё рабочее место"), "My Workspace");
   assert.equal(translate("ru", "Моё рабочее место"), "Моё рабочее место");
   assert.equal(
-    translate("en", "{0} неиспользуемых вложений", { "0": "2 MB" }),
-    "2 MB of unused attachments",
+    translate("en", "Файлов: {0}. На них ничего не ссылается", { "0": "2" }),
+    "Files: 2. Nothing refers to them",
   );
   assert.equal(
     translateActivity("en", "Добавлен чек-лист «Моя идея»"),
