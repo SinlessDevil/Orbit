@@ -2,7 +2,7 @@
 
 ## Implemented and verified
 
-My Workspace is a local Windows application with separate Tasks and Constellations modes, a Russian/English interface, and the existing **My Workspace** desktop shortcut.
+My Workspace is a local Windows application with separate Tasks, Notes and Constellations modes, a Russian/English interface, and the existing **My Workspace** desktop shortcut.
 
 | Area | Capabilities | Verification |
 | --- | --- | --- |
@@ -10,6 +10,7 @@ My Workspace is a local Windows application with separate Tasks and Constellatio
 | Tasks | Multiple boards, favorites, custom lists, readable card/list drag and drop, archive/restoration and permanent deletion from the editor or archive | Model tests and Electron scenarios |
 | Task content | Rich text, checklists, labels, due dates, independent completion, personal notes/activity | Model tests and Electron scenarios |
 | Templates | Copy text/checklists/labels/attachments; reset task completion | Model and UI checks |
+| Notes | Standalone notes: quick capture line, rich-text editor (Tiptap JSON), optional title, colors, labels with colors and counters, pin, drag/keyboard reorder, grid/list layout, search with highlights, image/file attachments with cover, archive, trash with restore and permanent delete (only from trash, manual emptying); blank new notes are discarded on close | `tests/notes.test.ts` invariants (migration 2 → 3, sections, lifecycle, labels, attachment references), `tests/note-selectors.test.ts`, `scripts/notes-test.cjs` |
 | Idea spaces | Multiple spaces, favorites, archive and restoration; shared Archive button in the sidebar footer and the same side-panel layout as Tasks | Model and packaged UI checks |
 | Constellations | Real WebGL 3D scene with nebulae, glowing stars, branch-colored glowing links (selected branch highlighted), glass label pills with decluttering (leaves hide, hubs move) and floating image attachments; baked procedural nebula sky, twinkling stars and optional "Living space" (dust, asteroids, shooting stars, branch particles; ≤30 fps, paused when hidden/unfocused/reduced motion); "Arrange" force layout saved atomically with undo; orbit/pan/zoom, fly to selection, draggable spheres with persisted XYZ | Packaged Electron test projects a node through the saved camera and drags the actual sphere |
 | Idea structure | Main star, child nodes, nested subsystems, parent changes, additional links, subtree deletion | Cycle/cross-space/root-protection/deletion tests; UI branch navigation |
@@ -52,6 +53,7 @@ The next controls patch adds the shared Orbit listbox to Welcome/Settings langua
 - `node scripts/language-test.cjs` — RU/EN, listbox keyboard/mouse/Escape/Tab/typeahead, resized window, failed save/retry, persisted choice and preserved user text.
 - `node scripts/io-test.cjs` — native clipboard image paste and native File drop; restores previous clipboard.
 - `node scripts/compatibility-test.cjs` — migration and legacy backup restoration.
+- `node scripts/notes-test.cjs` — Notes quick capture, editor with files/labels/pin, blank-note discard, search, keyboard reorder, archive/trash/restore/permanent delete, save on window close, restart and RU/EN.
 - `node scripts/constellations-test.cjs` — 3D camera and sphere drag, hierarchy/links, reading, flat map, independent spaces, favorites/archive, image cleanup, backup/restore and close/restart.
 - `node scripts/packaged-test.cjs` — packaged Tasks saves and process termination, always isolated.
 

@@ -2,7 +2,7 @@
 
 A personal Windows desktop application. Boards, cards, and attachments are stored on this computer. The working project is located at `A:\MyWorkspace`.
 
-**Tasks** organizes work into boards and cards. **Constellations** connects ideas, text and images in a navigable 3D space. Both share local files, backups and a Russian/English interface, with the dark Orbit visual style.
+**Tasks** organizes work into boards and cards. **Notes** keeps standalone everyday notes with labels, files, archive and trash. **Constellations** connects ideas, text and images in a navigable 3D space. All three share local files, backups and a Russian/English interface, with the dark Orbit visual style.
 
 [Launch](#launch) · [Screenshots](#screenshots) · [Features](#implemented-capabilities) · [Architecture](#current-architecture) · [Development](#development) · [Agent tools](#agent-skills-and-tools) · [Roadmap](docs/ROADMAP.ru.md)
 
@@ -16,10 +16,11 @@ Open **My Workspace** on the desktop, or run `out\MyWorkspace-win32-x64\MyWorksp
 
 1. Choose Russian or English on the welcome screen and click **Get started**.
 2. In **Tasks**, create a board, add cards to its lists, and open a card for text, checklists and attachments.
-3. Switch to **Constellations** to create an idea space, add stars and connect thoughts. Rotate the background, right-drag to pan, and scroll to zoom.
-4. Use **Settings** for language, disk usage, file cleanup and ZIP backup/restore.
+3. Switch to **Notes** to capture a thought in the top line, or open a full note with text, labels, color and files. Pinned notes stay on top; drag cards to reorder.
+4. Switch to **Constellations** to create an idea space, add stars and connect thoughts. Rotate the background, right-drag to pan, and scroll to zoom.
+5. Use **Settings** for language, disk usage, file cleanup and ZIP backup/restore.
 
-Both modes use the same **Archive** action above Settings in the sidebar footer. It opens the active system's archive in the shared side-panel layout; idea spaces can be restored there.
+All modes use the same **Archive** action above Settings in the sidebar footer. It opens the active system's archive: the side panel for Tasks and idea spaces, the Notes archive view for notes.
 
 The interface supports **Russian / English**. The language selector is available on the welcome screen and under **Settings**. The choice persists. Existing board/list names and user-authored notes are not translated; a new board's starter lists use the selected language.
 
@@ -85,6 +86,7 @@ The application evolves as a **modular monolith**: one local program containing 
 | System | Responsibility and data | Status |
 | --- | --- | --- |
 | **Tasks** | All boards, lists, cards, checklists, labels, templates, archives, and task representations | Implemented in `src/features/tasks`: contract, domain, application service + repository port, SQLite infrastructure, ViewModel hooks/selectors and views |
+| **Notes** | Standalone notes (Tiptap documents), labels, colors, pins, custom order, attachments, archive and trash | Implemented in `src/features/notes`: contract, domain rules, service + repository port, SQLite repository (schema 3), IPC/preload `window.notes`, store/ViewModel/selectors and views |
 | **Constellations** | Idea spaces, hierarchical nodes, documents, links, attachments, positions and camera state | Implemented in `src/features/constellations` |
 | **App shell** | Welcome screen, board/mode selection, panels, messages, and interface settings | `src/renderer/main.tsx` (composition root), `AppSidebar.tsx`, `BrandMark.tsx`, `OrbitBackdrop.tsx`, `WindowTitleBar.tsx`, `WelcomeScreen.tsx`, `WelcomeOrbits.tsx`, `StoragePanel.tsx`, `i18n.tsx`; shared `src/app/presentation` (Panel, PromptDialog/usePrompt, Toast, SaveCoordinator, interactions, WorkspaceArchiveAction, useStorageActions for the Settings storage part, externalLinks) |
 | **Storage / files** | Shared originals/previews, disk statistics, backups and restoration | File port/adapter and `storageMaintenance.ts` in `src/platform/files`; ZIP backup/restore staging in `src/platform/backup/main/backupArchive.ts`; the live database swap in `src/main/main.ts` |
@@ -102,6 +104,7 @@ Constellations is a separate system. A future integration such as creating a tas
 
 ```text
 Tasks View -> useTasksController ViewModel -> window.workspace
+Notes View -> useNotes ViewModel -> window.notes
 Ideas View -> useConstellations ViewModel -> window.constellations
                                     |
                         restricted preload / validated IPC
@@ -111,9 +114,11 @@ Tasks: Service -> Domain + repository port    Ideas: Service -> Domain + reposit
                      SQLite repositories + shared file adapter
 ```
 
+The Notes ViewModel (`useNotes`) holds the open view (all, label, archive, trash), search, grid/list layout and the open note; `useNotesStore` serializes commands, merges title/text drafts per note for 400 ms and flushes them through the `SaveCoordinator`; lifecycle commands send pending drafts first. Pure `noteSelectors` split a view into pinned and other notes, search every word in the title and text, and highlight matches. A new note closed while still blank is removed with `note.discard`; permanent deletion is possible only from the trash.
+
 The Constellations ViewModel is a facade over `useConstellationStore` (load, serialized save queue, debounced camera/viewport saves, flush) and pure `constellationSelectors` (open space, scope, breadcrumbs, search, parent options). The 3D view is split into `SpaceCanvas3D` (scene and links), `SpaceCamera`, `SpacePlanet` and `SpaceLabels`; the inspector into `NodeInspector` and `NodeInspectorSections`.
 
-Renderer does not import `fs`, SQLite, or main-process modules. Preload exposes specific methods through `window.workspace` and `window.constellations`, and a receive-only `window.htmlPreview.onEscape` (main forwards Escape from a focused preview frame via `before-input-event`), rather than an unrestricted `ipcRenderer`. Preload runs only in the main frame, so previews get no bridge. Main validates request data and checks that the sender is the main `room://app` window. The interface loads locally and needs no HTTP server.
+Renderer does not import `fs`, SQLite, or main-process modules. Preload exposes specific methods through `window.workspace`, `window.notes` and `window.constellations`, and a receive-only `window.htmlPreview.onEscape` (main forwards Escape from a focused preview frame via `before-input-event`), rather than an unrestricted `ipcRenderer`. Preload runs only in the main frame, so previews get no bridge. Main validates request data and checks that the sender is the main `room://app` window. The interface loads locally and needs no HTTP server.
 
 ### Current file map
 
@@ -128,10 +133,11 @@ MyWorkspace/
 ├─ src/
 │  ├─ main/
 │  │  ├─ main.ts                    main composition root: paths, database, modules, protocols, IPC, window, restore swap
-│  │  └─ preload.ts                 restricted window.workspace API
+│  │  └─ preload.ts                 restricted window.workspace API; exposes window.notes and window.constellations
 │  ├─ app/                         main/renderer composition and save coordination
 │  │  └─ main/                     paths, ipcGuard (sender checks, operation counting), mainWindow (security, close handshake), appProtocol (room://), shellIpc (links, storage, backup, restore)
 │  ├─ features/
+│  │  ├─ notes/                     contracts, domain, application, infrastructure, ViewModel, UI
 │  │  ├─ constellations/            contracts, domain, application, infrastructure, ViewModel, UI
 │  │  └─ tasks/
 │  │     ├─ contracts.ts             typed command names + zod schemas (main validates, renderer type-checks)
@@ -149,7 +155,7 @@ MyWorkspace/
 │  ├─ shared/
 │  │  ├─ types.ts                   snapshot entities, DTOs, and Bridge
 │  │  ├─ i18n.ts                    locales, translator and system events; merges the English parts
-│  │  └─ translations/              English for each system: common, tasks, constellations
+│  │  └─ translations/              English for each system: common, tasks, notes, constellations
 │  └─ renderer/
 │     ├─ main.tsx                   App composition root: loading, mode, panels; composes Tasks and Ideas
 │     ├─ AppSidebar.tsx             brand, mode switch, system navigation slot, archive/settings
@@ -249,6 +255,7 @@ src/
       presentation/               view models, controllers, and hooks
       ui/                         React views and composed components
       contracts.ts                public serializable DTOs and commands
+    notes/                        implemented: contracts + all five layers
     constellations/               implemented: contracts + all five layers
   platform/                       shared file, backup, and settings adapters
   integrations/                   cross-system use cases and external adapters
@@ -283,7 +290,7 @@ All working data lives in `A:\MyWorkspace\data`:
 
 Importing copies the file into storage: moving its source does not break the attachment. Identical file contents share one original. Archived cards, templates, and archived idea spaces retain their references; cleanup does not remove their attachments. A registry in the main composition root aggregates references from both systems.
 
-The first version limits one attachment to 100 MB. For images below 25 MB, the app attempts to create a lightweight preview; originals remain unchanged. Electron cannot decode WebP for previews, so WebP and GIF thumbnails show the original directly; the choice is one rule, `thumbnailUrl()` in `src/platform/files/presentation/media.ts`. Text is stored in SQLite, not browser localStorage. Schema version 2 adds the idea tables without changing Tasks records. Before upgrading an existing version-1 database, startup saves a `backups/before-constellations-*.sqlite` copy. ZIP format 2 contains both systems and shared blobs; restore also accepts format-1/schema-1 backups and migrates them. Restoring an older Tasks-only backup replaces the current ideas too; the automatic before-restore ZIP preserves the previous complete state.
+The first version limits one attachment to 100 MB. For images below 25 MB, the app attempts to create a lightweight preview; originals remain unchanged. Electron cannot decode WebP for previews, so WebP and GIF thumbnails show the original directly; the choice is one rule, `thumbnailUrl()` in `src/platform/files/presentation/media.ts`. Text is stored in SQLite, not browser localStorage. Schema version 2 adds the idea tables and schema version 3 the Notes tables (`n_notes`, `n_labels`, `n_note_labels`, `n_attachments`), each without changing earlier records. Before upgrading an existing database, startup saves a raw copy: `backups/before-constellations-*.sqlite` (from schema 1) or `backups/before-notes-*.sqlite` (from schema 2). Notes attachments, including archived and trashed notes, are part of the file reference registry, so cleanup keeps them. ZIP format 2 contains both systems and shared blobs; restore also accepts format-1/schema-1 backups and migrates them. Restoring an older Tasks-only backup replaces the current ideas too; the automatic before-restore ZIP preserves the previous complete state.
 
 Settings show the size of the **data directory**. Application files, source code, `node_modules`, installation caches, and test data under `work` are not included. Backups saved to another selected location are counted separately as well.
 
@@ -316,6 +323,7 @@ npm run make      # package the application and portable ZIP
 | `node scripts/language-test.cjs` | RU/EN, keyboard listbox, viewport bounds, failed save/retry, persisted choice and dialog titles |
 | `node scripts/io-test.cjs` | Image paste and importing a real File through drag and drop |
 | `node scripts/space-background-test.cjs` | Rendered sky at maximum zoom, reverse view and long pan; accepts `ROOM_TEST_EXE` |
+| `node scripts/notes-test.cjs` | Notes: quick capture, editor with files/labels/pin, blank-note discard, search, keyboard reorder, archive/trash/restore/delete, save on close, restart and RU/EN |
 | `node scripts/constellations-test.cjs` | Real 3D camera/drag, ideas, images, branches, reading, map, backup/restore, restart and RU/EN |
 | `node scripts/compatibility-test.cjs` | Existing schema-1 data migration and restoring a format-1 backup |
 | `node scripts/packaged-test.cjs` | Packaged EXE, immediate-close saves and complete process exit; isolated data only |
@@ -335,7 +343,7 @@ The project root is found through the `.room-home` marker; without it, the appli
 
 The composition-root, feature-service, and Model / ViewModel / View approach was adapted from the local Battle City project's rules and [AI Unity Pipeline](https://github.com/SinlessDevil/AI-UnityPipeline/blob/main/AGENTS.md). Following the [Pipeline adaptation principles](https://github.com/SinlessDevil/AI-UnityPipeline#step-2-adapt-the-rules-to-the-current-project), these documents describe this application's actual technologies and commands. Unity, Zenject, Addressables, and game-build constraints are not carried over.
 
-Tasks and Constellations are implemented. Advanced task views, automations, idea-to-task integration, and GitHub integrations belong to later stages.
+Tasks, Notes and Constellations are implemented. Advanced task views, automations, idea-to-task integration, and GitHub integrations belong to later stages.
 
 ## Agent skills and tools
 

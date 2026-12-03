@@ -6,6 +6,12 @@ import {
   validateConstellationBackup,
 } from "../../features/constellations/infrastructure/SqliteConstellationsRepository";
 import { ConstellationsService } from "../../features/constellations/application/service";
+import {
+  SqliteNotesRepository,
+  noteReferences,
+  validateNotesBackup,
+} from "../../features/notes/infrastructure/SqliteNotesRepository";
+import { NotesService } from "../../features/notes/application/service";
 import { LocalFileStorage } from "../../platform/files/main/LocalFileStorage";
 import { taskFileReferences } from "../../features/tasks/infrastructure/fileReferences";
 import type { FileReferenceSource } from "../../platform/files/main/references";
@@ -15,6 +21,7 @@ export const fileReferenceSources: readonly FileReferenceSource[] = [
     references: constellationReferences,
     validate: validateConstellationBackup,
   },
+  { references: noteReferences, validate: validateNotesBackup },
 ];
 export function composeModules(
   db: DatabaseSync,
@@ -27,6 +34,13 @@ export function composeModules(
     files,
     constellations: new ConstellationsService(
       repository,
+      files,
+      randomUUID,
+      () => new Date().toISOString(),
+    ),
+    // Created after Constellations: Notes migrate schema 2 → 3.
+    notes: new NotesService(
+      new SqliteNotesRepository(db),
       files,
       randomUUID,
       () => new Date().toISOString(),

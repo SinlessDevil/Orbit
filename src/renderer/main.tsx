@@ -1,5 +1,6 @@
 // Renderer composition root: loads the workspace, wires shell state (mode,
-// panels, prompts, toasts) and composes the Tasks and Constellations systems.
+// panels, prompts, toasts) and composes the Tasks, Notes and Constellations
+// systems.
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { LoaderCircle, PanelsTopLeft } from "lucide-react";
@@ -9,6 +10,8 @@ import { PromptDialog, usePrompt } from "../app/presentation/PromptDialog";
 import { Toast } from "../app/presentation/Toast";
 import { WorkspaceArchiveAction } from "../app/presentation/WorkspaceArchiveAction";
 import { ConstellationsSidebar } from "../features/constellations/ui/ConstellationsSidebar";
+import { NotesSidebar } from "../features/notes/ui/NotesSidebar";
+import { NotesWorkspace } from "../features/notes/ui/NotesWorkspace";
 import { ConstellationsWorkspace } from "../features/constellations/ui/ConstellationsWorkspace";
 import { useTasksController } from "../features/tasks/presentation/useTasksController";
 import { useBoardNavigation } from "../features/tasks/presentation/useBoardNavigation";
@@ -123,6 +126,7 @@ function App() {
         interactions={{ ask: prompts.ask, notify }}
         saves={saves}
         constellationsActive={started && mode === "constellations"}
+        notesActive={started && mode === "notes"}
         resetVersion={resetVersion}
       >
         {titleBar}
@@ -154,14 +158,18 @@ function App() {
                   onSelect={nav.changeBoard}
                   onNewBoard={() => void nav.newBoard()}
                 />
+              ) : mode === "notes" ? (
+                <NotesSidebar />
               ) : (
                 <ConstellationsSidebar />
               )}
             </AppSidebar>
             <div className="workspace-main">
-              {mode === "tasks" && <OrbitBackdrop />}
+              {mode !== "constellations" && <OrbitBackdrop />}
               {mode === "constellations" ? (
                 <ConstellationsWorkspace />
+              ) : mode === "notes" ? (
+                <NotesWorkspace />
               ) : (
                 <TasksWorkspace
                   board={board}

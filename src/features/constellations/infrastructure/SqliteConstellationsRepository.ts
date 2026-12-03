@@ -47,7 +47,7 @@ CREATE TABLE c_attachments(id TEXT PRIMARY KEY,nodeId TEXT NOT NULL REFERENCES c
 CREATE TABLE c_state(key TEXT PRIMARY KEY,value TEXT NOT NULL);
 CREATE INDEX c_nodes_space ON c_nodes(spaceId);CREATE INDEX c_nodes_parent ON c_nodes(parentId);CREATE INDEX c_attachments_node ON c_attachments(nodeId);
 PRAGMA user_version=2;COMMIT;`);
-    } else if (version !== 2)
+    } else if (version < 2)
       throw new Error("Резервная копия повреждена или имеет другую версию.");
   }
   transaction<T>(operation: () => T): T {

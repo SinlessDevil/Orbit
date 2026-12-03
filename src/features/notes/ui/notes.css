@@ -1,0 +1,398 @@
+/* Notes: workspace, quick capture, note cards, sidebar extras and colors.
+   Colors come from the shared tokens (00-tokens.css); cards use the Glass
+   Card material like Tasks tiles. */
+.notes-workspace {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.notes-loading {
+  flex: 1;
+}
+.notes-toolbar .board-tools {
+  gap: 10px;
+}
+.notes-toolbar .segmented > button {
+  min-width: 34px;
+  justify-content: center;
+}
+.notes-hint {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.notes-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 4px 36px 40px;
+}
+
+/* Quick capture */
+.note-capture {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 680px;
+  margin: 6px auto 26px;
+  padding: 13px 14px 13px 16px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: var(--mat-surface-bg);
+  box-shadow: var(--mat-surface-shadow);
+  color: var(--muted);
+}
+.note-capture:focus-within {
+  color: var(--accent);
+}
+.note-capture > svg {
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+.note-capture textarea {
+  flex: 1;
+  min-height: 24px;
+  resize: none;
+  border: 0;
+  padding: 1px 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.5;
+  box-shadow: none;
+}
+.note-capture textarea:focus,
+.note-capture textarea:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+/* Sections and grid */
+.notes-section + .notes-section {
+  margin-top: 26px;
+}
+.notes-section-title {
+  margin: 0 0 10px 4px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.notes-grid {
+  display: grid;
+  gap: 14px;
+  align-items: start;
+}
+.notes-grid.layout-grid {
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+}
+.notes-grid.layout-list {
+  grid-template-columns: minmax(0, 760px);
+  justify-content: center;
+}
+.note-slot {
+  min-width: 0;
+}
+
+/* Note card */
+.note-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  background: var(--mat-card-bg);
+  box-shadow: var(--mat-card-shadow);
+  cursor: pointer;
+  overflow: hidden;
+  outline-offset: 2px;
+  touch-action: manipulation;
+}
+.note-card:hover,
+.note-card:focus-visible {
+  background: var(--mat-accent-bg);
+  box-shadow: var(--mat-accent-shadow);
+}
+.note-card.is-dragging {
+  z-index: 3;
+  opacity: 0.92;
+  cursor: grabbing;
+}
+.note-card.is-trashed {
+  opacity: 0.78;
+}
+.note-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--note-edge, transparent);
+}
+.note-card-cover {
+  max-height: 190px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--frost-02);
+}
+.note-card-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 190px;
+  object-fit: cover;
+}
+.note-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 13px 15px 12px;
+  min-width: 0;
+}
+.note-card h3 {
+  margin: 0;
+  color: var(--gray-18);
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.note-card p {
+  margin: 0;
+  color: var(--gray-15);
+  font-size: 13.5px;
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 9;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.layout-list .note-card p {
+  -webkit-line-clamp: 3;
+}
+.note-card p.note-card-empty {
+  color: var(--muted);
+  font-style: italic;
+}
+.note-card mark {
+  border-radius: 3px;
+  padding: 0 1px;
+  background: var(--amber-02);
+  color: var(--amber-05);
+}
+.note-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  min-height: 20px;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.note-card-meta time {
+  margin-left: auto;
+}
+.note-card-files {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.note-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 150px;
+  border-radius: 5px;
+  padding: 2px 7px;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--tint-bg, var(--gray-08));
+  color: var(--tint-text, var(--gray-17));
+}
+.note-card-actions {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--overlay-07);
+  opacity: 0;
+  transition: opacity var(--motion-fast, 120ms) ease;
+}
+.note-card:hover .note-card-actions,
+.note-card:focus-within .note-card-actions {
+  opacity: 1;
+}
+.note-card-actions .icon-button {
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+}
+
+/* Empty states */
+.notes-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 420px;
+  margin: 70px auto 0;
+  text-align: center;
+}
+.notes-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 6px;
+  border-radius: 50%;
+  background: var(--mat-surface-bg);
+  box-shadow: var(--mat-surface-shadow);
+  color: var(--accent);
+}
+.notes-empty h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+.notes-empty p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+/* Sidebar */
+.notes-nav-count {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.notes-labels-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.notes-labels-title .icon-button {
+  width: 22px;
+  height: 22px;
+  min-height: 22px;
+}
+.notes-nav-hint {
+  margin: 2px 12px 6px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.notes-label-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.notes-label-row > .board-nav-item {
+  flex: 1;
+  min-width: 0;
+  padding-right: 34px;
+}
+.notes-label-menu {
+  position: absolute;
+  right: 4px;
+  opacity: 0;
+}
+.notes-label-row:hover .notes-label-menu,
+.notes-label-menu[open],
+.notes-label-menu:focus-within {
+  opacity: 1;
+}
+.popover.notes-label-menu > summary {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--muted);
+  cursor: pointer;
+  list-style: none;
+}
+.popover.notes-label-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.notes-color-row {
+  display: flex;
+  gap: 7px;
+  padding: 7px 8px;
+}
+.notes-swatch {
+  width: 22px;
+  height: 22px;
+  min-height: 22px;
+  padding: 0;
+  border: 1px solid var(--frost-04);
+  border-radius: 50%;
+  background: var(--tint-dot, var(--gray-08));
+}
+.notes-swatch[aria-pressed="true"] {
+  box-shadow:
+    0 0 0 2px var(--gray-03),
+    0 0 0 4px var(--accent);
+}
+
+/* Color palette: one set of variables per note color. */
+.note-tint-sage,
+.note-color-sage,
+.note-swatch-sage {
+  --tint-dot: var(--green-12);
+  --tint-bg: var(--green-05);
+  --tint-text: var(--green-16);
+}
+.note-tint-blue,
+.note-color-blue,
+.note-swatch-blue {
+  --tint-dot: var(--blue-07);
+  --tint-bg: var(--blue-02);
+  --tint-text: var(--blue-09);
+}
+.note-tint-violet,
+.note-color-violet,
+.note-swatch-violet {
+  --tint-dot: var(--violet-04);
+  --tint-bg: var(--violet-01);
+  --tint-text: var(--violet-02);
+}
+.note-tint-amber,
+.note-color-amber,
+.note-swatch-amber {
+  --tint-dot: var(--amber-03);
+  --tint-bg: var(--amber-02);
+  --tint-text: var(--amber-05);
+}
+.note-tint-rose,
+.note-color-rose,
+.note-swatch-rose {
+  --tint-dot: var(--red-04);
+  --tint-bg: var(--red-02);
+  --tint-text: var(--red-06);
+}
+svg.note-tint-sage,
+svg.note-tint-blue,
+svg.note-tint-violet,
+svg.note-tint-amber,
+svg.note-tint-rose {
+  color: var(--tint-dot);
+}
+.note-card[class*="note-color-"]:not(.note-color-default) {
+  --note-edge: var(--tint-dot);
+}
+.note-swatch-default {
+  background: transparent;
+  border-style: dashed;
+  border-color: var(--gray-12);
+}

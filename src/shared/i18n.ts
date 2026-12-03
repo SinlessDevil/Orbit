@@ -1,12 +1,14 @@
 import { commonEnglish } from "./translations/common";
 import { tasksEnglish } from "./translations/tasks";
 import { constellationsEnglish } from "./translations/constellations";
+import { notesEnglish } from "./translations/notes";
 export type Language = "ru" | "en";
 /** English for every Russian key, assembled from the per-system parts. */
 export const english: Record<string, string> = {
   ...commonEnglish,
   ...tasksEnglish,
   ...constellationsEnglish,
+  ...notesEnglish,
 };
 export function localeFor(language: Language) {
   return language === "en" ? "en-US" : "ru-RU";

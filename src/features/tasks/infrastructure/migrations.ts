@@ -1,8 +1,9 @@
-// Tasks schema migrations. Schema 2 (Constellations tables) is applied by the
-// Constellations repository; this file owns the Tasks tables only.
+// Tasks schema migrations. Schema 2 (Constellations tables) and schema 3
+// (Notes tables) are applied by those systems' repositories; this file owns
+// the Tasks tables only.
 import type { DatabaseSync } from "node:sqlite";
 
-export const LATEST_SUPPORTED_SCHEMA = 2;
+export const LATEST_SUPPORTED_SCHEMA = 3;
 
 export function migrateTasksSchema(db: DatabaseSync) {
   const version = (

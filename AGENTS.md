@@ -8,7 +8,7 @@ Write `AGENTS.md` and `README.md` in English. Chat responses and user-facing rep
 
 1. **Separate data from the interface.** React components render state and report user intent. Task rules, persistence, SQL, files, and integrations do not belong in a View.
 2. **Separate ViewModel from View.** Screen data preparation, commands, the save queue, and result handling belong to a controller or ViewModel hook. Local display state and unsaved editing drafts may remain in the View.
-3. **One functional area is one system.** Boards, lists, cards, checklists, and task representations belong to `Tasks`. Constellations belongs to its separate `src/features/constellations` system.
+3. **One functional area is one system.** Boards, lists, cards, checklists, and task representations belong to `Tasks`. Constellations belongs to its separate `src/features/constellations` system; standalone notes belong to `src/features/notes`.
 4. **Compose components instead of growing monolithic views.** A board consists of lists and cards; a card editor consists of a description, checklists, labels, and attachments. Every component or service must have one clear responsibility.
 5. **Dependencies point toward the model and contracts.** Domain must not depend on React, Electron, SQLite, or the filesystem. Application uses Domain and ports; Infrastructure implements ports. The composition root connects concrete implementations.
 6. **Systems communicate through public contracts.** Do not access another system's internal components, tables, or repositories. Link ideas and tasks through stable IDs; do not copy a task into constellation state.
@@ -40,7 +40,7 @@ Write `AGENTS.md` and `README.md` in English. Chat responses and user-facing rep
 
 ## Data safety, security, and lifecycle
 
-- Renderer accesses system capabilities only through the restricted `window.workspace` and `window.constellations` APIs, plus the receive-only `window.htmlPreview.onEscape` (main forwards Escape pressed inside a preview frame; the preview itself has no bridge). Do not expose arbitrary IPC channels, SQL execution, path reads, or process launches.
+- Renderer accesses system capabilities only through the restricted `window.workspace`, `window.notes` and `window.constellations` APIs, plus the receive-only `window.htmlPreview.onEscape` (main forwards Escape pressed inside a preview frame; the preview itself has no bridge). Do not expose arbitrary IPC channels, SQL execution, path reads, or process launches.
 - Preserve `nodeIntegration: false`, `contextIsolation: true`, sandboxing, CSP, IPC sender checks, and parameter validation in main. Do not disable protections to fix UI behavior.
 - Add internet capabilities through the appropriate main adapter as part of the user's task. Do not silently introduce a server, cloud synchronization, telemetry, or a background service.
 - HTML previews stay on `room-preview://` with their offline CSP and `sandbox="allow-scripts"` only; never add `allow-same-origin`, popups, forms or network access to previews.
@@ -80,7 +80,7 @@ A Tasks command goes through these places, in this order:
 1. Input schema in `src/features/tasks/contracts.ts`; pure rules in `domain/`; the use case as a handler in `application/commands/<area>.ts` (boards, cards or checklists; the typed `TaskHandlers` table makes a missing handler a compile error, no SQL); new persistence needs as a method on the `TasksRepository` port implemented in `infrastructure/SqliteTasksRepository.ts`. Card history entries are typed `CardEvent`s, never concatenated text. Reject invalid state with an error, never a silent no-op.
 2. Invariant test in `tests/tasks-invariants.test.ts` via `tests/helpers/openTasks.ts` (one test per rule, isolated `work/` directory); pure rules in `tests/tasks-domain.test.ts`.
 3. Views in `features/tasks/ui` call `act("<operation>", payload)` via `TasksContext`; screen data comes from `presentation/*Selectors.ts` or hooks, not inline filters in JSX.
-4. New user-visible strings in both languages: the Russian phrase is the key, the English text goes into the owning part of `src/shared/translations/` (`tasks`, `constellations` or `common`).
+4. New user-visible strings in both languages: the Russian phrase is the key, the English text goes into the owning part of `src/shared/translations/` (`tasks`, `notes`, `constellations` or `common`).
 5. README/FEATURES update when a contract, path, or capability changes.
 
 ## Glossary for Unity developers

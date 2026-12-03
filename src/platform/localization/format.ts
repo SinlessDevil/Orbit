@@ -17,8 +17,19 @@ export function formatBytes(n: number, language: Language = "ru") {
         ? (n / 1024 ** 2).toFixed(1) + " МБ"
         : (n / 1024 ** 3).toFixed(2) + " ГБ";
 }
+/** Date and time of an ISO timestamp, e.g. "3 дек., 14:05". */
+export function formatTimestamp(value: string, language: Language = "ru") {
+  return new Date(value).toLocaleString(localeFor(language), {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+/** Day and month of a calendar date (YYYY-MM-DD) or ISO timestamp. */
 export function formatShortDate(value: string, language: Language = "ru") {
-  return new Date(value + "T12:00:00").toLocaleDateString(localeFor(language), {
+  const date = value.length === 10 ? value + "T12:00:00" : value;
+  return new Date(date).toLocaleDateString(localeFor(language), {
     day: "numeric",
     month: "short",
   });

@@ -24,6 +24,7 @@ import type { TasksService } from "../features/tasks/application/TasksService";
 import { createTasksService } from "../features/tasks/infrastructure/createTasksService";
 import { registerTasksIpc } from "../features/tasks/infrastructure/registerIpc";
 import { registerConstellationIpc } from "../features/constellations/infrastructure/registerIpc";
+import { registerNotesIpc } from "../features/notes/infrastructure/registerIpc";
 import { registerPreviewProtocol } from "../platform/preview/main/registerPreviewProtocol";
 import {
   isHtmlPreviewable,
@@ -143,6 +144,7 @@ function registerIpc() {
     window,
     t,
   );
+  registerNotesIpc(guard.handle, () => modules.notes, window, t);
   registerTasksIpc({
     register: guard.handle,
     tasks: () => tasks,
@@ -160,7 +162,8 @@ function registerIpc() {
       storageStats(
         storageContext(),
         tasks.snapshot().attachments.length +
-          modules.constellations.load().attachments.length,
+          modules.constellations.load().attachments.length +
+          modules.notes.load().attachments.length,
       ),
     removeUnusedFiles: () => removeUnusedFiles(storageContext()),
     writeBackup,
@@ -189,30 +192,30 @@ function registerProtocols() {
         ) ||
       modules.constellations
         .load()
+        .attachments.some(
+          (a) => a.hash === hash && isHtmlPreviewable(a.name),
+        ) ||
+      modules.notes
+        .load()
         .attachments.some((a) => a.hash === hash && isHtmlPreviewable(a.name)),
     log,
   });
 }
 
-/** Keeps a raw SQLite copy before the schema-1 → schema-2 migration. */
-async function backupBeforeConstellations(
-  existed: boolean,
-  database: DatabaseSync,
-) {
-  if (
-    !existed ||
-    Number(database.prepare("PRAGMA user_version").get()?.user_version) !== 1
-  )
-    return;
+/** Keeps a raw SQLite copy before a schema migration (1 → 2, 2 → 3). */
+async function backupBeforeMigration(existed: boolean, database: DatabaseSync) {
+  const version = Number(
+    database.prepare("PRAGMA user_version").get()?.user_version,
+  );
+  const name = { 1: "before-constellations-", 2: "before-notes-" }[version];
+  if (!existed || !name) return;
   const backups = path.join(DATA, "backups");
   await fsp.mkdir(backups, { recursive: true });
   await sqliteBackup(
     database,
     path.join(
       backups,
-      "before-constellations-" +
-        new Date().toISOString().replace(/[:.]/g, "-") +
-        ".sqlite",
+      name + new Date().toISOString().replace(/[:.]/g, "-") + ".sqlite",
     ),
   );
 }
@@ -231,10 +234,10 @@ if (!app.requestSingleInstanceLock()) {
     .whenReady()
     .then(async () => {
       const existed = fs.existsSync(path.join(DATA, "workspace.sqlite"));
-      // Tasks migrations run first; the Constellations repository migrates 1 → 2.
+      // Tasks migrations run first; Constellations migrate 1 → 2, Notes 2 → 3.
       db = openWorkspaceDatabase(DATA);
       tasks = createTasksService(db);
-      await backupBeforeConstellations(existed, db);
+      await backupBeforeMigration(existed, db);
       modules = composeModules(db, DATA, log);
       registerProtocols();
       registerIpc();

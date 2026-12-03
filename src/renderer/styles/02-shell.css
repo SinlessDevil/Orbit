@@ -101,8 +101,11 @@
   border-radius: 12px;
   box-shadow: var(--mat-logo-shadow);
 }
+/* Sections stack icon over label so three (later four) fit one row. */
 .workspace-mode-nav {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: 4px;
   padding: 0 1px 13px;
   border-bottom: 1px solid var(--gray-05);
@@ -113,11 +116,12 @@
   background: transparent;
   border-color: transparent;
   border-radius: 10px;
-  font-size: 13px;
-  padding: 10px 6px;
-  min-height: 40px;
+  font-size: 12.5px;
+  padding: 7px 4px 6px;
+  min-height: 48px;
   color: var(--gray-15);
-  gap: 7px;
+  flex-direction: column;
+  gap: 4px;
 }
 .workspace-mode-nav button[aria-pressed="true"] {
   background: var(--mat-accent-bg);
