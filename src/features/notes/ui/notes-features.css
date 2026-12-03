@@ -158,20 +158,19 @@
 .new-note-split {
   display: flex;
   align-items: stretch;
+  gap: 9px;
 }
+/* Two separate buttons: the primary action with all corners rounded, and the
+   template menu styled like the toolbar's "..." menu. */
 .new-note-split > button.primary {
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
+  min-height: 42px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  font-size: 15px;
 }
 .popover.new-note-more > summary {
   height: 100%;
-  padding: 0 9px;
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
-  border-color: transparent;
-  background: var(--mat-primary-bg);
-  box-shadow: var(--mat-primary-shadow);
-  color: var(--accent-text);
+  padding: 0 12px;
 }
 .new-note-panel {
   width: 290px;

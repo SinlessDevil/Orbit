@@ -19,6 +19,11 @@ import {
   viewCounts,
 } from "../src/features/design/presentation/designSelectors";
 import type { FileStoragePort } from "../src/platform/files/contracts";
+import {
+  designState,
+  needsVersion,
+  titleFromFileName,
+} from "../src/features/design/domain/rules";
 import type { DatabaseSync } from "node:sqlite";
 
 const noFiles: FileStoragePort = {
@@ -380,5 +385,68 @@ test("Loading adds pictures the stored files carry", async () => {
     .prepare("UPDATE blobs SET hasPreview=0 WHERE hash=?")
     .run(design.load().documents[0].fileHash);
   assert.equal((await design.refreshPreviews()).documents[0].hasPreview, true);
+  store.db.close();
+});
+
+test("Rules: titles from file names, the 10-minute history interval, states", () => {
+  assert.equal(titleFromFileName("Home page.fig"), "Home page");
+  assert.equal(titleFromFileName("  .fig"), "Design");
+  assert.equal(titleFromFileName("x".repeat(300) + ".fig").length, 200);
+  assert.equal(needsVersion(null, "2026-12-03T10:00:00.000Z"), true);
+  assert.equal(
+    needsVersion("2026-12-03T10:00:00.000Z", "2026-12-03T10:09:59.000Z"),
+    false,
+  );
+  assert.equal(
+    needsVersion("2026-12-03T10:00:00.000Z", "2026-12-03T10:10:00.000Z"),
+    true,
+  );
+  assert.equal(designState({ archivedAt: "a", trashedAt: "b" }), "trashed");
+  assert.equal(designState({ archivedAt: "a", trashedAt: null }), "archived");
+});
+
+test("Commands reject bad input and keep the data unchanged", async () => {
+  const { store, design } = fixture();
+  const id = await create(design, "Kept");
+  for (const bad of [
+    { type: "document.rename", id, title: "   " },
+    { type: "document.rename", id, title: "x".repeat(201) },
+    { type: "document.rename", id: "not-an-id", title: "X" },
+    { type: "document.archive", id, archived: "yes" },
+    { type: "document.unknown", id },
+    { type: "document.trash", id, extra: 1 },
+  ])
+    assert.throws(() => design.execute(bad));
+  await assert.rejects(design.create(randomUUID(), ""));
+  await assert.rejects(design.save(id, "bytes"));
+  assert.deepEqual(
+    design.load().documents.map((d) => [d.title, d.trashedAt]),
+    [["Kept", null]],
+  );
+  store.db.close();
+});
+
+test("Archive twice is a no-op; restore from the trash puts the design on top", async () => {
+  const { store, design } = fixture();
+  const a = await create(design, "A"),
+    b = await create(design, "B");
+  design.execute({ type: "document.archive", id: a, archived: true });
+  const archived = design.load().documents.find((d) => d.id === a)!;
+  design.execute({ type: "document.archive", id: a, archived: true });
+  assert.equal(
+    design.load().documents.find((d) => d.id === a)!.archivedAt,
+    archived.archivedAt,
+  );
+  design.execute({ type: "document.trash", id: b });
+  design.execute({ type: "document.restore", id: b });
+  const docs = design.load().documents;
+  assert.equal(
+    docs.find((d) => d.id === b)!.position,
+    Math.min(...docs.map((d) => d.position)),
+  );
+  assert.throws(
+    () => design.execute({ type: "document.restore", id: b }),
+    /не в корзине/,
+  );
   store.db.close();
 });

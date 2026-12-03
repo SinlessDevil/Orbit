@@ -1,6 +1,7 @@
-// Header of the Worlds screen with the same rows and metrics as the
-// Tasks board: location and save state, title with view switch and actions
-// (Arrange, undo, new star, menu), then breadcrumbs, search and node list.
+// Header of the Worlds screen: location and save state, then one compact row
+// with the metrics of the Design editor bar — title, the branch path (only
+// inside a branch), search and node list, then view switch and actions
+// (undo, Arrange, new star, menu).
 import { WorkspaceTopbar } from "../../../app/presentation/WorkspaceTopbar";
 import {
   Box,
@@ -53,6 +54,69 @@ export function WorldsHeader({
             <Star size={17} />
           </button>
         </div>
+        {vm.breadcrumbs.length > 1 && (
+          <nav className="world-breadcrumbs" aria-label={t("Путь ветки")}>
+            {vm.breadcrumbs.map((n, i) => (
+              <span key={n.id}>
+                {i > 0 && <ChevronRight size={12} />}
+                <button type="button" onClick={() => vm.actions.enter(n.id)}>
+                  {i === 0 && <Home size={13} />}
+                  {n.title}
+                </button>
+              </span>
+            ))}
+          </nav>
+        )}
+        <div className="world-search-wrap">
+          <label className="world-search">
+            <Search size={14} />
+            <input
+              aria-label={t("Поиск узлов")}
+              placeholder={t("Найти мысль…")}
+              value={vm.query}
+              onChange={(e) => vm.setQuery(e.target.value)}
+            />
+            {vm.query && (
+              <button
+                type="button"
+                className="icon-button"
+                aria-label={t("Очистить поиск")}
+                onClick={() => vm.setQuery("")}
+              >
+                <X size={13} />
+              </button>
+            )}
+          </label>
+          {vm.query && (
+            <div className="world-search-results">
+              {vm.searchResults.length ? (
+                vm.searchResults.map((n) => (
+                  <button
+                    key={n.id}
+                    type="button"
+                    onClick={() => {
+                      vm.actions.enter(space.rootId);
+                      vm.actions.select(n.id);
+                      vm.setQuery("");
+                    }}
+                  >
+                    {n.title}
+                  </button>
+                ))
+              ) : (
+                <span>{t("Ничего не найдено")}</span>
+              )}
+            </div>
+          )}
+        </div>
+        <button
+          type="button"
+          className="world-outline-toggle"
+          aria-pressed={outline}
+          onClick={() => onOutline(!outline)}
+        >
+          {t("Список узлов")} <span>{vm.allNodes.length}</span>
+        </button>
         <div className="world-toolbar-actions">
           <div className="world-mode-switch" aria-label={t("Вид мира")}>
             <button
@@ -121,69 +185,6 @@ export function WorldsHeader({
             </div>
           </details>
         </div>
-      </div>
-      <div className="world-map-toolbar">
-        <nav className="world-breadcrumbs" aria-label={t("Путь ветки")}>
-          {vm.breadcrumbs.map((n, i) => (
-            <span key={n.id}>
-              {i > 0 && <ChevronRight size={12} />}
-              <button type="button" onClick={() => vm.actions.enter(n.id)}>
-                {i === 0 && <Home size={13} />}
-                {n.title}
-              </button>
-            </span>
-          ))}
-        </nav>
-        <div className="world-search-wrap">
-          <label className="world-search">
-            <Search size={14} />
-            <input
-              aria-label={t("Поиск узлов")}
-              placeholder={t("Найти мысль…")}
-              value={vm.query}
-              onChange={(e) => vm.setQuery(e.target.value)}
-            />
-            {vm.query && (
-              <button
-                type="button"
-                className="icon-button"
-                aria-label={t("Очистить поиск")}
-                onClick={() => vm.setQuery("")}
-              >
-                <X size={13} />
-              </button>
-            )}
-          </label>
-          {vm.query && (
-            <div className="world-search-results">
-              {vm.searchResults.length ? (
-                vm.searchResults.map((n) => (
-                  <button
-                    key={n.id}
-                    type="button"
-                    onClick={() => {
-                      vm.actions.enter(space.rootId);
-                      vm.actions.select(n.id);
-                      vm.setQuery("");
-                    }}
-                  >
-                    {n.title}
-                  </button>
-                ))
-              ) : (
-                <span>{t("Ничего не найдено")}</span>
-              )}
-            </div>
-          )}
-        </div>
-        <button
-          type="button"
-          className="world-outline-toggle"
-          aria-pressed={outline}
-          onClick={() => onOutline(!outline)}
-        >
-          {t("Список узлов")} <span>{vm.allNodes.length}</span>
-        </button>
       </div>
     </>
   );

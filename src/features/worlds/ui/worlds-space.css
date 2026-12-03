@@ -73,21 +73,13 @@
     grid-template-columns: minmax(0, 1fr) 335px;
   }
   .world-heading h1 {
-    max-width: 240px;
-    font-size: 21px;
+    max-width: 180px;
   }
   .world-toolbar {
     padding-left: 18px;
     padding-right: 18px;
-  }
-  .world-map-toolbar {
-    padding-left: 18px;
-    padding-right: 18px;
     flex-wrap: wrap;
     gap: 7px;
-  }
-  .world-breadcrumbs {
-    flex-basis: 100%;
   }
   .world-reader-content {
     padding: 14px;

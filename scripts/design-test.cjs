@@ -208,6 +208,35 @@ async function hashChanges(id, before, timeout = 15000) {
     await rename.press("Enter");
     await card("Копия").waitFor();
 
+    // 5a. A design on Figma's light default page opens dark (saved with the next edit).
+    const lightFig = path.join(root, "tests", "fixtures", "light-page.fig");
+    await app.evaluate(({ dialog }, file) => {
+      dialog.showOpenDialog = async () => ({
+        canceled: false,
+        filePaths: [file],
+      });
+    }, lightFig);
+    await page.getByRole("button", { name: "Импорт .fig" }).click();
+    await card("light-page").waitFor();
+    const light = (await docs()).documents.find(
+      (d) => d.title === "light-page",
+    );
+    await card("light-page").click();
+    await editorReady();
+    assert.ok(light);
+    const lightFrame = page
+      .frames()
+      .find((f) => f.url().startsWith("room-design://editor"));
+    assert.ok(
+      await lightFrame.evaluate(() =>
+        [...document.querySelectorAll("input")].some((i) =>
+          i.value.includes("121722"),
+        ),
+      ),
+    );
+    await page.getByRole("button", { name: "К макетам" }).click();
+    await page.locator(".design-grid").waitFor();
+
     // 6. After a restart the design opens with its last saved file.
     await app.close();
     await launch();

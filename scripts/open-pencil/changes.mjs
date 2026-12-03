@@ -438,4 +438,43 @@ export function applyChanges(root) {
       '    <StatusesSection v-if="!IS_MYWORKSPACE" />\n    <DocumentSection v-if="!IS_MYWORKSPACE" />',
     ],
   ]);
+  // Hidden toolbar entries stay hidden even under a layout an earlier build
+  // stored (the owner asked for no icons or comments on the toolbar).
+  edit(root, "src/app/editor/toolbar/layout.ts", [
+    [
+      "  const hidden = uniq([...storedHidden.filter(isToolbarEntry), ...hiddenMissing]).filter(",
+      "  const hidden = uniq([\n" +
+        "    ...storedHidden.filter(isToolbarEntry),\n" +
+        "    ...hiddenMissing,\n" +
+        "    ...(IS_MYWORKSPACE ? (['insert-icon', 'COMMENT'] as const) : [])\n" +
+        "  ]).filter(",
+    ],
+  ]);
+  // A page left on Figma's light default (#F5F5F5) opens dark, like a new
+  // design (the owner's choice); other page colors stay. It is not counted as
+  // an edit: the file keeps its color until the next edit saves it dark.
+  edit(root, "src/views/WorkspaceView.vue", [
+    [
+      "        open: openFileInNewTab,\n",
+      "        open: async (file: File) => {\n" +
+        "          const store = await openFileInNewTab(file)\n" +
+        "          if (IS_MYWORKSPACE) darkenDefaultPage(store)\n" +
+        "          return store\n" +
+        "        },\n",
+    ],
+    [
+      "\nonUnmounted(() => {\n  unmounted = true\n  stopEmbedderBridge?.()",
+      "\n/** MyWorkspace: Figma's light default page becomes Orbit's dark one. */\n" +
+        "function darkenDefaultPage(store: {\n" +
+        "  state: { pageColor: { r: number; g: number; b: number } }\n" +
+        "  setPageColor: (color: { r: number; g: number; b: number; a: number }) => void\n" +
+        "}) {\n" +
+        "  const light = 245 / 255\n" +
+        "  const { r, g, b } = store.state.pageColor\n" +
+        "  if ([r, g, b].every((value) => Math.abs(value - light) < 0.003))\n" +
+        "    store.setPageColor({ r: 0x12 / 255, g: 0x17 / 255, b: 0x22 / 255, a: 1 })\n" +
+        "}\n" +
+        "\nonUnmounted(() => {\n  unmounted = true\n  stopEmbedderBridge?.()",
+    ],
+  ]);
 }
