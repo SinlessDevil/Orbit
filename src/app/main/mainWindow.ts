@@ -5,6 +5,7 @@ import { BrowserWindow, ipcMain } from "electron";
 import path from "node:path";
 import { isAppSender, isAppUrl } from "./ipcGuard";
 import { registerPreviewKeyboard } from "../../platform/preview/main/registerPreviewKeyboard";
+import { guardDesignFrame } from "../../platform/design-editor/main/designFramePolicy";
 
 export function createMainWindow(deps: {
   title: string;
@@ -77,10 +78,9 @@ export function createMainWindow(deps: {
   win.webContents.on("will-navigate", (e, url) => {
     if (!isAppUrl(url)) e.preventDefault();
   });
-  win.webContents.session.setPermissionRequestHandler(
-    (_wc, _permission, callback) => callback(false),
-  );
-  win.webContents.session.setPermissionCheckHandler(() => false);
+  // Every permission, child-frame navigation and download is refused, except
+  // the few the design editor frame needs (designFramePolicy).
+  guardDesignFrame(win);
   win.webContents.session.webRequest.onBeforeRequest(
     { urls: ["http://*/*", "https://*/*", "ws://*/*", "wss://*/*"] },
     (_details, callback) => callback({ cancel: true }),

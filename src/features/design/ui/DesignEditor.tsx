@@ -78,8 +78,13 @@ export function DesignEditor({ document: doc }: { document: DesignDocument }) {
           // The frame stays visible while loading: a hidden cross-origin frame
           // is not rendered, and the editor waits for its first frames.
           className={editor.status === "ready" ? "is-ready" : ""}
+          // allow-same-origin keeps the editor on its own origin
+          // (room-design://editor, never the page's room://app): it needs
+          // storage, workers and WebAssembly there. allow-downloads is for
+          // its PNG/SVG/PDF export; main only lets its own blob: URLs through
+          // a save dialog (platform/design-editor/main/designFramePolicy.ts).
           sandbox="allow-scripts allow-same-origin allow-downloads"
-          allow="clipboard-read; clipboard-write"
+          allow="clipboard-read; clipboard-write; local-fonts"
         />
         {editor.status === "loading" && (
           <div className="design-editor-overlay">

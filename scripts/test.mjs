@@ -43,6 +43,8 @@ const result = spawnSync(
     "work/test-bundles/styles.test.cjs",
     "work/test-bundles/tasks-domain.test.cjs",
     "work/test-bundles/i18n-coverage.test.cjs",
+    // Build-tool tests run as they are (ES modules, no bundling).
+    "tests/design-editor-build.test.mjs",
   ],
   {
     stdio: "inherit",

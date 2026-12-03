@@ -4,6 +4,9 @@
 // packaged with the EXE). Needs Git, npm and Bun (`npm i -g bun@1.4.4`); no
 // Rust: the one Rust-built module comes from the release's npm package.
 // Usage: npm run build:design-editor
+// Before moving to a newer OpenPencil: `node scripts/build-design-editor.mjs
+// --check <tag>` applies our changes to that release in work/op-check and
+// lists every change whose anchor is gone (nothing is built).
 import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -28,6 +31,39 @@ function run(command, args, options = {}) {
     );
 }
 
+/** Clones (or updates) a shallow checkout of one release tag. */
+function checkoutTag(dir, tag) {
+  if (!fs.existsSync(path.join(dir, ".git")))
+    run("git", [
+      "clone",
+      "--depth",
+      "1",
+      "--branch",
+      tag,
+      "https://github.com/open-pencil/open-pencil.git",
+      dir,
+    ]);
+  run("git", ["-C", dir, "fetch", "--depth", "1", "origin", "tag", tag]);
+  run("git", ["-C", dir, "checkout", "-q", "-f", tag]);
+  run("git", ["-C", dir, "clean", "-q", "-f", "-d", "--", "src"]);
+}
+
+const checkAt = process.argv.indexOf("--check");
+if (checkAt >= 0) {
+  const tag = process.argv[checkAt + 1] || TAG,
+    dir = path.join(root, "work", "op-check");
+  checkoutTag(dir, tag);
+  const { applyChanges } = await import("./open-pencil/changes.mjs");
+  const failures = applyChanges(dir, { check: true });
+  if (failures.length === 0) {
+    console.log("All MyWorkspace changes apply to OpenPencil " + tag + ".");
+    process.exit(0);
+  }
+  console.log(failures.length + " anchors not found in " + tag + ":");
+  for (const failure of failures) console.log("  " + failure);
+  process.exit(1);
+}
+
 // Bun: the real executable must be on PATH (OpenPencil's scripts call it).
 const npmPrefix = execFileSync("npm", ["prefix", "-g"], {
   shell: true,
@@ -48,18 +84,7 @@ const env = {
 };
 
 // 1. Pinned source.
-if (!fs.existsSync(path.join(checkout, ".git")))
-  run("git", [
-    "clone",
-    "--depth",
-    "1",
-    "--branch",
-    TAG,
-    "https://github.com/open-pencil/open-pencil.git",
-    checkout,
-  ]);
-run("git", ["-C", checkout, "fetch", "--depth", "1", "origin", "tag", TAG]);
-run("git", ["-C", checkout, "checkout", "-q", "-f", TAG]);
+checkoutTag(checkout, TAG);
 const head = execFileSync("git", ["-C", checkout, "rev-parse", "HEAD"], {
   encoding: "utf8",
 }).trim();

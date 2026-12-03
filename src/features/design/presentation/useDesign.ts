@@ -59,7 +59,11 @@ export function useDesign(
     counts,
     openDocument,
     actions: {
-      open: (id: string) => setOpenId(id),
+      /** Opens a design; another open one keeps its unsaved edits first. */
+      open: async (id: string) => {
+        if (openId && openId !== id) await store.flush();
+        setOpenId(id);
+      },
       close,
       create: async () => {
         const title = (
