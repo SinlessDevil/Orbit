@@ -4,6 +4,7 @@ const path = require("node:path");
 const assert = require("node:assert/strict");
 const root = path.resolve(__dirname, ".."),
   dataDir = path.join(root, "work", "io-test-" + Date.now());
+require("./helpers/cleanup.cjs").removeOnPass(dataDir);
 fs.mkdirSync(dataDir, { recursive: true });
 const fixture = path.join(dataDir, "dropped-reference.png"),
   image = require("./fixture.cjs").png();

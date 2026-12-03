@@ -9,6 +9,7 @@ const root = path.resolve(__dirname, "..");
 const name = process.argv[2] || "notes-demo";
 const out = path.join(root, "work", "screens", name);
 const dataDir = path.join(root, "work", "notes-demo-data-" + Date.now());
+require("./helpers/cleanup.cjs").removeOnPass(dataDir);
 fs.mkdirSync(out, { recursive: true });
 fs.mkdirSync(dataDir, { recursive: true });
 const image = path.join(dataDir, "cover.png");

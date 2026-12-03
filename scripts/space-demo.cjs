@@ -8,6 +8,7 @@ const root = path.resolve(__dirname, "..");
 const name = process.argv[2] || "space";
 const out = path.join(root, "work", "screens", name);
 const dataDir = path.join(root, "work", "space-demo-" + Date.now());
+require("./helpers/cleanup.cjs").removeOnPass(dataDir);
 fs.mkdirSync(out, { recursive: true });
 fs.mkdirSync(dataDir, { recursive: true });
 

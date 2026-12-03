@@ -8,6 +8,7 @@ const root = path.resolve(__dirname, "..");
 const name = process.argv[2] || "current";
 const out = path.join(root, "work", "screens", name);
 const dataDir = path.join(root, "work", "ui-screens-data-" + Date.now());
+require("./helpers/cleanup.cjs").removeOnPass(dataDir);
 fs.mkdirSync(out, { recursive: true });
 (async () => {
   let app;

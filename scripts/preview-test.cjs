@@ -7,6 +7,7 @@ const path = require("node:path");
 const fs = require("node:fs");
 const root = path.resolve(__dirname, "..");
 const dataDir = path.join(root, "work", "preview-test-" + Date.now());
+require("./helpers/cleanup.cjs").removeOnPass(dataDir);
 fs.mkdirSync(dataDir, { recursive: true });
 const html = path.join(dataDir, "mockup.html");
 fs.writeFileSync(

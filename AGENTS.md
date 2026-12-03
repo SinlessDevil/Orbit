@@ -51,7 +51,7 @@ Write `AGENTS.md` and `README.md` in English. Chat responses and user-facing rep
 - Card descriptions are Tiptap JSON documents. Do not replace them with arbitrary HTML or render user content with `dangerouslySetInnerHTML`.
 - Attachments are copied into storage and addressed by SHA-256; their user-visible names are stored separately. Cleanup and backups must use the composed reference registry for active cards, archived cards, templates, and idea spaces (including archived spaces). Previews and reproducible caches are not originals.
 - Never include `data/`, test databases, attachments, secrets, or backups in Git, ASAR, or the application ZIP. User data export is a separate operation.
-- Tests and experiments must use a dedicated directory under `work/` through `MYWORKSPACE_DATA_DIR`. Do not open or clean the real database for verification; the packaged test must remain isolated too.
+- Tests and experiments must use a dedicated directory under `work/` through `MYWORKSPACE_DATA_DIR`. Do not open or clean the real database for verification; the packaged test must remain isolated too. A new scenario creates its folder through `helpers/app.cjs` or registers it with `helpers/cleanup.cjs` `removeOnPass`, so passed runs leave nothing behind.
 
 ## Code and changes
 

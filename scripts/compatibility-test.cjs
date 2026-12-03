@@ -8,6 +8,7 @@ const yazl = require("yazl");
 const root = path.resolve(__dirname, ".."),
   folder = path.join(root, "work", "compatibility-" + Date.now()),
   dataDir = path.join(folder, "data");
+require("./helpers/cleanup.cjs").removeOnPass(folder);
 fs.mkdirSync(folder, { recursive: true });
 (async () => {
   const fixture = path.join(folder, "legacy-fixture.cjs");

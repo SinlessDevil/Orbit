@@ -5,6 +5,7 @@ const path = require("node:path");
 const { select } = require("./helpers/select.cjs");
 const root = path.resolve(__dirname, "..");
 const dataDir = path.join(root, "work", "quick-fixes-" + Date.now());
+require("./helpers/cleanup.cjs").removeOnPass(dataDir);
 let app, page;
 const errors = [];
 async function launch() {

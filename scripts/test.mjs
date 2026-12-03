@@ -1,7 +1,11 @@
 import { build } from "esbuild";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
+import path from "node:path";
 fs.mkdirSync("work", { recursive: true });
+// Every test makes its own folder under work/; what this run added is removed
+// when it passes and kept when it fails (MYWORKSPACE_KEEP_TEST_DATA=1 keeps it).
+const before = new Set(fs.readdirSync("work"));
 await build({
   entryPoints: [
     "tests/store.test.ts",
@@ -61,3 +65,12 @@ const result = spawnSync(
   },
 );
 process.exitCode = result.status ?? 1;
+if (process.exitCode === 0 && process.env.MYWORKSPACE_KEEP_TEST_DATA !== "1")
+  for (const name of fs.readdirSync("work"))
+    if (!before.has(name))
+      fs.rmSync(path.join("work", name), {
+        recursive: true,
+        force: true,
+        maxRetries: 10,
+        retryDelay: 200,
+      });

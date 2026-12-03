@@ -4,6 +4,7 @@
 const { _electron: electron } = require("playwright");
 const fs = require("node:fs");
 const path = require("node:path");
+const { removeOnPass } = require("./cleanup.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
 
@@ -17,11 +18,15 @@ const SECTIONS = {
 
 /**
  * One app session. `section` is opened after the welcome screen; `dataDir`
- * reuses a directory (another scenario's data), otherwise a fresh one is made.
+ * reuses a directory (another scenario's data), otherwise a fresh one is made
+ * and removed when the run passes (helpers/cleanup.cjs).
  */
 function createSession(name, { section, dataDir } = {}) {
   const dir = dataDir || path.join(root, "work", name + "-" + Date.now());
   fs.mkdirSync(dir, { recursive: true });
+  // A fresh folder goes when the run passes; a given one (another
+  // scenario's data, the demo profile) is the caller's.
+  if (!dataDir) removeOnPass(dir);
   const s = { app: null, page: null, dataDir: dir, errors: [] };
 
   s.launch = async ({ welcome = true } = {}) => {

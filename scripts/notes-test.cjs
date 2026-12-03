@@ -7,6 +7,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const root = path.resolve(__dirname, ".."),
   dataDir = path.join(root, "work", "notes-ui-" + Date.now());
+require("./helpers/cleanup.cjs").removeOnPass(dataDir);
 fs.mkdirSync(dataDir, { recursive: true });
 const image = path.join(dataDir, "rome.png");
 fs.writeFileSync(image, require("./fixture.cjs").png());

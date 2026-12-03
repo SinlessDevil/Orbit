@@ -6,6 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const dataDir = path.join(root, "work", "sky-test-" + Date.now());
+require("./helpers/cleanup.cjs").removeOnPass(dataDir);
 const out = path.join(root, "work", "screens", process.argv[2] || "sky-test");
 fs.mkdirSync(out, { recursive: true });
 

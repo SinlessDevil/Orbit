@@ -6,6 +6,7 @@ const root = path.resolve(__dirname, ".."),
     process.env.ROOM_TEST_EXE ||
     path.join(root, "out", "MyWorkspace-win32-x64", "MyWorkspace.exe");
 const dataDir = path.join(root, "work", "packaged-test-" + Date.now());
+require("./helpers/cleanup.cjs").removeOnPass(dataDir);
 const launch = () =>
   electron.launch({
     executablePath: exe,

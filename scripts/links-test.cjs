@@ -8,6 +8,7 @@ const assert = require("node:assert/strict");
 const path = require("node:path");
 const root = path.resolve(__dirname, ".."),
   dataDir = path.join(root, "work", "links-test-" + Date.now());
+require("./helpers/cleanup.cjs").removeOnPass(dataDir);
 let app, page;
 const errors = [];
 const noteEditor = () =>

@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const path = require("node:path");
 const root = path.resolve(__dirname, ".."),
   dataDir = path.join(root, "work", "language-test-" + Date.now());
+require("./helpers/cleanup.cjs").removeOnPass(dataDir);
 const launch = () =>
   electron.launch({
     executablePath: process.env.ROOM_TEST_EXE || require("electron"),

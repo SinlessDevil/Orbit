@@ -12,6 +12,7 @@ const root = path.resolve(__dirname, "..");
 const name = process.argv[2] || "orbit-compare";
 const out = path.join(root, "work", "screens", name);
 const dataDir = path.join(root, "work", "orbit-compare-data-" + Date.now());
+require("./helpers/cleanup.cjs").removeOnPass(dataDir);
 fs.mkdirSync(out, { recursive: true });
 
 // The reference window is ~1584x890 px including its title bar.

@@ -10,6 +10,7 @@ const root = path.resolve(__dirname, ".."),
   dataDir = path.join(root, "work", "notes-features-" + Date.now()),
   exportDir = path.join(dataDir, "export"),
   importFile = path.join(dataDir, "import", "Идеи уровня.md");
+require("./helpers/cleanup.cjs").removeOnPass(dataDir);
 fs.mkdirSync(exportDir, { recursive: true });
 fs.mkdirSync(path.dirname(importFile), { recursive: true });
 fs.writeFileSync(

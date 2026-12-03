@@ -5,7 +5,7 @@ description: Choose and run the right checks for a change in My Workspace (build
 
 # Verify a change
 
-Always isolated: every script below uses its own directory under `work/` via `MYWORKSPACE_DATA_DIR`. Never open, copy or clean `data/`.
+Always isolated: every script below uses its own directory under `work/` via `MYWORKSPACE_DATA_DIR`. Never open, copy or clean `data/`. A passed run deletes its folder; to inspect the data of a passing run, set `MYWORKSPACE_KEEP_TEST_DATA=1`.
 
 ## 1. Always
 ```

@@ -376,7 +376,7 @@ npm run make      # package the application and portable ZIP
 | `npm run package` | Source checking/building and standalone EXE packaging |
 | `npm run make` | The same steps plus a portable ZIP through Electron Forge |
 
-`scripts/language-test.cjs`, `scripts/worlds-test.cjs` and the scenarios built on `scripts/helpers/app.cjs` (shared launch on isolated data, dialogs, close handshake, memory; section helpers `tasks.cjs`, `design.cjs`) support `ROOM_TEST_EXE`: when set, it tests the selected packaged `.exe`; otherwise it tests the local development build. An isolated data directory is supplied through `MYWORKSPACE_DATA_DIR`.
+`scripts/language-test.cjs`, `scripts/worlds-test.cjs` and the scenarios built on `scripts/helpers/app.cjs` (shared launch on isolated data, dialogs, close handshake, memory; section helpers `tasks.cjs`, `design.cjs`) support `ROOM_TEST_EXE`: when set, it tests the selected packaged `.exe`; otherwise it tests the local development build. An isolated data directory is supplied through `MYWORKSPACE_DATA_DIR`. A passed run removes its folders under `work/` (`scripts/helpers/cleanup.cjs`; `npm test` removes what the run added); a failed run keeps them, and `MYWORKSPACE_KEEP_TEST_DATA=1` keeps them always. `work/op` (the design editor checkout) and the screenshots in `work/screens` stay.
 
 **Legacy test:** `scripts/ui-smoke.cjs` uses a fixed `work/ui-smoke-data` directory and assumes a first launch. Prefer `npm run test:ui`. The packaged test now always uses isolated test data and never opens the real user database.
 
