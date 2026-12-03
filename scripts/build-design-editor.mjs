@@ -93,14 +93,22 @@ run("bun", ["install"], { cwd: checkout, env });
 run("bun", ["run", "build:packages"], { cwd: checkout, env });
 run("bun", ["x", "vite", "build"], { cwd: checkout, env });
 
-// 5. An empty document for "New design".
+// 5. An empty document for "New design", on a dark page (Orbit gray-03,
+// #121722) instead of Figma's light #F5F5F5.
 const blankScript = path.join(checkout, "myworkspace-blank.ts");
 fs.writeFileSync(
   blankScript,
   [
     "import { SceneGraph } from '@open-pencil/scene-graph'",
     "import { exportFigFile } from '@open-pencil/core/io/formats/fig'",
-    "await Bun.write(process.argv[2], await exportFigFile(new SceneGraph()))",
+    "import { setPageBackgrounds } from '@open-pencil/core/figma-api'",
+    "const graph = new SceneGraph()",
+    "const color = { r: 0x12 / 255, g: 0x17 / 255, b: 0x22 / 255, a: 1 }",
+    "for (const page of graph.getPages())",
+    "  setPageBackgrounds(graph, page, [",
+    "    { type: 'SOLID', color, opacity: 1, visible: true, blendMode: 'NORMAL' }",
+    "  ])",
+    "await Bun.write(process.argv[2], await exportFigFile(graph))",
   ].join("\n"),
 );
 run("bun", ["run", blankScript, path.join(checkout, "dist", "blank.fig")], {

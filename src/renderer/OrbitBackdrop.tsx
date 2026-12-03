@@ -59,7 +59,9 @@ export function BloomDefs({ id }: { id: string }) {
 
 /** Background of the main area: a large orbit at the top (mint fading into
  *  violet) and a violet one in the bottom right with a star on it. */
-export function OrbitBackdrop() {
+/** Decorative orbits behind a section. Worlds draw their own space below the
+ *  header, so they take only the top arc (`lower={false}`). */
+export function OrbitBackdrop({ lower = true }: { lower?: boolean }) {
   const id = useId().replace(/:/g, "");
   // Top orbit, relative to a point at 49% of the width (reference geometry).
   const top = { cx: 0, cy: 505, r: 475 };
@@ -132,21 +134,23 @@ export function OrbitBackdrop() {
           bloomId={id}
         />
       </svg>
-      <svg x="100%" y="100%" overflow="visible">
-        <path
-          d={arcPath(low.cx, low.cy, low.r, -160, -88)}
-          stroke={`url(#${id}-low)`}
-          className="orbit-line"
-        />
-        <OrbitStar
-          x={lowStar.x}
-          y={lowStar.y}
-          tone="violet"
-          size={3}
-          glow={70}
-          bloomId={id}
-        />
-      </svg>
+      {lower && (
+        <svg x="100%" y="100%" overflow="visible">
+          <path
+            d={arcPath(low.cx, low.cy, low.r, -160, -88)}
+            stroke={`url(#${id}-low)`}
+            className="orbit-line"
+          />
+          <OrbitStar
+            x={lowStar.x}
+            y={lowStar.y}
+            tone="violet"
+            size={3}
+            glow={70}
+            bloomId={id}
+          />
+        </svg>
+      )}
     </svg>
   );
 }

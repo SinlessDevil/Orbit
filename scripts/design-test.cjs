@@ -91,6 +91,32 @@ async function hashChanges(id, before, timeout = 15000) {
         .trim(),
     );
     assert.equal(panel, "#1a1f29");
+    // Figma-like: a dark page for a new design, one header row, no Code tab,
+    // statuses or document section, no comment tool.
+    const editorUi = await editorFrame.evaluate(() => ({
+      text:
+        document.body.innerText +
+        [...document.querySelectorAll("input")].map((i) => i.value).join(" "),
+      logo: !!document.querySelector("[data-test-id=app-logo]"),
+      toggle: !!document.querySelector("[data-test-id=app-toggle-ui]"),
+      code: !!document.querySelector("[data-test-id=properties-tab-code]"),
+      lint: !!document.querySelector("[data-test-id=properties-tab-lint]"),
+    }));
+    assert.match(editorUi.text, /121722/);
+    assert.equal(editorUi.logo, false);
+    assert.equal(editorUi.toggle, true);
+    assert.equal(editorUi.code, false);
+    assert.equal(editorUi.lint, false);
+    assert.doesNotMatch(editorUi.text, /Ready for dev|Цветовой профиль/);
+    assert.equal(
+      await editorFrame.getByRole("button", { name: "Комментарий" }).count(),
+      0,
+    );
+    // The editor bar starts where every section's header does.
+    const barPadding = await page
+      .locator(".design-editor-bar")
+      .evaluate((el) => getComputedStyle(el).paddingLeft);
+    assert.equal(barPadding, "36px");
     const menuItems = async (name) => {
       await editorFrame
         .getByRole("menuitem", { name, exact: true })

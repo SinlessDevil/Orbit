@@ -187,7 +187,7 @@ function App() {
               )}
             </AppSidebar>
             <div className="workspace-main">
-              {mode !== "worlds" && <OrbitBackdrop />}
+              <OrbitBackdrop lower={mode !== "worlds"} />
               {mode === "worlds" ? (
                 <WorldsWorkspace />
               ) : mode === "design" ? (

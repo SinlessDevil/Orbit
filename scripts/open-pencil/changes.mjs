@@ -19,6 +19,8 @@ function write(root, rel, content) {
  *  language (MyWorkspace sets them), AI, icons from the internet, links to
  *  the OpenPencil site, update and diagnostics. */
 const HIDDEN_MENU_IDS = [
+  "view-comments",
+  "view-minimap",
   "new",
   "new-board",
   "new-tab",
@@ -251,7 +253,8 @@ export function applyChanges(root) {
       "import type { AppMenuActionItem, AppMenuEntry, AppMenuGroupSchema } from './types'\n",
     ],
   ]);
-  // The icon picker loads icons from the internet: hidden from the toolbar.
+  // Hidden from the toolbar: the icon picker (loads icons from the internet)
+  // and the comment tool (comments are for shared work).
   edit(root, "src/app/editor/toolbar/layout.ts", [
     [
       "import { EDITOR_TOOLS, type EditorToolDef, type Tool } from '@open-pencil/core'\n",
@@ -260,7 +263,7 @@ export function applyChanges(root) {
     ],
     [
       "const HIDDEN_BY_DEFAULT: readonly ToolbarEntry[] = ['STICKY', 'SHAPE_WITH_TEXT', 'CONNECTOR']",
-      "const HIDDEN_BY_DEFAULT: readonly ToolbarEntry[] = [\n  'STICKY',\n  'SHAPE_WITH_TEXT',\n  'CONNECTOR',\n  ...(IS_MYWORKSPACE ? (['insert-icon'] as const) : [])\n]",
+      "const HIDDEN_BY_DEFAULT: readonly ToolbarEntry[] = [\n  'STICKY',\n  'SHAPE_WITH_TEXT',\n  'CONNECTOR',\n  ...(IS_MYWORKSPACE ? (['insert-icon', 'COMMENT'] as const) : [])\n]",
     ],
   ]);
   // Shortcuts of hidden menu entries are left out instead of failing.
@@ -337,6 +340,102 @@ export function applyChanges(root) {
     [
       "    <SupportSettingsSection />",
       '    <SupportSettingsSection v-if="!IS_MYWORKSPACE" />',
+    ],
+    // The accent is MyWorkspace's mint; no picker.
+    [
+      '        <SettingsRow\n          :label="settings.accentColor"',
+      '        <SettingsRow\n          v-if="!IS_MYWORKSPACE"\n          :label="settings.accentColor"',
+    ],
+  ]);
+  // Mint always: an accent stored by an earlier build must not win.
+  edit(root, "src/app/shell/accent/index.ts", [
+    [
+      "import { accentBaseColor, deriveAccentPalette, type AccentTheme } from './palette'\n",
+      "import { accentBaseColor, deriveAccentPalette, DEFAULT_ACCENT, type AccentTheme } from './palette'\n" +
+        IMPORT,
+    ],
+    [
+      "  get: () => appPreferences.value.appearance.accent,",
+      "  get: () => (IS_MYWORKSPACE ? DEFAULT_ACCENT : appPreferences.value.appearance.accent),",
+    ],
+  ]);
+  // Figma-like canvas for designs (this checkout is only built for
+  // MyWorkspace, so core changes need no flag): the board's dot grid, no lint,
+  // no minimap, and no comment tool (comments are for shared work).
+  edit(root, "packages/core/src/editor/views/profile.ts", [
+    [
+      "  snapGrid: 1,\n  dotGrid: null,\n  pixelGrid: true,",
+      "  snapGrid: 1,\n  // MyWorkspace: dots on the design canvas too.\n  dotGrid: BOARD_GRID,\n  pixelGrid: true,",
+    ],
+    [
+      "  sectionTitles: 'fill',\n  lint: true,\n  rulers: true,\n  filmstrip: false,\n  minimap: true,",
+      "  sectionTitles: 'fill',\n  lint: false,\n  rulers: true,\n  filmstrip: false,\n  minimap: false,",
+    ],
+  ]);
+  edit(root, "packages/core/src/editor/tool-registry.ts", [
+    [
+      "  H: 'HAND',\n  C: 'COMMENT',\n  I: 'EYEDROPPER'",
+      "  H: 'HAND',\n  I: 'EYEDROPPER'",
+    ],
+  ]);
+  // Dots fit the page: light dots on a dark page, the original grey on a light one.
+  edit(root, "packages/core/src/canvas/page/background.ts", [
+    [
+      "    shade: DOT_COLOR\n",
+      "    // MyWorkspace: dark pages get dim dots.\n" +
+        "    shade: background.r + background.g + background.b < 1.5 ? 0.3 : DOT_COLOR\n",
+    ],
+  ]);
+  // Rulers start hidden, as in Figma (View, Shift+R shows them).
+  edit(root, "src/app/editor/session/types.ts", [
+    [
+      "import type { ColorProfile } from '@open-pencil/scene-graph'\n",
+      "import type { ColorProfile } from '@open-pencil/scene-graph'\n\n" +
+        IMPORT,
+    ],
+    ["    showRulers: true,", "    showRulers: !IS_MYWORKSPACE,"],
+  ]);
+  // One header row: the menus and the panel toggle. The document name is in
+  // MyWorkspace's bar; settings are in File.
+  edit(root, "src/components/shell/AppMenu.vue", [
+    ['<script setup lang="ts">\n', '<script setup lang="ts">\n' + IMPORT],
+    [
+      '    <div class="flex items-center gap-2 px-2 py-1.5">\n      <BrandMark',
+      '    <div v-if="!IS_MYWORKSPACE" class="flex items-center gap-2 px-2 py-1.5">\n      <BrandMark',
+    ],
+    [
+      '    <div v-if="!IS_TAURI" class="flex items-center px-1 pb-1">',
+      '    <div v-if="!IS_TAURI" class="flex items-center px-1" :class="IS_MYWORKSPACE ? \'py-1\' : \'pb-1\'">',
+    ],
+    [
+      '        <icon-lucide-chevron-left data-direction="reading" v-else class="size-3.5" />\n      </button>\n    </div>',
+      '        <icon-lucide-chevron-left data-direction="reading" v-else class="size-3.5" />\n      </button>\n' +
+        '      <IconButton\n        v-if="IS_MYWORKSPACE"\n        :label="`${t.toggleUI} (${appMenuShortcutLabel(\'toggle-ui\')})`"\n' +
+        '        data-test-id="app-toggle-ui"\n        @click="store.state.showUI = !store.state.showUI"\n      >\n' +
+        '        <icon-lucide-sidebar class="size-3.5" />\n      </IconButton>\n    </div>',
+    ],
+  ]);
+  // The properties panel keeps Design: code is developer handoff.
+  edit(root, "src/components/PropertiesPanel.vue", [
+    [
+      '        <TabsTrigger value="code" data-test-id="properties-tab-code" :class="tabStyles.trigger()">',
+      '        <TabsTrigger\n          v-if="!IS_MYWORKSPACE"\n          value="code"\n          data-test-id="properties-tab-code"\n          :class="tabStyles.trigger()"\n        >',
+    ],
+  ]);
+  // No status labels (Ready for dev) or file compression and color profile.
+  edit(root, "src/components/DesignPanel.vue", [
+    ['<script setup lang="ts">\n', '<script setup lang="ts">\n' + IMPORT],
+    [
+      "    <StatusSection />\n    <ComponentPropertiesSection />",
+      '    <StatusSection v-if="!IS_MYWORKSPACE" />\n    <ComponentPropertiesSection />',
+    ],
+    [
+      "      <StatusSection />\n      <ComponentPropertiesSection v-if",
+      '      <StatusSection v-if="!IS_MYWORKSPACE" />\n      <ComponentPropertiesSection v-if',
+    ],
+    [
+      "    <StatusesSection />\n    <DocumentSection />",
+      '    <StatusesSection v-if="!IS_MYWORKSPACE" />\n    <DocumentSection v-if="!IS_MYWORKSPACE" />',
     ],
   ]);
 }
