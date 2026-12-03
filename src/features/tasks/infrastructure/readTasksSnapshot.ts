@@ -2,6 +2,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { Snapshot } from "../model";
 import type { Language } from "../../../shared/i18n";
+import { SIDEBAR_WIDTH } from "../contracts";
 
 // SQLite rows are untyped; this is the single boundary where they become a Snapshot.
 type Row = Record<string, any>;
@@ -47,6 +48,11 @@ export function readTasksSnapshot(
       ),
       lastBoardId: JSON.parse(
         get("SELECT value FROM settings WHERE key='lastBoardId'")!.value,
+      ),
+      // Absent until the user first drags the column (no migration needed).
+      sidebarWidth: JSON.parse(
+        get("SELECT value FROM settings WHERE key='sidebarWidth'")?.value ??
+          String(SIDEBAR_WIDTH.default),
       ),
     },
   } as Snapshot;

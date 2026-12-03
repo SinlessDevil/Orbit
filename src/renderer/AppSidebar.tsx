@@ -1,6 +1,7 @@
 // App sidebar: brand, mode switch, the active system's navigation and
-// shell actions (archive, settings).
-import type { ReactNode } from "react";
+// shell actions (archive, settings), and the handle that resizes it. A narrow
+// sidebar shows the sections as icons (container query in 02-shell.css).
+import type { CSSProperties, ReactNode } from "react";
 import {
   NotebookPen,
   Orbit,
@@ -11,6 +12,7 @@ import {
 import { useTranslator } from "../platform/localization/presentation/LanguageProvider";
 import { BrandMark } from "./BrandMark";
 import { SidebarOrbit } from "./OrbitBackdrop";
+import { useSidebarWidth } from "./useSidebarWidth";
 
 export type WorkspaceMode = "tasks" | "notes" | "worlds" | "design";
 
@@ -20,6 +22,8 @@ export function AppSidebar({
   onHome,
   archiveAction,
   onSettings,
+  width: savedWidth,
+  onWidth,
   children,
 }: {
   mode: WorkspaceMode;
@@ -28,12 +32,22 @@ export function AppSidebar({
   /** Archive action of the active system, rendered in one shared footer slot. */
   archiveAction: ReactNode;
   onSettings: () => void;
+  /** Saved width of the column and the command that keeps a new one. */
+  width: number;
+  onWidth: (width: number) => Promise<unknown>;
   /** Navigation of the active system. */
   children: ReactNode;
 }) {
   const translateText = useTranslator();
+  const resize = useSidebarWidth(savedWidth, onWidth);
+  const section = (label: string) => (
+    <span className="workspace-mode-label">{translateText(label)}</span>
+  );
   return (
-    <aside className="sidebar">
+    <aside
+      className="sidebar"
+      style={{ "--sidebar-width": resize.width + "px" } as CSSProperties}
+    >
       <SidebarOrbit />
       <button type="button" className="brand" onClick={onHome}>
         <span className="brand-mark">
@@ -48,34 +62,38 @@ export function AppSidebar({
         <button
           type="button"
           aria-pressed={mode === "tasks"}
+          title={translateText("Задачи")}
           onClick={() => onMode("tasks")}
         >
           <PanelsTopLeft size={14} />
-          {translateText("Задачи")}
+          {section("Задачи")}
         </button>
         <button
           type="button"
           aria-pressed={mode === "notes"}
+          title={translateText("Заметки")}
           onClick={() => onMode("notes")}
         >
           <NotebookPen size={14} />
-          {translateText("Заметки")}
+          {section("Заметки")}
         </button>
         <button
           type="button"
           aria-pressed={mode === "worlds"}
+          title={translateText("Миры")}
           onClick={() => onMode("worlds")}
         >
           <Orbit size={14} />
-          {translateText("Миры")}
+          {section("Миры")}
         </button>
         <button
           type="button"
           aria-pressed={mode === "design"}
+          title={translateText("Дизайн")}
           onClick={() => onMode("design")}
         >
           <PenTool size={14} />
-          {translateText("Дизайн")}
+          {section("Дизайн")}
         </button>
       </nav>
       {children}
@@ -90,6 +108,14 @@ export function AppSidebar({
           {translateText("Локальное пространство")}
         </div>
       </div>
+      <div
+        className="sidebar-resizer"
+        aria-label={translateText("Ширина левой колонки")}
+        title={translateText(
+          "Перетащите, чтобы изменить ширину; двойной щелчок — по умолчанию",
+        )}
+        {...resize.handle}
+      />
     </aside>
   );
 }

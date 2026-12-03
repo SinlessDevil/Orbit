@@ -209,4 +209,7 @@ export const commonEnglish: Record<string, string> = {
   "Копий: {0}. Список — в разделе ниже":
     "Backups: {0}. Listed in the section below",
   "Некорректное имя копии.": "Invalid backup name.",
+  "Ширина левой колонки": "Left column width",
+  "Перетащите, чтобы изменить ширину; двойной щелчок — по умолчанию":
+    "Drag to change the width; double-click for the default",
 };

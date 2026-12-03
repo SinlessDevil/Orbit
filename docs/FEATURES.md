@@ -7,6 +7,7 @@ My Workspace is a local Windows application with separate Tasks, Notes, Worlds a
 | Area | Capabilities | Verification |
 | --- | --- | --- |
 | Local shell | Electron window, SQLite, no background/tray process after close | Development and packaged lifecycle checks |
+| Sidebar and layout | The left column is resized by dragging its edge or with arrow keys (200–420 px, double-click for 272), the width is kept in the settings; a narrow column shows the sections as icons; a narrow window gives it at most a third of its width; the four sections fit a 900 px window | `tests/tasks-invariants.test.ts` (range, default, kept after reopening), `scripts/sidebar-test.cjs`, `scripts/layout-screens.cjs` |
 | Tasks | Multiple boards, favorites, custom lists, readable card/list drag and drop, archive/restoration and permanent deletion from the editor or archive | Model tests and Electron scenarios |
 | Task content | Rich text, checklists, labels, due dates, independent completion, personal notes/activity | Model tests and Electron scenarios |
 | Templates | Copy text/checklists/labels/attachments; reset task completion | Model and UI checks |

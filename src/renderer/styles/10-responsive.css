@@ -24,10 +24,6 @@
   }
 }
 @media (max-width: 1100px) {
-  .sidebar {
-    width: 195px;
-    min-width: 195px;
-  }
   .workspace-topbar {
     padding: 0 20px;
   }

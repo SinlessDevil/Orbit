@@ -1,0 +1,240 @@
+/* Sidebar: brand, section switch, system navigation, footer and the resize handle. */
+/* The user drags its width (--sidebar-width, set by AppSidebar); a narrow
+ * window keeps at most a third of its width for it. */
+.sidebar {
+  --sidebar-current: max(200px, min(var(--sidebar-width, 272px), 34vw));
+  width: var(--sidebar-current);
+  min-width: var(--sidebar-current);
+  container: sidebar / inline-size;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, var(--frost-01), transparent 30%), var(--sidebar);
+  border-right: 1px solid var(--frost-03);
+  display: flex;
+  flex-direction: column;
+  padding: 0 12px;
+}
+.brand {
+  display: flex;
+  justify-content: flex-start;
+  gap: 10px;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.2px;
+  gap: 14px;
+  padding: 24px 8px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  min-height: 86px;
+  color: var(--gray-18);
+}
+.brand:hover {
+  background: transparent;
+  color: var(--gray-19);
+}
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: var(--mat-logo-bg);
+  border: 1px solid transparent;
+  color: var(--green-14);
+  border-radius: 12px;
+  box-shadow: var(--mat-logo-shadow);
+}
+/* Sections stack icon over label so the four fit one row; a narrow sidebar
+ * keeps the icons and hides the labels visually (buttons keep their names). */
+.workspace-mode-nav {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 4px;
+  padding: 0 1px 13px;
+  border-bottom: 1px solid var(--gray-05);
+}
+.workspace-mode-nav button {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border-color: transparent;
+  border-radius: 10px;
+  font-size: 12.5px;
+  padding: 7px 4px 6px;
+  min-height: 48px;
+  color: var(--gray-15);
+  flex-direction: column;
+  gap: 4px;
+}
+.workspace-mode-nav button[aria-pressed="true"] {
+  background: var(--mat-accent-bg);
+  color: var(--gray-18);
+  border-color: transparent;
+  box-shadow: var(--mat-accent-shadow);
+}
+.brand-orbit {
+  filter: drop-shadow(0 0 3px var(--glow-04));
+}
+.sidebar-section-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 17px 7px 7px;
+  color: var(--gray-10);
+  font-size: 11px;
+  letter-spacing: 1.1px;
+  font-weight: 600;
+}
+.board-navigation {
+  overflow: auto;
+  min-height: 0;
+}
+.nav-section {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-bottom: 12px;
+}
+.nav-section-title {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  padding: 9px 10px 6px;
+  font-size: 12px;
+  color: var(--gray-13);
+}
+.board-nav-item {
+  width: 100%;
+  justify-content: flex-start;
+  background: transparent;
+  border: 1px solid transparent;
+  gap: 11px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+  color: var(--gray-16);
+}
+.board-nav-item > span:nth-child(2) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.board-nav-item:hover {
+  background: var(--gray-04);
+  border-color: transparent;
+}
+.board-nav-item.selected {
+  background: var(--mat-accent-bg);
+  border-color: transparent;
+  color: var(--gray-18);
+  box-shadow: var(--mat-accent-shadow);
+}
+.board-marker {
+  width: 15px;
+  height: 13px;
+  border-radius: 3px;
+  background: var(--gray-07);
+  border: 1px solid var(--green-06);
+  flex-shrink: 0;
+}
+.board-nav-item.selected .board-marker {
+  background: var(--green-12);
+  border-color: var(--green-13);
+}
+.nav-star {
+  margin-left: auto;
+  color: var(--green-13);
+  flex-shrink: 0;
+}
+.sidebar-add {
+  justify-content: flex-start;
+  background: transparent;
+  border: 0;
+  padding: 7px 10px;
+  font-size: 13px;
+  color: var(--gray-13);
+}
+.sidebar-add:hover {
+  background: var(--gray-04);
+  border-color: transparent;
+}
+.sidebar-bottom {
+  margin-top: auto;
+  padding: 17px 0;
+}
+.sidebar-bottom > button {
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
+  background: transparent;
+  border-color: transparent;
+  color: var(--gray-15);
+  font-size: 14px;
+  gap: 12px;
+  padding: 10px 10px;
+}
+.sidebar-bottom > button:hover {
+  background: var(--gray-04);
+}
+.local-status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 16px 10px 2px;
+  margin-top: 12px;
+  border-top: 1px solid var(--frost-03);
+  font-size: 13px;
+  color: var(--gray-14);
+}
+@container sidebar (max-width: 239px) {
+  .workspace-mode-nav button {
+    min-height: 38px;
+  }
+  .workspace-mode-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .brand {
+    gap: 10px;
+    font-size: 15px;
+  }
+}
+/* The handle on the right edge that resizes the sidebar. */
+.sidebar-resizer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: col-resize;
+  z-index: 2;
+  touch-action: none;
+}
+.sidebar-resizer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 2px;
+  background: transparent;
+  transition: background-color 120ms ease;
+}
+.sidebar-resizer:hover::after,
+.sidebar-resizer:focus-visible::after {
+  background: var(--green-08);
+}
+.sidebar-resizer:focus-visible {
+  outline: none;
+}

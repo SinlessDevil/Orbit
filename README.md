@@ -21,6 +21,8 @@ Open **My Workspace** on the desktop, or run `out\MyWorkspace-win32-x64\MyWorksp
 5. Switch to **Design** to keep design files (screens, icons, diagrams): **New design** opens a vector editor inside the app, edits save on their own a moment later (and on Ctrl+S), **History** in the editor brings back an earlier save, and **Import .fig** / **Export to .fig** move Figma files in and out. Cards show a picture of each design. The editor is the bundled open-source OpenPencil; see [Design editor](#design-editor).
 6. Use **Settings** for language, the data on disk by category (main data, archive and trash, change history, unused files, cache, backups) with a cleanup for each safe category, and ZIP backup/restore.
 
+Drag the right edge of the sidebar to make it narrower or wider (200–420 px; arrow keys, Home and End on the focused edge; a double-click restores 272 px); the width is kept in the settings. A narrow sidebar shows the four sections as icons, and a narrow window gives the sidebar at most a third of its width.
+
 All modes use the same **Archive** action above Settings in the sidebar footer. It opens the active system's archive: the side panel for Tasks and idea spaces, the Notes archive view for notes, the Design archive view for designs.
 
 The interface supports **Russian / English**. The language selector is available on the welcome screen and under **Settings**. The choice persists. Existing board/list names and user-authored notes are not translated; a new board's starter lists use the selected language.
@@ -102,7 +104,7 @@ The application evolves as a **modular monolith**: one local program containing 
 | **Notes** | Standalone notes (Tiptap documents), labels, colors, pins, custom order, attachments, archive and trash | Implemented in `src/features/notes`: contract, domain rules, service + repository port, SQLite repository (schema 3), IPC/preload `window.notes`, store/ViewModel/selectors and views |
 | **Design** | Design documents (`.fig` files in the shared storage), archive and trash; editing happens in the bundled OpenPencil editor | Implemented in `src/features/design`: contract, domain rules, service + repository/file ports, SQLite repository (schemas 5–6: documents and save history), IPC/preload `window.design`, store/ViewModel/editor controller and views; the editor frame protocol is in `src/platform/design-editor` |
 | **Worlds** | Idea spaces, hierarchical nodes, documents, links, attachments, positions and camera state | Implemented in `src/features/worlds` |
-| **App shell** | Welcome screen, board/mode selection, panels, messages, and interface settings | `src/renderer/main.tsx` (composition root), `AppSidebar.tsx`, `BrandMark.tsx`, `OrbitBackdrop.tsx`, `WindowTitleBar.tsx`, `WelcomeScreen.tsx`, `WelcomeOrbits.tsx`, `StoragePanel.tsx`, `i18n.tsx`; shared `src/app/presentation` (Panel, PromptDialog/usePrompt, Toast, SaveCoordinator, interactions, WorkspaceArchiveAction, useStorageActions for the Settings storage part, externalLinks) |
+| **App shell** | Welcome screen, board/mode selection, resizable sidebar, panels, messages, and interface settings | `src/renderer/main.tsx` (composition root), `AppSidebar.tsx` (+ `useSidebarWidth.ts`: local width while dragging, one `settings.update { sidebarWidth }` when it ends), `settings/` (data on disk, backup list), `BrandMark.tsx`, `OrbitBackdrop.tsx`, `WindowTitleBar.tsx`, `WelcomeScreen.tsx`, `WelcomeOrbits.tsx`, `StoragePanel.tsx`, `i18n.tsx`; shared `src/app/presentation` (Panel, PromptDialog/usePrompt, Toast, SaveCoordinator, interactions, WorkspaceArchiveAction, useStorageActions for the Settings storage part, externalLinks) |
 | **Storage / files** | Shared originals/previews, data categories and their cleanup, backups and restoration | File port/adapter, `storageMaintenance.ts`, `dataUsage.ts` (categories from each section's `infrastructure/dataUsage.ts`) and `dataMaintenance.ts` (history, cache, backups) in `src/platform/files`; ZIP backup/restore staging in `src/platform/backup/main/backupArchive.ts`; the live database swap in `src/main/main.ts` |
 | **Localization** | RU/EN, date and unit formatting, system labels, and events | Implemented in `src/shared/i18n.ts` (English parts in `src/shared/translations/`), `src/renderer/i18n.tsx`, and settings |
 
@@ -196,7 +198,7 @@ MyWorkspace/
 │     ├─ StoragePanel.tsx           settings, storage statistics, backup and restore
 │     ├─ i18n.tsx                   useT (shell) and language selector
 │     ├─ env.d.ts                   Vite declarations
-│     ├─ styles.css                 imports styles/ parts in cascade order
+│     ├─ styles.css                 imports styles/ parts in cascade order (02-sidebar holds the sidebar and its resize handle)
 │     └─ styles/                    00-tokens … 12-motion: Orbit tokens, base, 01-materials (six layered materials: panel, surface, card, control, accent, primary), 01-tints (shared label/item colors), shell, 03-section-toolbar (shared section header), SVG orbit colors, welcome + its world, Tasks toolbar/board/tiles/card, editor, panels, responsive, preview, motion
 ├─ tests/                          model, persistence, localization, and Tasks invariant checks
 ├─ scripts/                        build tools, Electron checks, ui-screens.cjs reference screenshots, orbit-compare.cjs design comparison
@@ -229,7 +231,7 @@ Future feature changes should extract the relevant responsibility instead of exp
 | `labels` / `card_labels` | A label belongs to a board; a separate relationship assigns it to a card |
 | `comments` / `activity` | Personal notes and a card's system activity history. New `activity.message` values hold a versioned JSON event (`{"v":1,"type":...}`) formatted per language by `activityText`; older plain Russian records are kept unchanged and shown as legacy text |
 | `blobs` / `attachments` | Hash-addressed original and its card relationship; name, MIME type, size, and preview flag |
-| `settings` | RU/EN, welcome-screen preference, and last selected board |
+| `settings` | RU/EN, welcome-screen preference, last selected board and the sidebar width (`sidebarWidth`, absent until first changed) |
 | `c_spaces` / `c_state` | Idea space, root ID, archive/favorite state, flat viewport, 3D camera, preferred view, last space |
 | `c_nodes` | Parent/space ownership, title, Tiptap document, color, XYZ position, cover |
 | `c_links` | Additional same-space links beyond the parent hierarchy |
@@ -359,6 +361,8 @@ npm run make      # package the application and portable ZIP
 | `node scripts/design-files-test.cjs` | Design files: export/import `.fig`, trash/restore, rename, light page opens dark, editor downloads and frame navigation limits |
 | `node scripts/design-memory.cjs` | Memory of the app with the editor open, after closing it and after opening five designs |
 | `node scripts/build-design-editor.mjs --check <tag>` | Lists which of our OpenPencil changes no longer apply to another release (nothing is built) |
+| `node scripts/sidebar-test.cjs` | Resizable sidebar: drag, keys, double-click reset, range, kept after restart, icons in a narrow sidebar, a narrow window |
+| `node scripts/layout-screens.cjs <name>` | Screenshots of the four sections at 900/1100/1440 px and sidebar widths 200/272/420 into `work/screens/<name>` |
 | `node scripts/data-test.cjs` | Settings, data on disk: categories, clear history keeps completion, clear cache rebuilds a preview, delete a chosen backup |
 | `node scripts/links-test.cjs` | Links between sections: `[[` to a design from a note and a task description, live titles after a rename, opening the design, a note link from a task |
 | `node scripts/notes-test.cjs` | Notes: quick capture, editor with files/labels/pin, blank-note discard, search, keyboard reorder, archive/trash/restore/delete, save on close, restart and RU/EN |

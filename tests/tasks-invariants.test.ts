@@ -346,3 +346,17 @@ for (const archived of [false, true]) {
     reopened.close();
   });
 }
+
+test("Ширина левой колонки: по умолчанию 272, хранится после перезапуска, вне диапазона отклоняется", () => {
+  const { dir, store } = fresh();
+  assert.equal(store.snapshot().settings.sidebarWidth, 272);
+  for (const sidebarWidth of [199, 421, 250.5])
+    assert.throws(() => store.apply("settings.update", { sidebarWidth }));
+  assert.equal(store.snapshot().settings.sidebarWidth, 272);
+  store.apply("settings.update", { sidebarWidth: 320 });
+  store.close();
+  const reopened = openTasks(dir);
+  assert.equal(reopened.snapshot().settings.sidebarWidth, 320);
+  assert.equal(reopened.snapshot().settings.showWelcome, true);
+  reopened.close();
+});

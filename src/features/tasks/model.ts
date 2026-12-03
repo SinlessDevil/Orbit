@@ -87,6 +87,8 @@ export interface Snapshot {
   settings: {
     showWelcome: boolean;
     lastBoardId: string | null;
+    /** Width of the app's left column (SIDEBAR_WIDTH range). */
+    sidebarWidth: number;
     language: import("../../shared/i18n").Language;
   };
 }

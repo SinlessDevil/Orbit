@@ -24,6 +24,9 @@ const date = z
   )
   .nullable();
 
+/** The app's left column: its width range and default, in CSS pixels. */
+export const SIDEBAR_WIDTH = { min: 200, max: 420, default: 272 } as const;
+
 export const tasksCommandSchemas = {
   "board.create": z.object({ title }).strict(),
   "board.update": z
@@ -86,6 +89,13 @@ export const tasksCommandSchemas = {
   "settings.update": z
     .object({
       showWelcome: bool.optional(),
+      /** Width of the app's left column, dragged by the user. */
+      sidebarWidth: z
+        .number()
+        .int()
+        .min(SIDEBAR_WIDTH.min)
+        .max(SIDEBAR_WIDTH.max)
+        .optional(),
       language: z.enum(["ru", "en"]).optional(),
       lastBoardId: id.nullable().optional(),
     })

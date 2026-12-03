@@ -171,6 +171,10 @@ function App() {
                 />
               }
               onSettings={() => setPanel("storage")}
+              width={data.settings.sidebarWidth}
+              onWidth={(sidebarWidth) =>
+                act("settings.update", { sidebarWidth })
+              }
             >
               {mode === "tasks" ? (
                 <BoardNavigation
