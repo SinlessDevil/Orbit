@@ -2,12 +2,17 @@
 // MyWorkspace: find layers, as Figma's Find (Ctrl+F). Searches the names and
 // the text of the current page's layers; a result selects its layer and
 // brings it into view; "Select all" selects every match, which Edit > Rename
-// selection can then rename with find and replace.
+// selection can then rename with find and replace. "Replace" changes the text
+// of text layers: each match's characters are inserted and deleted through
+// the editor's Figma API, so the text keeps its styled ranges, boxes resize,
+// and the whole replacement is one undo step.
 import { useEventListener } from "@vueuse/core";
 import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
 
 import type { SceneNode } from "@open-pencil/scene-graph";
 
+import { makeFigmaFromStore } from "@/app/automation/bridge/figma-factory";
+import { recordAgentEdit } from "@/app/automation/execution/editor";
 import { useEditorStore } from "@/app/editor/active-store";
 import { focusNodes } from "@/app/editor/selection/focus";
 import { requestRenameSelection } from "@/app/editor/selection/rename-dialog";
@@ -30,6 +35,10 @@ const text = en
       all: "Select all",
       rename: "Rename…",
       more: "First {n} shown",
+      replaceWith: "Replace with",
+      replace: "Replace",
+      replaceAll: "Replace all",
+      replaced: "Replaced: {n}",
     }
   : {
       title: "Найти слои",
@@ -38,16 +47,35 @@ const text = en
       all: "Выделить все",
       rename: "Переименовать…",
       more: "Показаны первые {n}",
+      replaceWith: "Заменить на",
+      replace: "Заменить",
+      replaceAll: "Заменить всё",
+      replaced: "Заменено: {n}",
     };
+
+/** The part of the editor's Figma API text layer the replacement uses. */
+interface TextLayer {
+  type: string;
+  characters: string;
+  getRangeAllFontNames(
+    start: number,
+    end: number,
+  ): { family: string; style: string }[];
+  insertCharacters(start: number, characters: string, useStyle: "BEFORE"): void;
+  deleteCharacters(start: number, end: number): void;
+}
 
 const store = useEditorStore();
 const open = ref(false);
 const query = ref("");
+const replacement = ref("");
+const status = ref("");
 const input = useTemplateRef<HTMLInputElement>("input");
 
 /** Layers of the current page whose name or text contains the query. */
 const results = computed<SceneNode[]>(() => {
   const term = query.value.trim().toLocaleLowerCase();
+  void store.state.sceneVersion; // results follow edits, replacements included
   if (!open.value || !term) return [];
   const found: SceneNode[] = [];
   const walk = (parentId: string) => {
@@ -62,6 +90,55 @@ const results = computed<SceneNode[]>(() => {
   walk(store.state.currentPageId);
   return found;
 });
+
+/** Text layers among the results whose text contains the query. */
+const textMatches = computed(() => {
+  const term = query.value.trim().toLocaleLowerCase();
+  return results.value.filter(
+    (n) => n.type === "TEXT" && n.text.toLocaleLowerCase().includes(term),
+  );
+});
+
+/** Replaces every match of the query in these text layers, as one undo step. */
+async function replaceIn(nodes: SceneNode[]) {
+  const term = query.value.trim();
+  if (!term || !nodes.length) return;
+  const needle = term.toLowerCase();
+  const figma = makeFigmaFromStore(store);
+  let count = 0;
+  await recordAgentEdit(
+    store,
+    { label: "Replace text", pageId: store.state.currentPageId },
+    async () => {
+      for (const node of nodes) {
+        const layer = figma.getNodeById(node.id) as unknown as TextLayer | null;
+        if (!layer || layer.type !== "TEXT") continue;
+        const length = layer.characters.length;
+        for (const font of layer.getRangeAllFontNames(0, length))
+          await figma.loadFontAsync(font);
+        const lower = layer.characters.toLowerCase(),
+          starts: number[] = [];
+        for (
+          let i = lower.indexOf(needle);
+          i >= 0;
+          i = lower.indexOf(needle, i + needle.length)
+        )
+          starts.push(i);
+        for (const start of starts.reverse()) {
+          if (replacement.value)
+            layer.insertCharacters(
+              start + term.length,
+              replacement.value,
+              "BEFORE",
+            );
+          layer.deleteCharacters(start, start + term.length);
+          count++;
+        }
+      }
+    },
+  );
+  status.value = text.replaced.replace("{n}", String(count));
+}
 
 function show() {
   open.value = true;
@@ -92,6 +169,7 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
 });
 watch(open, (value) => {
   if (!value) query.value = "";
+  status.value = "";
 });
 </script>
 
@@ -115,6 +193,32 @@ watch(open, (value) => {
         class="w-full rounded border border-border bg-input px-2 py-1.5 text-xs text-surface outline-none focus:border-accent"
         @keydown.enter="results.length && choose([results[0].id])"
       />
+      <div class="mt-2 flex gap-2">
+        <input
+          v-model="replacement"
+          data-test-id="find-layers-replacement"
+          :aria-label="text.replaceWith"
+          :placeholder="text.replaceWith"
+          class="min-w-0 flex-1 rounded border border-border bg-input px-2 py-1.5 text-xs text-surface outline-none focus:border-accent"
+        />
+        <AppButton
+          variant="outline"
+          data-test-id="find-layers-replace"
+          :disabled="!textMatches.length"
+          @click="replaceIn(textMatches.slice(0, 1))"
+          >{{ text.replace }}</AppButton
+        >
+        <AppButton
+          variant="outline"
+          data-test-id="find-layers-replace-all"
+          :disabled="!textMatches.length"
+          @click="replaceIn(textMatches)"
+          >{{ text.replaceAll }}</AppButton
+        >
+      </div>
+      <p v-if="status" class="mt-1 text-2xs text-muted" role="status">
+        {{ status }}
+      </p>
       <ul
         :aria-label="text.title"
         class="mt-2 max-h-64 space-y-0.5 overflow-auto text-xs"

@@ -152,4 +152,41 @@ s.run("DESIGN FILES", async () => {
     "the editor lists the computer's fonts",
   );
   await s.backToList();
+
+  // 6. Replace text in text layers (styled text: "Play" is regular, then
+  // bold); one undo step brings it back.
+  await s.answerOpen(path.join(root, "tests", "fixtures", "text.fig"));
+  await page.getByRole("button", { name: "Импорт .fig" }).click();
+  await s.card("text").click();
+  await s.editorReady();
+  const textEditor = s.editorFrame();
+  const find = async (term) => {
+    await textEditor.locator("[data-test-id=find-layers-input]").fill(term);
+    await page.waitForTimeout(300);
+    return textEditor
+      .locator("[data-test-id=find-layers-result]")
+      .allInnerTexts();
+  };
+  await s.frame().click({ position: { x: 20, y: 300 } });
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Control+f");
+  assert.equal((await find("play")).length, 1);
+  await textEditor
+    .locator("[data-test-id=find-layers-replacement]")
+    .fill("Run");
+  await textEditor.locator("[data-test-id=find-layers-replace-all]").click();
+  await textEditor.getByText("Заменено: 2").waitFor();
+  assert.deepEqual(await find("play"), []);
+  assert.deepEqual(await find("Run the game"), ["Greeting\nTEXT"]);
+  assert.deepEqual(await find("No match"), ["Footer\nTEXT"]);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(500);
+  await s.frame().click({ position: { x: 300, y: 600 } });
+  await page.waitForTimeout(300);
+  await page.keyboard.press("Control+z");
+  await page.waitForTimeout(500);
+  await page.keyboard.press("Control+f");
+  assert.equal((await find("Play the game")).length, 1);
+  await page.keyboard.press("Escape");
+  await s.backToList();
 });
