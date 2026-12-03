@@ -1,7 +1,8 @@
 // Electron scenario for Design files: export and import .fig, trash and
 // restore, rename, a design on Figma's light default page opens dark, and the
 // editor frame's limits (designFramePolicy): its own exports download through
-// a save dialog, other downloads and navigations are refused.
+// a save dialog, other downloads and navigations are refused; local styles of
+// a Figma file, Find layers and the computer's fonts in the editor.
 // Isolated data under work/; needs npm run build:design-editor.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -120,6 +121,35 @@ s.run("DESIGN FILES", async () => {
           i.value.includes("121722"),
         ),
       ),
+  );
+  await s.backToList();
+
+  // 5. A Figma file's local styles show with nothing selected; a style
+  // selects its layers; Find layers (Ctrl+F) finds them by name; the
+  // computer's fonts are listed in the editor.
+  await s.answerOpen(path.join(root, "tests", "fixtures", "styles.fig"));
+  await page.getByRole("button", { name: "Импорт .fig" }).click();
+  await s.card("styles").click();
+  await s.editorReady();
+  const editor = s.editorFrame();
+  const styles = editor.locator("[data-test-id=local-style]");
+  assert.deepEqual(await styles.allInnerTexts(), ["Brand/Ink", "Brand/Mint"]);
+  await styles.filter({ hasText: "Brand/Mint" }).click();
+  await editor.getByText("Button", { exact: true }).first().waitFor();
+  await s.frame().click({ position: { x: 20, y: 300 } });
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Control+f");
+  await editor.locator("[data-test-id=find-layers-input]").fill("butt");
+  assert.deepEqual(
+    await editor.locator("[data-test-id=find-layers-result]").allInnerTexts(),
+    ["Button\nRECTANGLE"],
+  );
+  await page.keyboard.press("Escape");
+  assert.ok(
+    (await editor.evaluate(
+      async () => (await window.queryLocalFonts()).length,
+    )) > 0,
+    "the editor lists the computer's fonts",
   );
   await s.backToList();
 });

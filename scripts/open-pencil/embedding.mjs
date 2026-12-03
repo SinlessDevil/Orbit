@@ -80,6 +80,19 @@ export function applyEmbedding(ed) {
     ["  <VoiceCallAudio />", '  <VoiceCallAudio v-if="!IS_MYWORKSPACE" />'],
   ]);
 
+  // The app grants this frame the computer's fonts (designFramePolicy), so
+  // they are listed at once instead of after an "allow access" click.
+  ed.change("system fonts at once");
+  ed.edit("src/app/editor/fonts/index.ts", [
+    [
+      "  await fontManager.requestLocalFontAccess()\n  return listFamilies()\n}\n",
+      "  await fontManager.requestLocalFontAccess()\n  return listFamilies()\n}\n\n" +
+        "// MyWorkspace: the desktop app grants the computer's fonts to this frame.\n" +
+        "if (IS_MYWORKSPACE) void requestLocalFontAccess().catch(() => [])\n",
+    ],
+  ]);
+  ed.addImport("src/app/editor/fonts/index.ts");
+
   ed.change("no tabs or home screen");
   ed.edit("src/views/WorkspaceView.vue", [
     VUE_IMPORT,

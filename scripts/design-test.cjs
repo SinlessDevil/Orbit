@@ -9,18 +9,22 @@ const { createSession } = require("./helpers/design.cjs");
 
 const s = createSession("design-test");
 
-/** Item labels of one editor menu. */
+/** Item labels of one top menu, opened from the main menu (≡). */
 async function menuItems(name) {
   const frame = s.editorFrame();
-  await frame.getByRole("menuitem", { name, exact: true }).first().click();
-  await s.page.waitForTimeout(300);
-  const items = await frame.evaluate(() =>
-    [...document.querySelectorAll("[role=menuitem]")].map((m) =>
-      m.textContent.trim(),
-    ),
+  await frame.locator("[data-test-id=app-main-menu]").click();
+  await frame.getByRole("menuitem", { name, exact: true }).first().hover();
+  await s.page.waitForTimeout(400);
+  const labels = await frame.evaluate(() =>
+    [
+      ...[...document.querySelectorAll("[role=menu]")]
+        .at(-1)
+        .querySelectorAll("[role=menuitem]"),
+    ].map((m) => m.textContent.trim()),
   );
   await s.page.keyboard.press("Escape");
-  return items.join(" | ");
+  await s.page.keyboard.press("Escape");
+  return labels.join(" | ");
 }
 
 async function editorLooksLikeOrbit() {
@@ -57,8 +61,11 @@ async function editorLooksLikeOrbit() {
     .locator(".design-editor-bar")
     .evaluate((el) => getComputedStyle(el).paddingLeft);
   assert.equal(barPadding, "36px");
+  // Figma-like: one main menu button (≡) and no menubar.
+  assert.equal(await frame.locator("[data-test-id^=menubar-]").count(), 0);
   const file = await menuItems("Файл");
   assert.match(file, /Сохранить/);
+  assert.match(file, /Экспорт выделения/);
   assert.doesNotMatch(file, /Новый дизайн|Открыть|Новая вкладка/);
   assert.doesNotMatch(await menuItems("Вид"), /чат AI|Тема|Язык/);
   await s.page.keyboard.press("Control+Comma");
