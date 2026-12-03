@@ -18,6 +18,10 @@ export function exposeShell() {
     clearHistory: () => ipcRenderer.invoke("shell:clear-history"),
     clearCache: () => ipcRenderer.invoke("shell:clear-cache"),
     deleteBackups: (names) => ipcRenderer.invoke("shell:delete-backups", names),
+    purgeArchive: (sections) =>
+      ipcRenderer.invoke("shell:purge-archive", sections),
+    clearSection: (section) =>
+      ipcRenderer.invoke("shell:clear-section", section),
     backup: () => ipcRenderer.invoke("shell:backup"),
     restore: () => ipcRenderer.invoke("shell:restore"),
     onClosing: (callback) => {

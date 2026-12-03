@@ -39,6 +39,10 @@ export type DesignCommand =
   /** Permanent; only for a document in the trash. */
   | { type: "document.delete"; id: string }
   | { type: "trash.empty" }
+  /** Archived and trashed designs for good, with their history (Settings). */
+  | { type: "archive.purge" }
+  /** Every design (Settings, delete all designs). */
+  | { type: "data.clear" }
   /** Makes an earlier file current again; the current one joins the history. */
   | { type: "version.restore"; id: string; versionId: string };
 export interface DesignClient {

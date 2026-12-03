@@ -86,6 +86,10 @@ export const tasksCommandSchemas = {
   "attachment.cover": z
     .object({ cardId: id, attachmentId: id.nullable() })
     .strict(),
+  /** The archive for good: archived boards, lists and cards. */
+  "archive.purge": z.object({}).strict(),
+  /** Every board with everything on it (Settings, delete all tasks). */
+  "data.clear": z.object({}).strict(),
   "settings.update": z
     .object({
       showWelcome: bool.optional(),

@@ -9,15 +9,9 @@ import { backup as sqliteBackup, type DatabaseSync } from "node:sqlite";
 import { translate, localeFor } from "../shared/i18n";
 import {
   composeModules,
-  dataUsageSources,
   fileReferenceSources,
 } from "../app/main/composeModules";
-import { dataUsage } from "../platform/files/main/dataUsage";
-import {
-  clearCache,
-  clearHistory,
-  deleteBackups,
-} from "../platform/files/main/dataMaintenance";
+import { createDataServices } from "../app/main/dataServices";
 import { createAppLog } from "../app/main/appLog";
 import { openWorkspaceDatabase } from "../app/main/openWorkspaceDatabase";
 import { resolveDataDir, startupLanguage } from "../app/main/paths";
@@ -44,10 +38,6 @@ import {
   isHtmlPreviewable,
   PREVIEW_SCHEME,
 } from "../platform/preview/contracts";
-import {
-  removeUnusedFiles,
-  storageStats,
-} from "../platform/files/main/storageMaintenance";
 import {
   extractBackup,
   removeRestoreStage,
@@ -100,19 +90,6 @@ const backupContext = () => ({
   sources: fileReferenceSources,
   t,
 });
-const storageContext = () => ({
-  dataDir: DATA,
-  db,
-  sources: fileReferenceSources,
-});
-
-const maintenanceContext = () => ({
-  dataDir: DATA,
-  db,
-  references: fileReferenceSources,
-  sources: dataUsageSources,
-});
-
 async function writeBackup(destination: string) {
   guard.state.backupReaders++;
   try {
@@ -180,24 +157,13 @@ function registerIpc() {
     dataDir: DATA,
     window,
     t,
-    stats: () =>
-      storageStats(
-        storageContext(),
-        tasks.snapshot().attachments.length +
-          modules.worlds.load().attachments.length +
-          modules.notes.load().attachments.length +
-          modules.design.load().documents.length,
-      ),
-    removeUnusedFiles: () => removeUnusedFiles(storageContext()),
-    dataUsage: () =>
-      dataUsage({ ...storageContext(), sources: dataUsageSources }),
-    clearHistory: async () => {
-      await clearHistory(maintenanceContext());
-    },
-    clearCache: async () => {
-      await clearCache(maintenanceContext(), modules.makePreview);
-    },
-    deleteBackups: (names) => deleteBackups(DATA, names),
+    ...createDataServices({
+      dataDir: DATA,
+      db: () => db,
+      tasks: () => tasks,
+      modules: () => modules,
+      writeBackup,
+    }),
     writeBackup,
     restore,
   });

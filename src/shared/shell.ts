@@ -2,7 +2,17 @@
 // external links, the data folder by category and its cleanup, backup and
 // restore, and the close handshake. Sections have their own bridges
 // (window.workspace for Tasks, window.notes, window.worlds, window.design).
-import type { DataUsage, StorageStats } from "../platform/files/contracts";
+import type {
+  DataSection,
+  DataUsage,
+  StorageStats,
+} from "../platform/files/contracts";
+
+/** After removing data: the new usage and the backup made just before. */
+export interface RemovalResult {
+  usage: DataUsage;
+  backup: string;
+}
 
 export interface ShellBridge {
   openExternal(url: string): Promise<void>;
@@ -18,6 +28,10 @@ export interface ShellBridge {
   /** Clears previews and opened copies; previews are rebuilt. */
   clearCache(): Promise<DataUsage>;
   deleteBackups(names: string[]): Promise<DataUsage>;
+  /** Archived (and trashed) items of these sections for good, after a backup. */
+  purgeArchive(sections: DataSection[]): Promise<RemovalResult>;
+  /** All data of one section, after a backup; settings stay. */
+  clearSection(section: DataSection): Promise<RemovalResult>;
   backup(): Promise<string | null>;
   restore(): Promise<boolean>;
   /** Runs before the window closes (pending saves); returns the unsubscribe. */

@@ -79,7 +79,7 @@ export function DataUsageSection({
         <Row
           name={t("Архив и корзина")}
           detail={t(
-            "Объектов: {0}. Удаляются навсегда в архиве своего раздела",
+            "Объектов: {0}. Удаляются навсегда в разделе «Удаление данных» ниже или в архиве своего раздела",
             { "0": count(sum(u.archive.items)) },
           )}
           bytes={bytes(u.archive.bytes)}

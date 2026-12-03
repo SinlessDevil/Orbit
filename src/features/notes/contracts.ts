@@ -93,6 +93,10 @@ export type NotesCommand =
   /** Removes a note only if it is still blank (a new note closed unused). */
   | { type: "note.discard"; id: string }
   | { type: "trash.empty" }
+  /** The archive and the trash for good (Settings). */
+  | { type: "archive.purge" }
+  /** Every note, template and label (Settings, delete all notes). */
+  | { type: "data.clear" }
   /** Copies a note (text, color, labels, files) into a new template. */
   | { type: "note.saveAsTemplate"; id: string; templateId: string }
   /** A new note from a template; its checklist starts unchecked. */

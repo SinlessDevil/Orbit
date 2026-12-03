@@ -1,7 +1,8 @@
 // Cleaning one data category at a time: history (records first, then the
 // files only they kept), the reproducible cache (previews are rebuilt from the
-// originals right away) and chosen backups. Main data and the archive are
-// never touched here; a file still referenced anywhere is never deleted.
+// originals right away), chosen backups, and a section's archive or all of
+// its data (after a backup, through the section's own command). A file still
+// referenced anywhere is never deleted.
 import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
@@ -13,6 +14,7 @@ import {
   type DataUsageSource,
 } from "./dataUsage";
 import { HASH_PATTERN } from "../fileKinds";
+import type { DataSection } from "../contracts";
 
 export interface MaintenanceContext {
   dataDir: string;
@@ -95,4 +97,47 @@ export async function deleteBackups(dataDir: string, names: string[]) {
     if (!isBackupName(name)) throw new Error("Некорректное имя копии.");
     await fsp.unlink(path.join(folder, name));
   }
+}
+
+/** What a section removes: its archive (and trash) or all of its data. */
+export type RemovalKind = "archive" | "all";
+/** One section's removal command, run by the composition root. */
+export interface SectionRemoval {
+  section: DataSection;
+  remove(kind: RemovalKind): void;
+}
+
+/**
+ * Removes the archive or all data of the chosen sections: first a ZIP backup
+ * into backups/ (so the step can be undone by restoring it), then each
+ * section's own command, then the files nothing refers to any more among
+ * those the sections had. Returns the backup's path.
+ */
+export async function removeSectionData(
+  ctx: MaintenanceContext & {
+    removals: readonly SectionRemoval[];
+    writeBackup: (destination: string) => Promise<void>;
+    stamp: string;
+  },
+  kind: RemovalKind,
+  sections: readonly DataSection[],
+) {
+  const chosen = ctx.removals.filter((r) => sections.includes(r.section));
+  if (!chosen.length) throw new Error("Не выбран ни один раздел.");
+  const backup = path.join(
+    ctx.dataDir,
+    "backups",
+    `before-${kind === "all" ? "delete" : "archive-purge"}-${ctx.stamp}.room.zip`,
+  );
+  await fsp.mkdir(path.dirname(backup), { recursive: true });
+  await ctx.writeBackup(backup);
+  const files = new Set<string>();
+  for (const source of ctx.sources)
+    if (sections.includes(source.section)) {
+      const f = source.files(ctx.db);
+      [...f.active, ...f.archived, ...f.history].forEach((h) => files.add(h));
+    }
+  for (const removal of chosen) removal.remove(kind);
+  await removeFilesIfUnused(ctx, files);
+  return backup;
 }

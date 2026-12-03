@@ -25,6 +25,7 @@ import type {
 import { encodeCardEvent, type CardEvent } from "../domain/events";
 import { migrateTasksSchema } from "./migrations";
 import { readTasksSnapshot } from "./readTasksSnapshot";
+import { deleteAllBoards, deleteArchived } from "./bulkRemoval";
 
 type Row = Record<string, SQLInputValue>;
 const bool = (v: SQLInputValue) => Boolean(v);
@@ -40,6 +41,12 @@ export class SqliteTasksRepository implements TasksRepository {
     );
   }
 
+  deleteArchived() {
+    deleteArchived(this.db);
+  }
+  deleteAllBoards() {
+    deleteAllBoards(this.db);
+  }
   private all(sql: string, ...args: SQLInputValue[]) {
     return this.db.prepare(sql).all(...args) as Row[];
   }

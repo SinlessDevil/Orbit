@@ -160,6 +160,12 @@ PRAGMA user_version=2;COMMIT;`);
   deleteNodes(ids: ReadonlySet<string>) {
     for (const id of ids) this.run("DELETE FROM c_nodes WHERE id=?", id);
   }
+  deleteSpaces(ids: readonly string[]) {
+    for (const id of ids) this.run("DELETE FROM c_spaces WHERE id=?", id);
+    this.run(
+      "DELETE FROM c_state WHERE key='lastSpaceId' AND value NOT IN (SELECT id FROM c_spaces)",
+    );
+  }
   apply(c: WorldCommand) {
     const now = new Date().toISOString();
     switch (c.type) {

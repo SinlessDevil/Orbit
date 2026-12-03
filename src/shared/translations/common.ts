@@ -194,8 +194,6 @@ export const commonEnglish: Record<string, string> = {
   "База и тексты: {0}; файлов в работе: {1}":
     "Database and texts: {0}; files in use: {1}",
   "Архив и корзина": "Archive and trash",
-  "Объектов: {0}. Удаляются навсегда в архиве своего раздела":
-    "Items: {0}. Deleted for good in their section's archive",
   "История изменений": "Change history",
   "События карточек: {0}, версии заметок: {1}, сохранения макетов: {2}":
     "Card events: {0}, note versions: {1}, design saves: {2}",
@@ -212,4 +210,27 @@ export const commonEnglish: Record<string, string> = {
   "Ширина левой колонки": "Left column width",
   "Перетащите, чтобы изменить ширину; двойной щелчок — по умолчанию":
     "Drag to change the width; double-click for the default",
+  "Объектов: {0}. Удаляются навсегда в разделе «Удаление данных» ниже или в архиве своего раздела":
+    "Items: {0}. Deleted for good under Delete data below or in their section's archive",
+  "Удаляем…": "Deleting…",
+  "Удалено. Копия до удаления: {0}": "Deleted. Backup made before: {0}",
+  "Удалить архив раздела «{0}» навсегда?":
+    "Delete the archive of {0} for good?",
+  "Объектов: {0}. Перед удалением приложение сохранит копию в папке backups — из неё всё можно восстановить.":
+    "Items: {0}. Before deleting, the app saves a backup in the backups folder; everything can be restored from it.",
+  "Удалить навсегда": "Delete for good",
+  "Удалить все данные раздела «{0}»?": "Delete all data of {0}?",
+  "Будут удалены все объекты раздела, включая архив и шаблоны. Другие разделы и настройки не изменятся. Перед удалением приложение сохранит копию в папке backups.":
+    "Everything in this section goes, the archive and templates included. Other sections and the settings stay. Before deleting, the app saves a backup in the backups folder.",
+  "Введите «{0}», чтобы подтвердить": "Type “{0}” to confirm",
+  "Удалить всё": "Delete everything",
+  "Название не совпало — ничего не удалено.":
+    "The name did not match; nothing was deleted.",
+  "Удаление данных": "Delete data",
+  "Перед любым удалением приложение сохраняет копию в папке backups — из неё всё можно восстановить.":
+    "Before any deletion the app saves a backup in the backups folder; everything can be restored from it.",
+  "В архиве и корзине: {0}": "In the archive and trash: {0}",
+  "Очистить архив": "Clear archive",
+  "Удалить всё…": "Delete everything…",
+  "Не выбран ни один раздел.": "No section was chosen.",
 };

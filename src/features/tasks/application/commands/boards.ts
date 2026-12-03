@@ -1,4 +1,4 @@
-// Board, list, label and settings commands.
+// Board, list, label and settings commands, and bulk removal.
 import { translate } from "../../../../shared/i18n";
 import { placeAt } from "../../domain/ordering";
 import { need, type TaskHandlers } from "./context";
@@ -16,6 +16,8 @@ export const boardCommands: Pick<
   | "label.create"
   | "label.delete"
   | "settings.update"
+  | "archive.purge"
+  | "data.clear"
 > = {
   "board.create": (p, { repo, clock }) => {
     const board = clock.id();
@@ -75,6 +77,8 @@ export const boardCommands: Pick<
     need(repo.findLabel(p.id));
     repo.deleteLabel(p.id);
   },
+  "archive.purge": (_p, { repo }) => repo.deleteArchived(),
+  "data.clear": (_p, { repo }) => repo.deleteAllBoards(),
   "settings.update": (p, { repo }) => {
     if (p.lastBoardId) need(repo.findBoard(p.lastBoardId));
     repo.updateSettings(p);

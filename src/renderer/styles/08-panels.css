@@ -103,6 +103,18 @@
 .data-row button {
   justify-self: end;
 }
+/* Settings, delete data: a section, its archive, then everything. */
+.removal-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--gray-05);
+}
+.removal-row:last-child {
+  border-bottom: 0;
+}
 .data-path {
   font:
     11px/1.6 Consolas,

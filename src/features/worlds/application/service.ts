@@ -17,6 +17,8 @@ const position = z
   .strict();
 const schemas = z.discriminatedUnion("type", [
   z.object({ type: z.literal("space.create"), title }).strict(),
+  z.object({ type: z.literal("archive.purge") }).strict(),
+  z.object({ type: z.literal("data.clear") }).strict(),
   z
     .object({
       type: z.literal("space.update"),
@@ -109,6 +111,14 @@ export class WorldsService {
     const c = schemas.parse(input) as WorldCommand;
     this.repository.transaction(() => {
       const state = this.repository.snapshot();
+      if (c.type === "archive.purge" || c.type === "data.clear") {
+        this.repository.deleteSpaces(
+          state.spaces
+            .filter((s) => c.type === "data.clear" || s.archived)
+            .map((s) => s.id),
+        );
+        return;
+      }
       if (c.type === "space.create") {
         const at = this.now(),
           spaceId = this.createId(),

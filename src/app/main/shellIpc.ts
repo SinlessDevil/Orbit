@@ -4,7 +4,11 @@ import { dialog, shell, type BrowserWindow } from "electron";
 import fsp from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
-import type { DataUsage, StorageStats } from "../../platform/files/contracts";
+import type {
+  DataSection,
+  DataUsage,
+  StorageStats,
+} from "../../platform/files/contracts";
 import type { IpcGuard } from "./ipcGuard";
 
 export function registerShellIpc(deps: {
@@ -18,6 +22,11 @@ export function registerShellIpc(deps: {
   clearHistory: () => Promise<void>;
   clearCache: () => Promise<void>;
   deleteBackups: (names: string[]) => Promise<void>;
+  /** Archive or all data of sections, after a backup; returns its path. */
+  removeData: (
+    kind: "archive" | "all",
+    sections: DataSection[],
+  ) => Promise<string>;
   writeBackup: (destination: string) => Promise<void>;
   restore: (archive: string) => Promise<void>;
 }) {
@@ -70,6 +79,24 @@ export function registerShellIpc(deps: {
         z.array(z.string().min(1).max(260)).max(500).parse(names),
       );
       return deps.dataUsage();
+    }),
+  );
+  const sections = z
+    .array(z.enum(["tasks", "notes", "worlds", "design"]))
+    .min(1)
+    .max(4);
+  register("shell:purge-archive", (chosen) =>
+    exclusive(async () => {
+      const backup = await deps.removeData("archive", sections.parse(chosen));
+      return { usage: deps.dataUsage(), backup };
+    }),
+  );
+  register("shell:clear-section", (section) =>
+    exclusive(async () => {
+      const backup = await deps.removeData("all", [
+        sections.element.parse(section),
+      ]);
+      return { usage: deps.dataUsage(), backup };
     }),
   );
   register("shell:backup", async () => {

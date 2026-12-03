@@ -168,6 +168,20 @@ export class NotesService {
             .map((n) => n.id),
         );
         return;
+      case "archive.purge":
+        r.deleteNotes(
+          r
+            .snapshot()
+            .notes.filter((n) => n.archivedAt || n.trashedAt)
+            .map((n) => n.id),
+        );
+        return;
+      case "data.clear": {
+        const all = r.snapshot();
+        r.deleteNotes(all.notes.map((n) => n.id));
+        for (const label of all.labels) r.deleteLabel(label.id);
+        return;
+      }
       case "note.saveAsTemplate":
         saveAsTemplate(this.copyContext(at), c.id, c.templateId);
         return;

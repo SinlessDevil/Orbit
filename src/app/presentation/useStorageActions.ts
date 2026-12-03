@@ -5,7 +5,8 @@
 // pending saves first and asks for confirmation where data goes away; errors
 // become notifications. The panel only renders this state and calls these.
 import { useCallback, useEffect, useState } from "react";
-import type { DataUsage } from "../../platform/files/contracts";
+import type { DataSection, DataUsage } from "../../platform/files/contracts";
+import type { RemovalResult } from "../../shared/shell";
 import { useSaveCoordinator } from "./SaveCoordinator";
 import type { AppInteractions } from "./interactions";
 
@@ -46,6 +47,21 @@ export function useStorageActions({
   }
   const confirm = (title: string, description: string, submit: string) =>
     ask({ title, description, submit, confirm: true, danger: true });
+  const sectionName = (section: DataSection) =>
+    t(
+      { tasks: "Задачи", notes: "Заметки", worlds: "Миры", design: "Дизайн" }[
+        section
+      ],
+    );
+  /** Saves pending edits, removes, then shows where the backup went. */
+  const remove = (run: () => Promise<RemovalResult>) =>
+    task(t("Удаляем…"), async () => {
+      await saves.flush();
+      const result = await run();
+      setUsage(result.usage);
+      await onReload();
+      notify(t("Удалено. Копия до удаления: {0}", { "0": result.backup }));
+    });
   return {
     usage,
     busy,
@@ -123,6 +139,40 @@ export function useStorageActions({
         done = true;
       });
       return done;
+    },
+    /** Archived (and trashed) items of one section for good. */
+    purgeArchive: async (section: DataSection, items: number) => {
+      const name = sectionName(section);
+      if (
+        !(await confirm(
+          t("Удалить архив раздела «{0}» навсегда?", { "0": name }),
+          t(
+            "Объектов: {0}. Перед удалением приложение сохранит копию в папке backups — из неё всё можно восстановить.",
+            { "0": String(items) },
+          ),
+          t("Удалить навсегда"),
+        ))
+      )
+        return;
+      await remove(() => window.shell.purgeArchive([section]));
+    },
+    /** All data of one section; the user types the section's name. */
+    clearSection: async (section: DataSection) => {
+      const name = sectionName(section);
+      const typed = await ask({
+        title: t("Удалить все данные раздела «{0}»?", { "0": name }),
+        description: t(
+          "Будут удалены все объекты раздела, включая архив и шаблоны. Другие разделы и настройки не изменятся. Перед удалением приложение сохранит копию в папке backups.",
+        ),
+        label: t("Введите «{0}», чтобы подтвердить", { "0": name }),
+        initial: "",
+        submit: t("Удалить всё"),
+        danger: true,
+      });
+      if (typed === null) return;
+      if (typed.trim().toLocaleLowerCase() !== name.toLocaleLowerCase())
+        return notify(t("Название не совпало — ничего не удалено."));
+      await remove(() => window.shell.clearSection(section));
     },
     backup: () =>
       task(t("Сохраняем копию…"), async () => {

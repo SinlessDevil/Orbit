@@ -47,6 +47,8 @@ export const notesCommandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("note.delete"), id }).strict(),
   z.object({ type: z.literal("note.discard"), id }).strict(),
   z.object({ type: z.literal("trash.empty") }).strict(),
+  z.object({ type: z.literal("archive.purge") }).strict(),
+  z.object({ type: z.literal("data.clear") }).strict(),
   z
     .object({ type: z.literal("note.saveAsTemplate"), id, templateId: id })
     .strict(),

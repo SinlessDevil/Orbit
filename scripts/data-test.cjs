@@ -1,7 +1,9 @@
 // Electron scenario for Settings, data on disk: the categories show what the
 // sections hold; clearing history removes card events but keeps the card's
 // completion; clearing the cache rebuilds an image preview; a chosen backup
-// in the data folder is deleted. Isolated data under work/.
+// in the data folder is deleted; the Tasks archive is cleared and all notes
+// are deleted (after typing the name), each after a backup. Isolated data
+// under work/.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -89,5 +91,79 @@ s.run(
     await page.getByText("Копии удалены").waitFor();
     assert.equal(fs.existsSync(backup), false);
     await settings().getByText("В папке данных копий нет.").waitFor();
+
+    // 5. Clearing the Tasks archive: the archived card goes, a backup comes first.
+    const archived = await page.evaluate(
+      async (listId) => {
+        const st = await window.workspace.mutate("card.create", {
+          listId,
+          title: "Old",
+        });
+        const id = st.cards.find((c) => c.title === "Old").id;
+        await window.workspace.mutate("card.update", { id, archived: true });
+        await window.notes.execute({
+          type: "note.create",
+          id: crypto.randomUUID(),
+          title: "A note",
+        });
+        return id;
+      },
+      (await page.evaluate(() => window.workspace.load())).lists[0].id,
+    );
+    await settings().getByRole("button", { name: "Закрыть окно" }).click();
+    await page.getByRole("button", { name: "Настройки", exact: true }).click();
+    await settings()
+      .getByRole("button", { name: "Очистить архив: Задачи" })
+      .click();
+    await confirm(
+      "Удалить архив раздела «Задачи» навсегда?",
+      "Удалить навсегда",
+    );
+    await page.getByText(/Удалено\. Копия до удаления:/).waitFor();
+    const tasks = await page.evaluate(() => window.workspace.load());
+    assert.equal(
+      tasks.cards.some((c) => c.id === archived),
+      false,
+    );
+    assert.equal(tasks.cards.find((c) => c.id === cardId).done, true);
+    const backups = () =>
+      fs
+        .readdirSync(path.join(s.dataDir, "backups"))
+        .filter((n) => n.startsWith("before-"));
+    assert.equal(backups().length, 1);
+
+    // 6. "Delete everything" in Notes needs the section's name typed.
+    const typeName = async (text) => {
+      await settings()
+        .getByRole("button", { name: "Удалить всё…: Заметки" })
+        .click();
+      const dialog = page.getByRole("dialog", {
+        name: "Удалить все данные раздела «Заметки»?",
+      });
+      await dialog.getByRole("textbox").fill(text);
+      await dialog
+        .getByRole("button", { name: "Удалить всё", exact: true })
+        .click();
+    };
+    await typeName("Задачи");
+    await page.getByText("Название не совпало — ничего не удалено.").waitFor();
+    assert.equal(
+      (await page.evaluate(() => window.notes.load())).notes.length,
+      1,
+    );
+    await typeName("заметки");
+    await page
+      .getByText(/Удалено\. Копия до удаления:/)
+      .last()
+      .waitFor();
+    assert.equal(
+      (await page.evaluate(() => window.notes.load())).notes.length,
+      0,
+    );
+    assert.equal(
+      (await page.evaluate(() => window.workspace.load())).cards.length,
+      tasks.cards.length,
+    );
+    assert.equal(backups().length, 2);
   },
 );

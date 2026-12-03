@@ -8,6 +8,7 @@ import { Panel } from "../app/presentation/Panel";
 import { useStorageActions } from "../app/presentation/useStorageActions";
 import { DataUsageSection } from "./settings/DataUsageSection";
 import { BackupList } from "./settings/BackupList";
+import { DataRemovalSection } from "./settings/DataRemovalSection";
 export function StoragePanel({
   onClose,
   onRestored,
@@ -52,6 +53,7 @@ export function StoragePanel({
         <h3>{translateText("Данные на диске")}</h3>
         <DataUsageSection storage={storage} language={data.settings.language} />
       </div>
+      <DataRemovalSection storage={storage} />
       <div className="settings-section">
         <h3>{translateText("Резервные копии")}</h3>
         <p className="muted">

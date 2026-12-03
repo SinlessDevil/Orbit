@@ -41,6 +41,10 @@ export interface TasksRepository {
   snapshot(): Snapshot;
   language(): Language;
   updateSettings(patch: SettingsPatch): void;
+  /** Archived boards, lists and cards for good, with what they own. */
+  deleteArchived(): void;
+  /** Every board with everything on it; settings stay. */
+  deleteAllBoards(): void;
 
   findBoard(id: string): Board | undefined;
   insertBoard(board: Board): void;

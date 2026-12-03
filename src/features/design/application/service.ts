@@ -28,6 +28,8 @@ const schema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("document.restore"), id }).strict(),
   z.object({ type: z.literal("document.delete"), id }).strict(),
   z.object({ type: z.literal("trash.empty") }).strict(),
+  z.object({ type: z.literal("archive.purge") }).strict(),
+  z.object({ type: z.literal("data.clear") }).strict(),
   z.object({ type: z.literal("version.restore"), id, versionId: id }).strict(),
 ]);
 /** The editor's files are at most this large (shared storage limit). */
@@ -85,6 +87,18 @@ export class DesignService {
             r
               .snapshot()
               .documents.filter((d) => d.trashedAt)
+              .map((d) => d.id),
+          );
+          return;
+        case "archive.purge":
+        case "data.clear":
+          r.delete(
+            r
+              .snapshot()
+              .documents.filter(
+                (d) =>
+                  c.type === "data.clear" || !!d.archivedAt || !!d.trashedAt,
+              )
               .map((d) => d.id),
           );
           return;

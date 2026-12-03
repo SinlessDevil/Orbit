@@ -63,6 +63,10 @@ export interface WorldSnapshot {
 }
 export type WorldCommand =
   | { type: "space.create"; title: string }
+  /** Archived worlds for good, with their stars, links and files (Settings). */
+  | { type: "archive.purge" }
+  /** Every world (Settings, delete all worlds). */
+  | { type: "data.clear" }
   | {
       type: "space.update";
       id: string;
