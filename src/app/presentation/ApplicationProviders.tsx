@@ -7,10 +7,7 @@ import {
 } from "./SaveCoordinator";
 import { DesignProvider } from "../../features/design/presentation/DesignProvider";
 import { WorldsProvider } from "../../features/worlds/presentation/WorldsProvider";
-import {
-  LinkedNotesProvider,
-  type SectionNavigation,
-} from "./LinkedNotesProvider";
+import { LinkedSections, type SectionNavigation } from "./LinkedSections";
 import type { Language } from "../../shared/i18n";
 export function ApplicationProviders({
   language,
@@ -37,16 +34,18 @@ export function ApplicationProviders({
     <LanguageProvider language={language}>
       <InteractionProvider value={interactions}>
         <SaveCoordinatorProvider value={saves}>
+          {/* Link targets come from every section, so Worlds and Design
+              wrap the Notes composition that builds them. */}
           <WorldsProvider active={worldsActive} key={resetVersion}>
-            <LinkedNotesProvider
-              active={notesActive}
-              navigation={navigation}
-              key={resetVersion}
-            >
-              <DesignProvider active={designActive} key={resetVersion}>
+            <DesignProvider active={designActive} key={resetVersion}>
+              <LinkedSections
+                notesActive={notesActive}
+                navigation={navigation}
+                key={resetVersion}
+              >
                 {children}
-              </DesignProvider>
-            </LinkedNotesProvider>
+              </LinkedSections>
+            </DesignProvider>
           </WorldsProvider>
         </SaveCoordinatorProvider>
       </InteractionProvider>

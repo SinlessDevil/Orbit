@@ -132,17 +132,20 @@ function App() {
         language={data.settings.language}
         interactions={{ ask: prompts.ask, notify }}
         saves={saves}
-        // Notes link to stars, so Worlds data loads with Notes too.
-        worldsActive={started && (mode === "worlds" || mode === "notes")}
-        notesActive={started && mode === "notes"}
-        designActive={started && mode === "design"}
+        // Every section can link to the others, so all load once started.
+        worldsActive={started}
+        notesActive={started}
+        designActive={started}
         navigation={{
           toCard: (boardId, cardId) => {
-            setMode("tasks");
+            void changeMode("tasks");
             nav.changeBoard(boardId);
             nav.openCard(cardId);
           },
-          toWorlds: () => setMode("worlds"),
+          toSection: (section) => {
+            nav.closeCard();
+            void changeMode(section);
+          },
         }}
         resetVersion={resetVersion}
       >

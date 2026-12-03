@@ -1,6 +1,6 @@
 // The note's rich text: the shared editor plus Notes' own features —
 // checklists, [[links]] with suggestions, and live titles of linked notes,
-// cards and stars. Text changes go to the ViewModel as drafts.
+// cards, stars and designs. Text changes go to the ViewModel as drafts.
 import { useMemo } from "react";
 import { Link2, ListChecks } from "lucide-react";
 import type { Note } from "../contracts";
@@ -15,12 +15,16 @@ import {
   RichTextEditor,
   type EditorAction,
 } from "../../../platform/editor/ui/RichTextEditor";
+import { NOTE_EDITOR_EXTENSIONS } from "./noteEditorExtensions";
 import {
-  NOTE_EDITOR_EXTENSIONS,
-  NoteLinkContext,
-  type NoteLinkResolver,
-} from "./noteEditorExtensions";
-import { NoteLinkSuggest, type LinkCandidate } from "./NoteLinkSuggest";
+  LinkResolverContext,
+  type LinkResolver,
+} from "../../../platform/links/ui/LinkNode";
+import {
+  LinkSuggest,
+  type LinkCandidate,
+} from "../../../platform/links/ui/LinkSuggest";
+import { resolveLink, searchTargets } from "../../../platform/links/targets";
 
 export function NoteTextEditor({
   note,
@@ -33,7 +37,7 @@ export function NoteTextEditor({
   const vm = useNotesModel(),
     t = useTranslator(),
     language = useLanguage();
-  const resolver: NoteLinkResolver = {
+  const resolver: LinkResolver = {
     missingLabel: t("Объект удалён или недоступен"),
     open: vm.actions.openLink,
     resolve: (kind: LinkKind, id: string, fallback: string) => {
@@ -43,29 +47,22 @@ export function NoteTextEditor({
           ? { title: noteTitle(target) || t("Без названия"), state: "ok" }
           : { title: fallback, state: "missing" };
       }
-      const target = vm.actions
-        .externalTargets()
-        .find((x) => x.kind === kind && x.id === id);
-      if (!target) return { title: fallback, state: "missing" };
-      return {
-        title: target.title,
-        state: target.done ? "done" : target.archived ? "archived" : "ok",
-      };
+      return resolveLink(vm.actions.externalTargets(), kind, id, fallback);
     },
   };
   const search = (query: string): LinkCandidate[] => {
-    const q = query.trim().toLocaleLowerCase();
     const notes = linkableNotes(vm.data, query, note.id).map((n) => ({
       kind: "note" as const,
       id: n.id,
       title: noteTitle(n) || t("Без названия"),
       context: t("Заметка"),
     }));
-    const others = vm.actions
-      .externalTargets()
-      .filter((x) => !x.archived && x.title.toLocaleLowerCase().includes(q))
-      .slice(0, 6)
-      .map((x) => ({ ...x }));
+    const others = searchTargets(
+      vm.actions.externalTargets(),
+      query,
+      undefined,
+      6,
+    );
     return [...notes, ...others].slice(0, 8);
   };
   const actions: EditorAction[] = useMemo(
@@ -78,7 +75,7 @@ export function NoteTextEditor({
       },
       {
         icon: Link2,
-        label: t("Ссылка на заметку, задачу или звезду"),
+        label: t("Ссылка на заметку, задачу, звезду или макет"),
         isActive: () => false,
         run: (e) => e.chain().focus().insertContent("[[").run(),
       },
@@ -86,14 +83,14 @@ export function NoteTextEditor({
     [t],
   );
   return (
-    <NoteLinkContext.Provider value={resolver}>
+    <LinkResolverContext.Provider value={resolver}>
       <RichTextEditor
         sessionKey={note.id + ":" + revision}
         document={note.document}
         language={language}
         label={t("Текст заметки")}
         placeholder={t(
-          "Пишите здесь. [[ — ссылка на заметку, задачу или звезду",
+          "Пишите здесь. [[ — ссылка на заметку, задачу, звезду или макет",
         )}
         extensions={NOTE_EDITOR_EXTENSIONS}
         actions={actions}
@@ -101,8 +98,8 @@ export function NoteTextEditor({
         onRequestLink={vm.actions.requestLink}
         onOpenLink={vm.actions.openExternal}
       >
-        {(editor) => <NoteLinkSuggest editor={editor} search={search} />}
+        {(editor) => <LinkSuggest editor={editor} search={search} />}
       </RichTextEditor>
-    </NoteLinkContext.Provider>
+    </LinkResolverContext.Provider>
   );
 }

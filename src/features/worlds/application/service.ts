@@ -7,10 +7,8 @@ import type {
 } from "../contracts";
 import type { WorldsRepository, FileStoragePort } from "./ports";
 import { assertParent, childPosition, descendantIds } from "../domain/rules";
-import {
-  EMPTY_RICH_DOCUMENT,
-  richDocument,
-} from "../../../platform/text/document";
+import { EMPTY_RICH_DOCUMENT } from "../../../platform/text/document";
+import { linkedDocument } from "../../../platform/links/document";
 const id = z.string().uuid(),
   title = z.string().trim().min(1, "Название не может быть пустым").max(200),
   coordinate = z.number().finite().min(-1_000_000).max(1_000_000);
@@ -65,7 +63,7 @@ const schemas = z.discriminatedUnion("type", [
       type: z.literal("node.update"),
       id,
       title: title.optional(),
-      document: richDocument.optional(),
+      document: linkedDocument.optional(),
       color: z.enum(["violet", "blue", "mint", "amber", "rose"]).optional(),
     })
     .strict(),

@@ -1,6 +1,7 @@
 // English for Design (design list, embedded editor, import/export and the
 // service errors). Keys are the Russian phrases used in t("…"); keep both together.
 export const designEnglish: Record<string, string> = {
+  Макет: "Design",
   История: "History",
   "История сохранений": "Save history",
   "Закрыть историю": "Close history",

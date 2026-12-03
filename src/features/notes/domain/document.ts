@@ -2,26 +2,19 @@
 // base (checklists and links), and pure readers of a document — plain text,
 // checklist progress and link targets. No React, editor or storage here.
 import { richDocumentWith } from "../../../platform/text/document";
+import {
+  LINK_KINDS,
+  type LinkKind,
+  type LinkTarget,
+} from "../../../platform/links/contracts";
+import { isLinkAttrs } from "../../../platform/links/document";
+export { LINK_KINDS, type LinkKind, type LinkTarget };
 
-/** What a link inside a note can point to; stored by stable id only. */
-export const LINK_KINDS = ["note", "card", "star"] as const;
-export type LinkKind = (typeof LINK_KINDS)[number];
-export interface LinkTarget {
-  kind: LinkKind;
-  id: string;
-}
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Validator of a note document: base nodes, checklists and links. */
 export const noteDocument = richDocumentWith({
   taskList: () => true,
   taskItem: (a) => a.checked === undefined || typeof a.checked === "boolean",
-  noteLink: (a) =>
-    LINK_KINDS.includes(a.kind as LinkKind) &&
-    typeof a.id === "string" &&
-    UUID.test(a.id) &&
-    typeof a.title === "string" &&
-    a.title.length <= 200,
+  noteLink: isLinkAttrs,
 });
 
 type Node = {

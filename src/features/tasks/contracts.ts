@@ -2,7 +2,7 @@
 // Every command name maps to one zod schema; main parses input with it, and the
 // renderer gets compile-time checking of names and payloads from the same source.
 import { z } from "zod";
-import { richDocument } from "../../platform/text/document";
+import { linkedDocument } from "../../platform/links/document";
 import { LABEL_COLORS } from "./model";
 
 const id = z.string().uuid();
@@ -44,7 +44,7 @@ export const tasksCommandSchemas = {
     .object({
       id,
       title: title.optional(),
-      description: richDocument.optional(),
+      description: linkedDocument.optional(),
       done: bool.optional(),
       archived: bool.optional(),
       due: date.optional(),

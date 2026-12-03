@@ -5,6 +5,7 @@ import { Maximize2, Minimize2, Trash2, X } from "lucide-react";
 import type { IdeaAttachment, NodeColor } from "../contracts";
 import type { WorldsViewModel } from "../presentation/useWorlds";
 import { RichTextEditor } from "../../../platform/editor/ui/RichTextEditor";
+import { useEditorLinks } from "../../../platform/links/presentation/WorkspaceLinksContext";
 import {
   useLanguage,
   useTranslator,
@@ -23,7 +24,8 @@ export function NodeInspector({ vm }: { vm: WorldsViewModel }) {
     language = useLanguage(),
     [title, setTitle] = useState(node.title),
     [viewer, setViewer] = useState<IdeaAttachment | null>(null),
-    [preview, setPreview] = useState<IdeaAttachment | null>(null);
+    [preview, setPreview] = useState<IdeaAttachment | null>(null),
+    links = useEditorLinks({ kind: "star", id: node.id });
   useEffect(() => setTitle(node.title), [node.id]);
   const colorNames: Record<NodeColor, string> = {
     violet: t("Фиолетовый"),
@@ -124,15 +126,20 @@ export function NodeInspector({ vm }: { vm: WorldsViewModel }) {
             ))}
             <span>{t("Цвет звезды")}</span>
           </div>
-          <RichTextEditor
-            sessionKey={node.id}
-            document={node.document}
-            language={language}
-            label={t("Текст идеи")}
-            onChange={vm.actions.changeDocument}
-            onRequestLink={vm.actions.requestLink}
-            onOpenLink={vm.actions.openExternal}
-          />
+          {links.wrap(
+            <RichTextEditor
+              sessionKey={node.id}
+              document={node.document}
+              language={language}
+              label={t("Текст идеи")}
+              onChange={vm.actions.changeDocument}
+              onRequestLink={vm.actions.requestLink}
+              onOpenLink={vm.actions.openExternal}
+              extensions={links.extensions}
+            >
+              {links.suggest}
+            </RichTextEditor>,
+          )}
           <NodeAttachments
             vm={vm}
             node={node}

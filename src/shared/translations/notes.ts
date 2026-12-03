@@ -164,9 +164,10 @@ export const notesEnglish: Record<string, string> = {
   Зарядка: "Charger",
   Аптечка: "First-aid kit",
   // Links, history.
-  "Ссылка на заметку, задачу или звезду": "Link to a note, task or star",
-  "Пишите здесь. [[ — ссылка на заметку, задачу или звезду":
-    "Write here. Type [[ to link a note, task or star",
+  "Ссылка на заметку, задачу, звезду или макет":
+    "Link to a note, task, star or design",
+  "Пишите здесь. [[ — ссылка на заметку, задачу, звезду или макет":
+    "Write here. Type [[ to link a note, task, star or design",
   "Объект удалён или недоступен": "Deleted or unavailable",
   "Ссылаются сюда": "Linked from",
   "История версий": "Version history",

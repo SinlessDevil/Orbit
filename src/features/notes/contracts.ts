@@ -1,3 +1,7 @@
+import type {
+  WorkspaceLinkTarget,
+  WorkspaceLinks,
+} from "../../platform/links/contracts";
 // Public contract of the Notes system: snapshot, typed commands and the
 // renderer bridge. Notes are standalone documents (Tiptap JSON), not card
 // comments or idea texts; other systems may refer to them only by id.
@@ -101,24 +105,13 @@ export type NotesCommand =
   | { type: "label.delete"; id: string }
   | { type: "attachment.remove"; id: string }
   | { type: "attachment.cover"; noteId: string; attachmentId: string | null };
-/** A task card or world star a note can link to (kind "card" or "star"). */
-export interface ExternalLinkTarget {
-  kind: "card" | "star";
-  id: string;
-  title: string;
-  /** Where it lives: board / list, or world name. */
-  context: string;
-  done?: boolean;
-  archived?: boolean;
-}
+/** A card, star or design a note can link to, as the app shell gives it. */
+export type ExternalLinkTarget = WorkspaceLinkTarget;
 /**
  * What the app shell gives Notes for links to other sections. Notes never
- * read Tasks or Worlds data directly; they only store the target's id.
+ * read Tasks, Worlds or Design data directly; they only store the target's id.
  */
-export interface NotesLinkPort {
-  targets(): ExternalLinkTarget[];
-  open(kind: "card" | "star", id: string): void;
-}
+export type NotesLinkPort = WorkspaceLinks;
 export interface NotesClient {
   load(): Promise<NotesSnapshot>;
   execute(command: NotesCommand): Promise<NotesSnapshot>;

@@ -9,7 +9,7 @@ import type {
   IdeaSpace,
 } from "../contracts";
 import type { WorldsRepository, ImportedFile } from "../application/ports";
-import { richDocument } from "../../../platform/text/document";
+import { linkedDocument } from "../../../platform/links/document";
 import { z } from "zod";
 type SpaceRow = Omit<
   IdeaSpace,
@@ -323,7 +323,7 @@ export function validateWorldBackup(db: DatabaseSync) {
   }
   for (const n of nodes) {
     if (
-      !richDocument.safeParse(n.document).success ||
+      !linkedDocument.safeParse(n.document).success ||
       ![n.x, n.y, n.z].every((v) => coordinate.safeParse(v).success) ||
       !["violet", "blue", "mint", "amber", "rose"].includes(n.color) ||
       !z.string().trim().min(1).max(200).safeParse(n.title).success ||

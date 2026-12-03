@@ -2,6 +2,7 @@ import { RichTextEditor } from "../../../platform/editor/ui/RichTextEditor";
 import { useWorkspace } from "../presentation/TasksContext";
 import { openExternalLink } from "../../../app/presentation/externalLinks";
 import { useTranslator as useT } from "../../../platform/localization/presentation/LanguageProvider";
+import { useEditorLinks } from "../../../platform/links/presentation/WorkspaceLinksContext";
 export function DescriptionEditor({
   cardId,
   content,
@@ -10,8 +11,9 @@ export function DescriptionEditor({
   content: string;
 }) {
   const { data, act, ask, notify } = useWorkspace(),
-    t = useT();
-  return (
+    t = useT(),
+    links = useEditorLinks({ kind: "card", id: cardId });
+  return links.wrap(
     <RichTextEditor
       sessionKey={cardId}
       document={content}
@@ -24,6 +26,9 @@ export function DescriptionEditor({
         ask({ title: t("Ссылка"), label: t("Адрес"), initial })
       }
       onOpenLink={(url) => void openExternalLink(url, notify)}
-    />
+      extensions={links.extensions}
+    >
+      {links.suggest}
+    </RichTextEditor>,
   );
 }

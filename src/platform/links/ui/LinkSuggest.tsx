@@ -1,12 +1,12 @@
-// Suggestion list for links: typing [[ in a note opens matching notes, task
-// cards and world stars under the cursor. Arrows choose, Enter or Tab
-// inserts, Escape closes. The list reads the live editor; it never edits
-// note data except through the editor itself.
+// Suggestion list for links: typing [[ in a rich text opens matching notes,
+// task cards, world stars and designs under the cursor. Arrows choose, Enter
+// or Tab inserts, Escape closes. The list reads the live editor; it changes
+// the document only through the editor itself.
 import { useEffect, useState } from "react";
 import type { Editor } from "@tiptap/react";
-import { CheckSquare, FileText, Sparkle } from "lucide-react";
-import type { LinkKind } from "../domain/document";
-import { useTranslator } from "../../../platform/localization/presentation/LanguageProvider";
+import type { LinkKind } from "../contracts";
+import { LINK_ICONS } from "./LinkNode";
+import { useTranslator } from "../../localization/presentation/LanguageProvider";
 
 export interface LinkCandidate {
   kind: LinkKind;
@@ -14,7 +14,6 @@ export interface LinkCandidate {
   title: string;
   context: string;
 }
-const ICONS = { note: FileText, card: CheckSquare, star: Sparkle } as const;
 const TRIGGER = /\[\[([^[\]\n]{0,60})$/;
 
 /** The [[query before the cursor, if the cursor is right after one. */
@@ -33,7 +32,7 @@ function currentMatch(editor: Editor) {
     : null;
 }
 
-export function NoteLinkSuggest({
+export function LinkSuggest({
   editor,
   search,
 }: {
@@ -95,7 +94,7 @@ export function NoteLinkSuggest({
     <div
       className="note-link-suggest"
       role="listbox"
-      aria-label={t("Ссылка на заметку, задачу или звезду")}
+      aria-label={t("Ссылка на заметку, задачу, звезду или макет")}
       style={{
         left: at.left - (host?.left ?? 0),
         top: at.bottom - (host?.top ?? 0) + 6,
@@ -105,7 +104,7 @@ export function NoteLinkSuggest({
         <div className="note-link-empty">{t("Ничего не найдено")}</div>
       ) : (
         items.map((c, i) => {
-          const Icon = ICONS[c.kind];
+          const Icon = LINK_ICONS[c.kind];
           return (
             <button
               type="button"
