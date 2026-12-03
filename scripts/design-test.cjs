@@ -5,7 +5,7 @@
 // an earlier file. Files, trash and export: design-files-test.cjs.
 // Isolated data under work/; needs npm run build:design-editor.
 const assert = require("node:assert/strict");
-const { createSession } = require("./design/helpers.cjs");
+const { createSession } = require("./helpers/design.cjs");
 
 const s = createSession("design-test");
 

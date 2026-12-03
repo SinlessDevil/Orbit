@@ -5,7 +5,7 @@
 // editor's process 5-15 s after its frame is removed, so "closed" waits.
 // Isolated data under work/; needs npm run build:design-editor.
 const assert = require("node:assert/strict");
-const { createSession } = require("./design/helpers.cjs");
+const { createSession } = require("./helpers/design.cjs");
 
 const s = createSession("design-memory");
 const settle = () => s.page.waitForTimeout(4000);

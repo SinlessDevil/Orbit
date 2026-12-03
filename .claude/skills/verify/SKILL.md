@@ -18,15 +18,20 @@ npm run format          # fix formatting if the check fails
 | --- | --- |
 | Tasks UI, cards, drag and drop, backup/restore, close | `node scripts/ui-test.cjs` |
 | Strings, language, dialogs | `node scripts/language-test.cjs` |
-| Worlds, 3D, ideas, idea files | `node scripts/worlds-test.cjs` |
+| Worlds, 3D, ideas, idea files | `node scripts/worlds-test.cjs` (scene) and `node scripts/worlds-data-test.cjs` (worlds, archive, backup, close/restart, RU/EN) |
+| Tasks view interactions | `node scripts/tasks-view-test.cjs` and `node scripts/tasks-view-keyboard-test.cjs` |
+| Design section, editor build, editor frame | `node scripts/design-test.cjs`, `node scripts/design-files-test.cjs`, `node scripts/design-memory.cjs` (need `npm run build:design-editor`) |
+| Links between sections | `node scripts/links-test.cjs` |
 | Clipboard paste, native file drop | `node scripts/io-test.cjs` |
 | Migrations, schema, backup format, restore | `node scripts/compatibility-test.cjs` |
 | HTML previews, CSP, protocols | `node scripts/preview-test.cjs` |
 | Visual/CSS | `node scripts/ui-screens.cjs before` → change → `npm run build` → `node scripts/ui-screens.cjs after`, compare `work/screens/*`; for 3D also `node scripts/space-demo.cjs <name>` |
 
-After a pointer drag or a cancelled drag, dnd-kit swallows clicks for ~50 ms (so the release does not open a card). Scenarios must wait (`settleDrag()` in `ui-test.cjs` / `tasks-view-test.cjs`) before the next click; a "first click after drag does nothing" failure is this, not an app bug — measure the window before changing the app.
+After a pointer drag or a cancelled drag, dnd-kit swallows clicks for ~50 ms (so the release does not open a card). Scenarios must wait (`settleDrag()` in `ui-test.cjs` / `scripts/helpers/tasks.cjs`) before the next click; a "first click after drag does nothing" failure is this, not an app bug — measure the window before changing the app.
 
 A UI scenario that fails once and passes on rerun is not "flaky" by default: rerun 3 times and, if it keeps failing, compare against the previous commit before blaming the test.
+
+New scenarios build on `scripts/helpers/app.cjs` (launch on isolated data, dialogs, close handshake, memory) and its section helpers (`tasks.cjs`, `design.cjs`).
 
 ## 3. Rebuilding the EXE
 1. `Get-Process MyWorkspace` must return nothing. If the app is running, ask the user to close it — never kill it.

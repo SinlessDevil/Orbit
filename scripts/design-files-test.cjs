@@ -6,7 +6,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { createSession, root } = require("./design/helpers.cjs");
+const { createSession, root } = require("./helpers/design.cjs");
 
 const s = createSession("design-files-test");
 const exportDir = path.join(s.dataDir, "export"),

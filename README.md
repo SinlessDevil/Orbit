@@ -64,7 +64,7 @@ The `feature/tasks-view-polish` branch adds inline list creation/renaming, colla
 
 Shared interaction primitives live in `src/app/presentation` (`useDialogLayer`, `Popover`, `useMotionClose`). Task-specific view state remains under `features/tasks/ui/board`. `CardFace` shares visual composition with the drag preview; `CardQuickActions` composes the editor toolbar. The optional `checklistId` in `item.move` and `title` in `card.copy` retain compatibility with existing calls; service transactions own persistence and invariants, with no schema change.
 
-Run `node scripts/tasks-view-test.cjs` after building for the new interaction acceptance scenario. For an isolated packaged preview, run `node scripts/package-preview.mjs` after the build: it creates a fresh directory below `work/previews`, with its own `.room-home` and data directory. `work/latest-tasks-preview.json` records the EXE path. `packaged-test.cjs` and `tasks-view-test.cjs` accept `ROOM_TEST_EXE`. This preview leaves the installed `out/` application and desktop shortcut intact. See [the implementation report](docs/TASKS-VIEW-IMPLEMENTATION.ru.md) for scope and verification.
+Run `node scripts/tasks-view-test.cjs` and `node scripts/tasks-view-keyboard-test.cjs` after building for the interaction acceptance scenarios. For an isolated packaged preview, run `node scripts/package-preview.mjs` after the build: it creates a fresh directory below `work/previews`, with its own `.room-home` and data directory. `work/latest-tasks-preview.json` records the EXE path. `packaged-test.cjs` and `tasks-view-test.cjs` accept `ROOM_TEST_EXE`. This preview leaves the installed `out/` application and desktop shortcut intact. See [the implementation report](docs/TASKS-VIEW-IMPLEMENTATION.ru.md) for scope and verification.
 
 ## HTML previews
 
@@ -133,7 +133,7 @@ The Notes ViewModel (`useNotes`) holds the open view (all, label, archive, trash
 
 Notes documents allow two node types beyond the shared base: checklists (`taskList`/`taskItem` from `@tiptap/extension-list`) and the link node, checked by `noteDocument` (`richDocumentWith` in `platform/text/document.ts`). The shared `RichTextEditor` takes extra `extensions`, toolbar `actions` and an overlay (`children`).
 
-Links between sections live in `src/platform/links`: the `noteLink` node (kind `note`/`card`/`star`/`design` + id + title; the node keeps its original name so stored notes stay valid), its chip view, the `[[` suggestion list, pure `resolveLink`/`searchTargets`, and `linkedDocument`, the validator Tasks descriptions and star texts use (base nodes plus links; no schema change). A link stores only the target id; the chip shows the live title and state through `LinkResolverContext`. Sections never import each other for this: `app/presentation/LinkedSections.tsx` builds the targets from the public data of Tasks, Worlds, Notes and Design and opens a target in its section (`SectionNavigation.toCard` / `toSection`, which closes an open task card). Notes receive cards, stars and designs and resolve notes themselves; task descriptions and star texts receive every target through `WorkspaceLinksProvider` and `useEditorLinks`. All sections load once the workspace starts, so links resolve everywhere.
+Links between sections live in `src/platform/links`: the `noteLink` node (kind `note`/`card`/`star`/`design` + id + title; the node keeps its original name so stored notes stay valid), its chip view, the `[[` suggestion list, pure `resolveLink`/`searchTargets`, and `linkedDocument`, the validator Tasks descriptions and star texts use (base nodes plus links; no schema change). A link stores only the target id; the chip shows the live title and state through `LinkResolverContext`. Sections never import each other for this: each section's `presentation/linkTargets.ts` decides which of its items are linkable (no templates, trash; archived with their list, board or world) and where one opens, and `app/presentation/LinkedSections.tsx` only gathers them and opens a target in its section (`SectionNavigation.toCard` / `toSection`, which closes an open task card). Notes receive cards, stars and designs and resolve notes themselves; task descriptions and star texts receive every target through `WorkspaceLinksProvider` and `useEditorLinks`. All sections load once the workspace starts, so links resolve everywhere.
 
 Notes templates are notes with `isTemplate` (built-in presets in `presentation/builtInTemplates.ts` are written in the interface language when used). Before an edit changes the title or text, the previous state is kept in `n_versions` at most every 10 minutes (50 per note). Markdown conversion is pure (`domain/markdownExport.ts`, `domain/markdownImport.ts`); `infrastructure/markdownFiles.ts` writes the export folder and reads picked files.
 
@@ -154,6 +154,7 @@ MyWorkspace/
 ├─ docs/FEATURES.md                 feature status
 ├─ docs/ARCHITECTURE-REVIEW.ru.md  architecture review with prioritized recommendations (2026-12-03)
 ├─ docs/ARCHITECTURE-REVIEW-2.ru.md second review: memory leaks, section boundaries, shared UI, Worlds rename
+├─ docs/ARCHITECTURE-REVIEW-3.ru.md third review: file sizes, split scenarios and shared test harness, link targets owned by sections
 ├─ src/
 │  ├─ main/
 │  │  ├─ main.ts                    main composition root: paths, database, modules, protocols, IPC, window, restore swap
@@ -360,14 +361,16 @@ npm run make      # package the application and portable ZIP
 | `node scripts/build-design-editor.mjs --check <tag>` | Lists which of our OpenPencil changes no longer apply to another release (nothing is built) |
 | `node scripts/links-test.cjs` | Links between sections: `[[` to a design from a note and a task description, live titles after a rename, opening the design, a note link from a task |
 | `node scripts/notes-test.cjs` | Notes: quick capture, editor with files/labels/pin, blank-note discard, search, keyboard reorder, archive/trash/restore/delete, save on close, restart and RU/EN |
-| `node scripts/worlds-test.cjs` | Real 3D camera/drag, ideas, images, branches, reading, map, backup/restore, restart and RU/EN |
+| `node scripts/worlds-test.cjs` | Worlds scene: real 3D camera/drag, stars, images, links, branches, reading, Arrange/undo, map |
+| `node scripts/worlds-data-test.cjs` | Worlds data: worlds, favorites, archive, backup/cleanup/restore, last keystroke on close, no process left, restart and RU/EN |
+| `node scripts/tasks-view-test.cjs` / `tasks-view-keyboard-test.cjs` | Tasks view: inline lists, failed save/move, dialogs and drag; keyboard, filters, archive, autoscroll, narrow layout, checklist transfer, scroll restore |
 | `node scripts/compatibility-test.cjs` | Existing schema-1 data migration and restoring a format-1 backup |
 | `node scripts/packaged-test.cjs` | Packaged EXE, immediate-close saves and complete process exit; isolated data only |
 | `node scripts/quick-fixes-test.cjs` | Settings/sidebar, readable card/list drag/drop and pending completion, failures/retry, direct deletion/restart; accepts `ROOM_TEST_EXE` |
 | `npm run package` | Source checking/building and standalone EXE packaging |
 | `npm run make` | The same steps plus a portable ZIP through Electron Forge |
 
-`scripts/language-test.cjs` and `scripts/worlds-test.cjs` support `ROOM_TEST_EXE`: when set, it tests the selected packaged `.exe`; otherwise it tests the local development build. An isolated data directory is supplied through `MYWORKSPACE_DATA_DIR`.
+`scripts/language-test.cjs`, `scripts/worlds-test.cjs` and the scenarios built on `scripts/helpers/app.cjs` (shared launch on isolated data, dialogs, close handshake, memory; section helpers `tasks.cjs`, `design.cjs`) support `ROOM_TEST_EXE`: when set, it tests the selected packaged `.exe`; otherwise it tests the local development build. An isolated data directory is supplied through `MYWORKSPACE_DATA_DIR`.
 
 **Legacy test:** `scripts/ui-smoke.cjs` uses a fixed `work/ui-smoke-data` directory and assumes a first launch. Prefer `npm run test:ui`. The packaged test now always uses isolated test data and never opens the real user database.
 

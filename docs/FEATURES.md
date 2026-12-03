@@ -49,7 +49,7 @@ The next controls patch adds the shared Orbit listbox to Welcome/Settings langua
 - `npm test` — 30 persistence, validation, localization, relationship, Tasks invariant and color-token tests, including active/archived deletion and shared attachments after restart.
 - `npm run verify` — Prettier check + build + unit tests (`npm run format` fixes formatting); also runs in GitHub Actions (`.github/workflows/verify.yml`) on every push to `main`.
 - `node scripts/preview-test.cjs` — HTML preview isolation, widths and Escape with toolbar/iframe focus; accepts `ROOM_TEST_EXE`.
-- `node scripts/tasks-view-test.cjs` — inline forms, injected save error, focus/Escape, drag/cancel, keyboard movement, auto-scroll, filters/archive, narrow layout, reduced motion and checklist transfer; accepts `ROOM_TEST_EXE`.
+- `node scripts/tasks-view-test.cjs` and `node scripts/tasks-view-keyboard-test.cjs` — inline forms, injected save error, focus/Escape, drag/cancel, keyboard movement, auto-scroll, filters/archive, narrow layout, reduced motion and checklist transfer; accepts `ROOM_TEST_EXE`.
 - `node scripts/quick-fixes-test.cjs` — Settings RU/EN, equal sidebar geometry, card/list opacity during drag/drop/cancel, pending completion/move, failures/retry, direct deletion and restart; accepts `ROOM_TEST_EXE`.
 - `node scripts/package-preview.mjs` — after building, creates a new isolated preview EXE and data root under `work/previews`.
 - `node scripts/ui-test.cjs` — Tasks, rich text, drag and drop, templates, images, backups and restart.
@@ -60,7 +60,8 @@ The next controls patch adds the shared Orbit listbox to Welcome/Settings langua
 - `node scripts/links-test.cjs` — `[[` to a design from a note and a task description, live title after a rename, opening the design, note link from a task.
 - `node scripts/notes-features-test.cjs` — templates and checklist progress, `[[links]]` to notes and task cards, backlinks, version restore, save/use template, Markdown export/import.
 - `node scripts/notes-test.cjs` — Notes quick capture, editor with files/labels/pin, blank-note discard, search, keyboard reorder, archive/trash/restore/permanent delete, save on window close, restart and RU/EN.
-- `node scripts/worlds-test.cjs` — 3D camera and sphere drag, hierarchy/links, reading, flat map, independent spaces, favorites/archive, image cleanup, backup/restore and close/restart.
+- `node scripts/worlds-test.cjs` — 3D camera and sphere drag, hierarchy/links, reading, Arrange/undo, flat map.
+- `node scripts/worlds-data-test.cjs` — independent worlds, favorites/archive, image cleanup, backup/restore, close/restart and RU/EN.
 - `node scripts/packaged-test.cjs` — packaged Tasks saves and process termination, always isolated.
 
 Worlds and language scripts accept `ROOM_TEST_EXE`. All supported tests use dedicated `work` directories via `MYWORKSPACE_DATA_DIR`; they never open the user's database for testing.

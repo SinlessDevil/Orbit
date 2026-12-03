@@ -1,44 +1,33 @@
-const { _electron: electron } = require("playwright");
+// Electron scenario for the Worlds scene: a world with stars, rich text and
+// an image, real 3D orbit controls saving the camera, links and branches,
+// reading view, Arrange with undo, dragging a sphere, and the flat map.
+// Spaces, archive, backup, close/restart and RU/EN: worlds-data-test.cjs.
+// Isolated data under work/.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const root = path.resolve(__dirname, ".."),
-  dataDir = path.join(root, "work", "space-ui-" + Date.now());
-fs.mkdirSync(dataDir, { recursive: true });
-const image = path.join(dataDir, "reference.png");
+const { createSession, root } = require("./helpers/app.cjs");
+
+const s = createSession("worlds-test", { section: "worlds" });
+const image = path.join(s.dataDir, "reference.png");
 fs.writeFileSync(image, require("./fixture.cjs").png());
-let app, page;
-const errors = [];
-async function launch() {
-  app = await electron.launch({
-    executablePath: process.env.ROOM_TEST_EXE || require("electron"),
-    args: process.env.ROOM_TEST_EXE ? [] : [root],
-    cwd: root,
-    env: { ...process.env, MYWORKSPACE_DATA_DIR: dataDir },
-  });
-  page = await app.firstWindow();
-  page.on("pageerror", (e) => errors.push(e.message));
-  await page.getByRole("button", { name: "Начать", exact: true }).click();
-  await page.getByRole("button", { name: "Миры", exact: true }).click();
-}
-async function answer(name, text) {
-  const d = page.getByRole("dialog", { name, exact: true });
-  await d.getByRole("textbox").fill(text);
-  await d.getByRole("button", { name: "Сохранить", exact: true }).click();
-}
-const load = () => page.evaluate(() => window.worlds.load());
+const load = () => s.page.evaluate(() => window.worlds.load());
 const saved = () =>
-  page.waitForFunction(
+  s.page.waitForFunction(
     () => !document.querySelector(".worlds-workspace .spinner"),
   );
-(async () => {
-  try {
-    await launch();
+
+s.run(
+  "WORLDS (3D orbit, nodes, rich text, files, links, branches, arrange, drag, map)",
+  async () => {
+    await s.launch();
+    const page = s.page,
+      app = s.app;
     await page
       .locator(".world-empty")
       .getByRole("button", { name: "Создать мир" })
       .click();
-    await answer("Новый мир", "Моя игровая вселенная");
+    await s.answerPrompt("Новый мир", "Моя игровая вселенная");
     await page.locator('[data-testid="space-3d"] canvas').waitFor();
     await page
       .getByRole("button", {
@@ -54,19 +43,14 @@ const saved = () =>
     await page
       .getByRole("button", { name: "Новая звезда", exact: true })
       .click();
-    await answer("Новая звезда", "Механики");
+    await s.answerPrompt("Новая звезда", "Механики");
     await page
       .getByRole("textbox", { name: "Название узла" })
       .fill("Механики игры");
     await page
       .getByRole("textbox", { name: "Текст идеи", exact: true })
       .fill("Исследование планет, строительство базы и развитие экипажа.");
-    await app.evaluate(({ dialog }, image) => {
-      dialog.showOpenDialog = async () => ({
-        canceled: false,
-        filePaths: [image],
-      });
-    }, image);
+    await s.answerOpen(image);
     await page
       .getByRole("button", { name: "Добавить файл", exact: true })
       .click();
@@ -74,10 +58,9 @@ const saved = () =>
       () => document.querySelector(".world-attachment img")?.naturalWidth > 0,
     );
     await saved();
-    let s = await load();
-    const space = s.spaces[0],
-      mechanics = s.nodes.find((n) => n.parentId);
-    assert.equal(s.attachments.length, 1);
+    const state = await load();
+    const mechanics = state.nodes.find((n) => n.parentId);
+    assert.equal(state.attachments.length, 1);
     assert.equal(mechanics.title, "Механики игры");
     // Real orbit controls update all three camera axes in persisted data.
     await page
@@ -120,7 +103,7 @@ const saved = () =>
     await page
       .getByRole("button", { name: "Новая звезда", exact: true })
       .click();
-    await answer("Новая звезда", "Мир и история");
+    await s.answerPrompt("Новая звезда", "Мир и история");
     await page
       .getByRole("textbox", { name: "Текст идеи", exact: true })
       .fill("Заброшенные станции, далёкие звёзды и история цивилизации.");
@@ -136,7 +119,7 @@ const saved = () =>
     await page
       .getByRole("button", { name: "Добавить подсистему", exact: true })
       .click();
-    await answer("Новая звезда", "Исследование");
+    await s.answerPrompt("Новая звезда", "Исследование");
     await page
       .getByRole("textbox", { name: "Текст идеи", exact: true })
       .fill(
@@ -257,172 +240,5 @@ const saved = () =>
     assert.equal(await page.locator(".react-flow__node").count(), 4);
     await page.getByRole("button", { name: "3D", exact: true }).click();
     await canvas.waitFor();
-    // Independent spaces, favorites, archive and restoration.
-    await page.getByRole("button", { name: "Новый мир", exact: true }).click();
-    await answer("Новый мир", "Вторая идея");
-    await page.getByRole("button", { name: "Избранное", exact: true }).click();
-    await page.getByLabel("Меню мира", { exact: true }).click();
-    await page
-      .locator(".world-toolbar .popover-panel")
-      .getByRole("button", { name: "В архив", exact: true })
-      .click();
-    await page
-      .getByRole("dialog", { name: "Архивировать мир?", exact: true })
-      .getByRole("button", { name: "В архив", exact: true })
-      .click();
-    await page.getByRole("button", { name: "Архив", exact: true }).click();
-    await page
-      .getByRole("button", { name: "Восстановить Вторая идея", exact: true })
-      .click();
-    await page
-      .getByRole("dialog", { name: "Архив", exact: true })
-      .getByRole("button", { name: "Закрыть окно", exact: true })
-      .click();
-    await page
-      .getByRole("navigation", { name: "Миры" })
-      .getByRole("button", { name: "Моя игровая вселенная", exact: true })
-      .click();
-    assert.equal((await load()).spaces.length, 2);
-    // Backup and cleanup include idea-only images.
-    const backup = path.join(dataDir, "ideas.room.zip");
-    await app.evaluate(({ dialog }, backup) => {
-      dialog.showSaveDialog = async () => ({
-        canceled: false,
-        filePath: backup,
-      });
-    }, backup);
-    await page.getByRole("button", { name: "Настройки", exact: true }).click();
-    let settings = page.getByRole("dialog", { name: "Настройки" });
-    await settings
-      .getByRole("button", { name: "Сохранить копию", exact: true })
-      .click();
-    await page.waitForFunction(() => !document.querySelector(".save-state"));
-    assert(fs.existsSync(backup));
-    let stats = await page.evaluate(() => window.workspace.storage());
-    assert.equal(stats.unusedCount, 0);
-    const cleaned = await page.evaluate(() => window.workspace.cleanStorage());
-    assert.equal(cleaned.unusedCount, 0);
-    assert(
-      fs.existsSync(
-        path.join(dataDir, "attachments", (await load()).attachments[0].hash),
-      ),
-    );
-    await settings.getByRole("button", { name: "Закрыть окно" }).click();
-    s = await load();
-    await page.evaluate(
-      (space) =>
-        window.worlds.execute({
-          type: "node.create",
-          spaceId: space.id,
-          parentId: space.rootId,
-          title: "Created after backup",
-        }),
-      space,
-    );
-    assert.equal((await load()).nodes.length, s.nodes.length + 1);
-    await app.evaluate(({ dialog }, backup) => {
-      dialog.showOpenDialog = async () => ({
-        canceled: false,
-        filePaths: [backup],
-      });
-      dialog.showMessageBox = async () => ({
-        response: 1,
-        checkboxChecked: false,
-      });
-    }, backup);
-    await page.getByRole("button", { name: "Настройки", exact: true }).click();
-    settings = page.getByRole("dialog", { name: "Настройки" });
-    await settings
-      .getByRole("button", { name: "Восстановить", exact: true })
-      .click();
-    await page
-      .getByText("Данные восстановлены из копии", { exact: true })
-      .waitFor();
-    await settings.getByRole("button", { name: "Закрыть окно" }).click();
-    assert.equal((await load()).nodes.length, s.nodes.length);
-    assert.equal((await load()).attachments[0].hash, s.attachments[0].hash);
-    // Save in the last keystroke, then close using the actual window close handshake.
-    await page
-      .getByRole("button", { name: "Список узлов", exact: false })
-      .first()
-      .click();
-    await page
-      .getByRole("button", { name: "Найти узел Механики игры", exact: true })
-      .click();
-    await page
-      .getByRole("textbox", { name: "Текст идеи", exact: true })
-      .fill("Текст перед закрытием приложения");
-    await page.waitForTimeout(800);
-    await page.screenshot({
-      path: path.join(root, "work", "tested-worlds-reader.png"),
-    });
-    const pids = await app.evaluate(({ app }) =>
-      app.getAppMetrics().map((m) => m.pid),
-    );
-    await page
-      .getByRole("textbox", { name: "Текст идеи", exact: true })
-      .fill("Текст перед закрытием приложения — последняя правка");
-    const closed = app.waitForEvent("close");
-    await app.evaluate(({ BrowserWindow }) => {
-      BrowserWindow.getAllWindows()[0].close();
-    });
-    await closed;
-    app = null;
-    const running = (pid) => {
-      try {
-        process.kill(pid, 0);
-        return true;
-      } catch {
-        return false;
-      }
-    };
-    for (let i = 0; i < 40 && pids.some(running); i++)
-      await new Promise((r) => setTimeout(r, 100));
-    assert(
-      pids.every((p) => !running(p)),
-      "A 3D application process remained after closing",
-    );
-    await launch();
-    s = await load();
-    assert(
-      s.nodes
-        .find((n) => n.id === mechanics.id)
-        .document.includes("Текст перед закрытием приложения"),
-    );
-    assert(s.spaces[0].camera);
-    assert.equal(s.links.length, 1);
-    await page.getByRole("button", { name: "Настройки", exact: true }).click();
-    await require("./helpers/select.cjs").select(
-      page,
-      "Язык интерфейса",
-      "English",
-    );
-    await page
-      .getByRole("button", { name: "Close window", exact: true })
-      .click();
-    await page.getByRole("button", { name: "New star", exact: true }).waitFor();
-    assert.equal(
-      await page
-        .locator(".worlds-workspace")
-        .innerText()
-        .then((s) => /Миры|Список узлов|Новая звезда/.test(s)),
-      false,
-    );
-    assert.deepEqual(errors, []);
-    console.log(
-      "WORLDS TESTS PASSED: genuine 3D orbit, nodes, rich text, files, links, branches, map, backup/restore, close/restart and RU/EN.",
-      dataDir,
-    );
-  } catch (e) {
-    if (page)
-      await page
-        .screenshot({ path: path.join(root, "work", "space-ui-failure.png") })
-        .catch(() => {});
-    throw e;
-  } finally {
-    if (app) await app.close();
-  }
-})().catch((e) => {
-  console.error(e);
-  process.exitCode = 1;
-});
+  },
+);
