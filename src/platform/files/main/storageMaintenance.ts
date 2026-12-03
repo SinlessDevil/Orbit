@@ -1,11 +1,11 @@
 // Disk usage statistics and removal of attachment originals no system references.
 import fs from "node:fs";
-import fsp from "node:fs/promises";
 import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import type { StorageStats } from "../contracts";
 import { referencedHashes, type FileReferenceSource } from "./references";
 import { HASH_PATTERN } from "./LocalFileStorage";
+import { removeFilesIfUnused } from "./dataMaintenance";
 
 export interface StorageContext {
   dataDir: string;
@@ -69,14 +69,11 @@ export function storageStats(
 
 /** Deletes unreferenced originals, their previews and blob rows. */
 export async function removeUnusedFiles(ctx: StorageContext) {
-  const referenced = referencedHashes(ctx.db, ctx.sources);
-  for (const name of fs.readdirSync(path.join(ctx.dataDir, "attachments"))) {
-    if (HASH_PATTERN.test(name) && !referenced.has(name)) {
-      await fsp.unlink(path.join(ctx.dataDir, "attachments", name));
-      await fsp
-        .unlink(path.join(ctx.dataDir, "previews", name + ".png"))
-        .catch(() => {});
-      ctx.db.prepare("DELETE FROM blobs WHERE hash=?").run(name);
-    }
-  }
+  const names = fs
+    .readdirSync(path.join(ctx.dataDir, "attachments"))
+    .filter((name) => HASH_PATTERN.test(name));
+  await removeFilesIfUnused(
+    { dataDir: ctx.dataDir, db: ctx.db, references: ctx.sources },
+    names,
+  );
 }

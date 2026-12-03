@@ -30,6 +30,11 @@ const api: Bridge = {
   storage: () => ipcRenderer.invoke("workspace:storage"),
   openDataFolder: () => ipcRenderer.invoke("workspace:open-data"),
   cleanStorage: () => ipcRenderer.invoke("workspace:clean"),
+  dataUsage: () => ipcRenderer.invoke("workspace:data-usage"),
+  clearHistory: () => ipcRenderer.invoke("workspace:clear-history"),
+  clearCache: () => ipcRenderer.invoke("workspace:clear-cache"),
+  deleteBackups: (names: string[]) =>
+    ipcRenderer.invoke("workspace:delete-backups", names),
   backup: () => ipcRenderer.invoke("workspace:backup"),
   restore: () => ipcRenderer.invoke("workspace:restore"),
   onClosing: (callback) => {

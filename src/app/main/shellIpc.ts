@@ -4,7 +4,7 @@ import { dialog, shell, type BrowserWindow } from "electron";
 import fsp from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
-import type { StorageStats } from "../../platform/files/contracts";
+import type { DataUsage, StorageStats } from "../../platform/files/contracts";
 import type { IpcGuard } from "./ipcGuard";
 
 export function registerShellIpc(deps: {
@@ -14,6 +14,10 @@ export function registerShellIpc(deps: {
   t: (message: string) => string;
   stats: () => StorageStats;
   removeUnusedFiles: () => Promise<void>;
+  dataUsage: () => DataUsage;
+  clearHistory: () => Promise<void>;
+  clearCache: () => Promise<void>;
+  deleteBackups: (names: string[]) => Promise<void>;
   writeBackup: (destination: string) => Promise<void>;
   restore: (archive: string) => Promise<void>;
 }) {
@@ -29,18 +33,45 @@ export function registerShellIpc(deps: {
   register("workspace:open-data", async () => {
     await shell.openPath(deps.dataDir);
   });
-  register("workspace:clean", async () => {
+  /** Runs one cleanup alone: no backup reading, other operations finished. */
+  const exclusive = async <T>(fn: () => Promise<T>) => {
     if (guard.state.backupReaders)
       throw new Error(t("Дождитесь завершения резервного копирования."));
     guard.state.cleaning = true;
     try {
       await guard.waitForOthers(20);
-      await deps.removeUnusedFiles();
-      return deps.stats();
+      return await fn();
     } finally {
       guard.state.cleaning = false;
     }
-  });
+  };
+  register("workspace:clean", () =>
+    exclusive(async () => {
+      await deps.removeUnusedFiles();
+      return deps.stats();
+    }),
+  );
+  register("workspace:data-usage", deps.dataUsage);
+  register("workspace:clear-history", () =>
+    exclusive(async () => {
+      await deps.clearHistory();
+      return deps.dataUsage();
+    }),
+  );
+  register("workspace:clear-cache", () =>
+    exclusive(async () => {
+      await deps.clearCache();
+      return deps.dataUsage();
+    }),
+  );
+  register("workspace:delete-backups", (names) =>
+    exclusive(async () => {
+      await deps.deleteBackups(
+        z.array(z.string().min(1).max(260)).max(500).parse(names),
+      );
+      return deps.dataUsage();
+    }),
+  );
   register("workspace:backup", async () => {
     const folder = path.join(deps.dataDir, "backups");
     await fsp.mkdir(folder, { recursive: true });

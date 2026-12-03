@@ -22,6 +22,11 @@ import { createDesignFiles } from "../../features/design/infrastructure/designFi
 import { LocalFileStorage } from "../../platform/files/main/LocalFileStorage";
 import { taskFileReferences } from "../../features/tasks/infrastructure/fileReferences";
 import type { FileReferenceSource } from "../../platform/files/main/references";
+import type { DataUsageSource } from "../../platform/files/main/dataUsage";
+import { tasksDataUsage } from "../../features/tasks/infrastructure/dataUsage";
+import { notesDataUsage } from "../../features/notes/infrastructure/dataUsage";
+import { worldsDataUsage } from "../../features/worlds/infrastructure/dataUsage";
+import { designDataUsage } from "../../features/design/infrastructure/dataUsage";
 export const fileReferenceSources: readonly FileReferenceSource[] = [
   { references: taskFileReferences, validate: () => {} },
   {
@@ -31,6 +36,13 @@ export const fileReferenceSources: readonly FileReferenceSource[] = [
   { references: noteReferences, validate: validateNotesBackup },
   { references: designReferences, validate: validateDesignBackup },
 ];
+/** Each section's files by category, archive and history (Settings, Data). */
+export const dataUsageSources: readonly DataUsageSource[] = [
+  tasksDataUsage,
+  notesDataUsage,
+  worldsDataUsage,
+  designDataUsage,
+];
 export function composeModules(
   db: DatabaseSync,
   dataDir: string,
@@ -39,9 +51,14 @@ export function composeModules(
   blankDesign: () => string,
 ) {
   const files = new LocalFileStorage(dataDir, log),
-    repository = new SqliteWorldsRepository(db);
+    repository = new SqliteWorldsRepository(db),
+    designFiles = createDesignFiles(files, dataDir, blankDesign, log);
   return {
     files,
+    /** Rebuilds a stored file's preview: images here, .fig pictures in Design. */
+    makePreview: async (hash: string, mime: string) =>
+      (await files.imagePreview(hash, mime)) ||
+      (mime === "application/x-figma" && designFiles.extractPreview(hash)),
     worlds: new WorldsService(repository, files, randomUUID, () =>
       new Date().toISOString(),
     ),
@@ -55,7 +72,7 @@ export function composeModules(
     // Created after Notes: Design migrates schema 4 → 5.
     design: new DesignService(
       new SqliteDesignRepository(db),
-      createDesignFiles(files, dataDir, blankDesign, log),
+      designFiles,
       () => new Date().toISOString(),
       randomUUID,
     ),

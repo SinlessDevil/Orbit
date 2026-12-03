@@ -4,13 +4,8 @@ import path from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import { clipboard, nativeImage, shell } from "electron";
 import type { FileStoragePort, ImportedFile } from "../contracts";
-export const IMAGE_MIMES = new Set([
-  "image/png",
-  "image/jpeg",
-  "image/webp",
-  "image/gif",
-]);
-export const HASH_PATTERN = /^[a-f0-9]{64}$/;
+import { HASH_PATTERN, IMAGE_MIMES } from "../fileKinds";
+export { HASH_PATTERN, IMAGE_MIMES };
 const MAX_FILE = 100 * 1024 * 1024;
 const executableExtensions = new Set([
   ".exe",
@@ -71,25 +66,7 @@ export class LocalFileStorage implements FileStoragePort {
       mime = await mimeType(source);
     if (!fs.existsSync(destination))
       await fsp.copyFile(source, destination, fs.constants.COPYFILE_EXCL);
-    const previewPath = path.join(this.dataDir, "previews", hash + ".png");
-    let hasPreview = fs.existsSync(previewPath);
-    if (!hasPreview && IMAGE_MIMES.has(mime) && st.size < 25 * 1024 * 1024) {
-      try {
-        const image = nativeImage.createFromPath(destination);
-        if (!image.isEmpty()) {
-          const size = image.getSize();
-          await fsp.writeFile(
-            previewPath,
-            image
-              .resize({ width: Math.min(560, size.width), quality: "good" })
-              .toPNG(),
-          );
-          hasPreview = true;
-        }
-      } catch (error) {
-        this.log(error);
-      }
-    }
+    const hasPreview = await this.imagePreview(hash, mime);
     return {
       hash,
       name: path.basename(name || source),
@@ -97,6 +74,32 @@ export class LocalFileStorage implements FileStoragePort {
       mime,
       hasPreview,
     };
+  }
+  /** Makes the reduced PNG of a stored image below 25 MB (kept if it
+   *  exists); false for other files or an image Electron cannot decode. */
+  async imagePreview(hash: string, mime: string) {
+    if (!HASH_PATTERN.test(hash)) return false;
+    const original = path.join(this.dataDir, "attachments", hash),
+      previewPath = path.join(this.dataDir, "previews", hash + ".png");
+    if (fs.existsSync(previewPath)) return true;
+    if (!IMAGE_MIMES.has(mime) || !fs.existsSync(original)) return false;
+    if (fs.statSync(original).size >= 25 * 1024 * 1024) return false;
+    try {
+      const image = nativeImage.createFromPath(original);
+      if (image.isEmpty()) return false;
+      const size = image.getSize();
+      await fsp.mkdir(path.dirname(previewPath), { recursive: true });
+      await fsp.writeFile(
+        previewPath,
+        image
+          .resize({ width: Math.min(560, size.width), quality: "good" })
+          .toPNG(),
+      );
+      return true;
+    } catch (error) {
+      this.log(error);
+      return false;
+    }
   }
   async pasteImage() {
     const entries = await clipboard.read(),

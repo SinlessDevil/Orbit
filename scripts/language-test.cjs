@@ -155,7 +155,7 @@ const launch = () =>
       name: "Settings",
       exact: true,
     });
-    await settings.getByText("Original attachments", { exact: true }).waitFor();
+    await settings.getByText("Main data", { exact: true }).waitFor();
     await app.evaluate(({ dialog }) => {
       globalThis.__dialogTitles = [];
       dialog.showSaveDialog = async (_win, opts) => {

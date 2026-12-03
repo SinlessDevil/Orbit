@@ -254,7 +254,7 @@ async function settleDrag() {
     });
     await page.getByRole("button", { name: "Настройки", exact: true }).click();
     let settings = page.getByRole("dialog", { name: "Настройки" });
-    await settings.getByText("Оригиналы вложений", { exact: true }).waitFor();
+    await settings.getByText("Основные данные", { exact: true }).waitFor();
     const backup = path.join(dataDir, "roundtrip.room.zip");
     await app.evaluate(({ dialog }, backup) => {
       dialog.showSaveDialog = async () => ({

@@ -5,7 +5,7 @@ import type {
   TasksCommandName,
 } from "../features/tasks/contracts";
 import type { Snapshot } from "../features/tasks/model";
-import type { StorageStats } from "../platform/files/contracts";
+import type { DataUsage, StorageStats } from "../platform/files/contracts";
 export interface Bridge {
   load(): Promise<Snapshot>;
   mutate<K extends TasksCommandName>(
@@ -20,6 +20,13 @@ export interface Bridge {
   storage(): Promise<StorageStats>;
   openDataFolder(): Promise<void>;
   cleanStorage(): Promise<StorageStats>;
+  /** The data folder by category (Settings, Data). */
+  dataUsage(): Promise<DataUsage>;
+  /** Clears card events, note versions and design save history. */
+  clearHistory(): Promise<DataUsage>;
+  /** Clears previews and opened copies; previews are rebuilt. */
+  clearCache(): Promise<DataUsage>;
+  deleteBackups(names: string[]): Promise<DataUsage>;
   backup(): Promise<string | null>;
   restore(): Promise<boolean>;
   onClosing(callback: () => Promise<void>): () => void;

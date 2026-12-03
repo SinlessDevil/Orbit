@@ -1,12 +1,13 @@
-// Settings panel: language, startup, disk usage, cleanup and backups.
-// Storage state and operations come from useStorageActions.
+// Settings panel: language, startup, data on disk by category with cleanup,
+// and backups. Storage state and operations come from useStorageActions.
 import { useTranslator as useT } from "../platform/localization/presentation/LanguageProvider";
 import { LanguageSelect } from "./i18n";
-import { FolderOpen, Download, Upload, Trash2 } from "lucide-react";
-import { formatBytes as bytes } from "../platform/localization/format";
+import { Download, Upload } from "lucide-react";
 import { useWorkspace } from "../features/tasks/presentation/TasksContext";
 import { Panel } from "../app/presentation/Panel";
 import { useStorageActions } from "../app/presentation/useStorageActions";
+import { DataUsageSection } from "./settings/DataUsageSection";
+import { BackupList } from "./settings/BackupList";
 export function StoragePanel({
   onClose,
   onRestored,
@@ -20,9 +21,9 @@ export function StoragePanel({
     notify,
     ask,
     t: translateText,
-    onRestored,
+    onReload: onRestored,
   });
-  const { stats, busy } = storage;
+  const { usage, busy } = storage;
   return (
     <Panel
       title={translateText("Настройки")}
@@ -49,59 +50,7 @@ export function StoragePanel({
       </div>
       <div className="settings-section">
         <h3>{translateText("Данные на диске")}</h3>
-        {stats ? (
-          <>
-            <div className="storage-total">
-              <strong>{bytes(stats.total, data.settings.language)}</strong>
-              <span>{translateText("занимают данные приложения")}</span>
-            </div>
-            <div className="storage-rows">
-              {[
-                [translateText("База и тексты"), stats.database],
-                [translateText("Оригиналы вложений"), stats.attachments],
-                [translateText("Превью изображений"), stats.previews],
-                [translateText("Служебные данные"), stats.runtime],
-                [
-                  translateText("Резервные копии в папке данных"),
-                  stats.backups,
-                ],
-              ].map(([name, n]) => (
-                <div key={String(name)}>
-                  <span>{name}</span>
-                  <span>{bytes(Number(n), data.settings.language)}</span>
-                </div>
-              ))}
-            </div>
-            <p className="data-path">{stats.dataPath}</p>
-            <button
-              type="button"
-              disabled={!!busy}
-              onClick={storage.openDataFolder}
-            >
-              <FolderOpen size={16} />
-              {translateText("Открыть папку данных")}
-            </button>
-            <div className="storage-unused">
-              <span>
-                {stats.unusedCount
-                  ? translateText("{0} неиспользуемых вложений", {
-                      "0": bytes(stats.unused, data.settings.language),
-                    })
-                  : translateText("Неиспользуемых вложений нет")}
-              </span>
-              <button
-                type="button"
-                disabled={!!busy || !stats.unusedCount}
-                onClick={() => void storage.cleanUnused()}
-              >
-                <Trash2 size={14} />
-                {translateText("Очистить")}
-              </button>
-            </div>
-          </>
-        ) : (
-          <p className="muted">{translateText("Подсчитываем размер\u2026")}</p>
-        )}
+        <DataUsageSection storage={storage} language={data.settings.language} />
       </div>
       <div className="settings-section">
         <h3>{translateText("Резервные копии")}</h3>
@@ -133,6 +82,14 @@ export function StoragePanel({
             "Перед восстановлением автоматически сохраняется копия текущих данных.",
           )}
         </p>
+        {usage && (
+          <BackupList
+            backups={usage.backups}
+            language={data.settings.language}
+            busy={!!busy}
+            onDelete={storage.deleteBackups}
+          />
+        )}
         {busy && (
           <p className="save-state" role="status">
             {busy}

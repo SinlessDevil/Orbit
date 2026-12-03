@@ -9,8 +9,15 @@ import { backup as sqliteBackup, type DatabaseSync } from "node:sqlite";
 import { translate, localeFor } from "../shared/i18n";
 import {
   composeModules,
+  dataUsageSources,
   fileReferenceSources,
 } from "../app/main/composeModules";
+import { dataUsage } from "../platform/files/main/dataUsage";
+import {
+  clearCache,
+  clearHistory,
+  deleteBackups,
+} from "../platform/files/main/dataMaintenance";
 import { createAppLog } from "../app/main/appLog";
 import { openWorkspaceDatabase } from "../app/main/openWorkspaceDatabase";
 import { resolveDataDir, startupLanguage } from "../app/main/paths";
@@ -99,6 +106,13 @@ const storageContext = () => ({
   sources: fileReferenceSources,
 });
 
+const maintenanceContext = () => ({
+  dataDir: DATA,
+  db,
+  references: fileReferenceSources,
+  sources: dataUsageSources,
+});
+
 async function writeBackup(destination: string) {
   guard.state.backupReaders++;
   try {
@@ -175,6 +189,15 @@ function registerIpc() {
           modules.design.load().documents.length,
       ),
     removeUnusedFiles: () => removeUnusedFiles(storageContext()),
+    dataUsage: () =>
+      dataUsage({ ...storageContext(), sources: dataUsageSources }),
+    clearHistory: async () => {
+      await clearHistory(maintenanceContext());
+    },
+    clearCache: async () => {
+      await clearCache(maintenanceContext(), modules.makePreview);
+    },
+    deleteBackups: (names) => deleteBackups(DATA, names),
     writeBackup,
     restore,
   });

@@ -16,7 +16,6 @@ export const commonEnglish: Record<string, string> = {
     "Wait for the backup to finish.",
   "Windows не смогла открыть этот тип файла.":
     "Windows could not open this file type.",
-  "{0} неиспользуемых вложений": "{0} of unused attachments",
   Адрес: "URL",
   Архив: "Archive",
   "Архив превышает допустимый размер или содержит ссылку.":
@@ -26,7 +25,6 @@ export const commonEnglish: Record<string, string> = {
     "The archive contains an invalid or duplicate path.",
   "Архив содержит неподдерживаемую структуру базы.":
     "The archive contains an unsupported database structure.",
-  "База и тексты": "Database and text",
   "Блок кода": "Code block",
   "Будут удалены только файлы, которые не используются в задачах, заметках и мирах, включая архив, корзину и шаблоны.":
     "Only files unused by tasks, notes and worlds, including archives, trash and templates, will be deleted.",
@@ -95,7 +93,6 @@ export const commonEnglish: Record<string, string> = {
   "Не удалось открыть рабочее место": "Could not open your workspace",
   "Неизвестная операция": "Unknown operation",
   "Неиспользуемые файлы удалены": "Unused files deleted",
-  "Неиспользуемых вложений нет": "No unused attachments",
   "Некорректное вложение в резервной копии.":
     "The backup contains an invalid attachment.",
   "Некорректное содержимое описания": "Invalid description content",
@@ -105,7 +102,6 @@ export const commonEnglish: Record<string, string> = {
   "Новая колонка": "New list",
   "Нужен абсолютный путь к файлу.": "An absolute file path is required.",
   "Нумерованный список": "Numbered list",
-  "Оригиналы вложений": "Original attachments",
   "Открываем рабочее место…": "Opening your workspace…",
   "Открыть в Windows": "Open in Windows",
   Превью: "Preview",
@@ -145,7 +141,6 @@ export const commonEnglish: Record<string, string> = {
   "Полная копия досок, текстов и оригиналов вложений в одном ZIP-архиве.":
     "A full copy of your boards, text and original attachments in one ZIP archive.",
   "Посмотреть ": "View ",
-  "Превью изображений": "Image previews",
   "Проверьте введённые данные.": "Please check the entered values.",
   "Просмотр изображения": "Image viewer",
   "Резервная копия повреждена или имеет другую версию.":
@@ -176,4 +171,42 @@ export const commonEnglish: Record<string, string> = {
   "Язык интерфейса": "Interface language",
   "Не удалось прочитать буфер обмена.": "Could not read the clipboard.",
   "Повторить действие": "Redo",
+  // Settings, data on disk by category and cleanup.
+  "Очистить историю изменений?": "Clear the change history?",
+  "Будут удалены события карточек, прошлые версии заметок и прошлые сохранения макетов. Сами задачи, заметки, макеты, их отметки и чек-листы не изменятся.":
+    "Card events, earlier note versions and earlier design saves will be deleted. Tasks, notes and designs themselves, their checkmarks and checklists stay as they are.",
+  "Очистить историю": "Clear history",
+  "История изменений очищена": "Change history cleared",
+  "Очистить кэш?": "Clear the cache?",
+  "Превью будут созданы заново из оригиналов, копии файлов для открытия в других программах удалятся. Ваши данные не изменятся.":
+    "Previews will be made again from the originals, and copies made for opening files in other programs will be deleted. Your data does not change.",
+  "Очистить кэш": "Clear cache",
+  "Кэш очищен": "Cache cleared",
+  "Удалить выбранные копии?": "Delete the selected backups?",
+  "Копий: {0}. Удалённую копию нельзя вернуть.":
+    "Backups: {0}. A deleted backup cannot be brought back.",
+  "Удаляем копии…": "Deleting backups…",
+  "Копии удалены": "Backups deleted",
+  "В папке данных копий нет.": "There are no backups in the data folder.",
+  "Копии в папке данных": "Backups in the data folder",
+  "Удалить выбранные": "Delete selected",
+  "Основные данные": "Main data",
+  "База и тексты: {0}; файлов в работе: {1}":
+    "Database and texts: {0}; files in use: {1}",
+  "Архив и корзина": "Archive and trash",
+  "Объектов: {0}. Удаляются навсегда в архиве своего раздела":
+    "Items: {0}. Deleted for good in their section's archive",
+  "История изменений": "Change history",
+  "События карточек: {0}, версии заметок: {1}, сохранения макетов: {2}":
+    "Card events: {0}, note versions: {1}, design saves: {2}",
+  "Неиспользуемые файлы": "Unused files",
+  "Файлов: {0}. На них ничего не ссылается":
+    "Files: {0}. Nothing refers to them",
+  Кэш: "Cache",
+  "Превью и копии для открытия; создаются заново":
+    "Previews and copies for opening; made again",
+  "Файлы Electron и журнал ошибок": "Electron files and the error log",
+  "Копий: {0}. Список — в разделе ниже":
+    "Backups: {0}. Listed in the section below",
+  "Некорректное имя копии.": "Invalid backup name.",
 };
