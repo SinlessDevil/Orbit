@@ -8,14 +8,17 @@ export function Panel({
   title,
   children,
   onClose: finishClose,
+  canClose,
   wide = false,
 }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
+  /** Asked before closing starts; false keeps the panel open (an operation runs). */
+  canClose?: () => boolean;
   wide?: boolean;
 }) {
-  const { exiting, close: onClose } = useMotionClose(finishClose);
+  const { exiting, close: onClose } = useMotionClose(finishClose, canClose);
   const translateText = useTranslator();
   const layer = useDialogLayer(onClose);
   return (

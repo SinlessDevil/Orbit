@@ -3,7 +3,7 @@
 // (no seams): violet/magenta/teal/blue clouds, dark dust lanes and a faint
 // galactic band. The result is baked into a render target on mount and
 // shown on the inside of the sky sphere, so later frames cost one texture
-// lookup. Approach after procedural space skyboxes (noise nebulae and a
+// lookup; the shader compiles in the background first. Approach after procedural space skyboxes (noise nebulae and a
 // galactic band, baked because the shader is heavy).
 import { useEffect, useMemo } from "react";
 import { useThree } from "@react-three/fiber";
@@ -88,6 +88,7 @@ void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
 /** Renders the nebula once into a texture owned by this component. */
 function useBakedNebula() {
   const gl = useThree((s) => s.gl);
+  const invalidate = useThree((s) => s.invalidate);
   const target = useMemo(
     () =>
       new THREE.WebGLRenderTarget(WIDTH, HEIGHT, {
@@ -118,14 +119,30 @@ function useBakedNebula() {
     const scene = new THREE.Scene();
     scene.add(quad);
     const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-    const previous = gl.getRenderTarget();
-    gl.setRenderTarget(target);
-    gl.render(scene, camera);
-    gl.setRenderTarget(previous);
-    quad.geometry.dispose();
-    material.dispose();
-    return () => target.dispose();
-  }, [gl, target]);
+    let alive = true;
+    const release = () => {
+      quad.geometry.dispose();
+      material.dispose();
+    };
+    // The shader takes seconds to compile on Direct3D (its noise loops are
+    // unrolled): compile it in the background (KHR_parallel_shader_compile)
+    // so the window keeps responding, then paint once and repaint the frame.
+    gl.compileAsync(scene, camera)
+      .then(() => {
+        if (!alive) return;
+        const previous = gl.getRenderTarget();
+        gl.setRenderTarget(target);
+        gl.render(scene, camera);
+        gl.setRenderTarget(previous);
+        invalidate();
+      })
+      .catch((e: unknown) => console.error("Nebula", e))
+      .finally(release);
+    return () => {
+      alive = false;
+      target.dispose();
+    };
+  }, [gl, target, invalidate]);
   return target.texture;
 }
 

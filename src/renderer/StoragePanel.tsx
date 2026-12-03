@@ -28,9 +28,8 @@ export function StoragePanel({
   return (
     <Panel
       title={translateText("Настройки")}
-      onClose={() => {
-        if (!busy) onClose();
-      }}
+      onClose={onClose}
+      canClose={() => !busy}
     >
       <div className="settings-section">
         <h3>{translateText("Язык интерфейса")}</h3>
