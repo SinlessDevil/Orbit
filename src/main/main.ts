@@ -25,9 +25,11 @@ import type { TasksService } from "../features/tasks/application/TasksService";
 import { createTasksService } from "../features/tasks/infrastructure/createTasksService";
 import { registerTasksIpc } from "../features/tasks/infrastructure/registerIpc";
 import { registerWorldIpc } from "../features/worlds/infrastructure/registerIpc";
+import { registerDesignIpc } from "../features/design/infrastructure/registerIpc";
 import { registerNotesIpc } from "../features/notes/infrastructure/registerIpc";
 import {
   DESIGN_SCHEME_PRIVILEGES,
+  designEditorDir,
   registerDesignProtocol,
 } from "../platform/design-editor/main/registerDesignProtocol";
 import { registerPreviewProtocol } from "../platform/preview/main/registerPreviewProtocol";
@@ -72,12 +74,13 @@ const window = () => win() as BrowserWindow;
 function openStore() {
   db = openWorkspaceDatabase(DATA);
   tasks = createTasksService(db);
-  modules = composeModules(db, DATA, log);
+  modules = composeModules(db, DATA, log, blankDesign);
 }
 function t(message: string) {
   return translate(tasks?.language() || "ru", message);
 }
 const log = createAppLog(path.join(DATA, "runtime"));
+const blankDesign = () => path.join(designEditorDir(), "blank.fig");
 
 const guard = createIpcGuard({
   window: win,
@@ -143,6 +146,13 @@ function registerIpc() {
     t,
     (hash) => path.join(DATA, "attachments", hash),
   );
+  registerDesignIpc(
+    guard.handle,
+    () => modules.design,
+    window,
+    t,
+    () => path.join(designEditorDir(), "index.html"),
+  );
   registerTasksIpc({
     register: guard.handle,
     tasks: () => tasks,
@@ -161,7 +171,8 @@ function registerIpc() {
         storageContext(),
         tasks.snapshot().attachments.length +
           modules.worlds.load().attachments.length +
-          modules.notes.load().attachments.length,
+          modules.notes.load().attachments.length +
+          modules.design.load().documents.length,
       ),
     removeUnusedFiles: () => removeUnusedFiles(storageContext()),
     writeBackup,
@@ -201,7 +212,7 @@ function registerProtocols() {
   });
 }
 
-/** Keeps a raw SQLite copy before a schema migration (1 → 2 → 3 → 4). */
+/** Keeps a raw SQLite copy before a schema migration (1 → … → 5). */
 async function backupBeforeMigration(existed: boolean, database: DatabaseSync) {
   const version = Number(
     database.prepare("PRAGMA user_version").get()?.user_version,
@@ -210,6 +221,7 @@ async function backupBeforeMigration(existed: boolean, database: DatabaseSync) {
     1: "before-constellations-",
     2: "before-notes-",
     3: "before-note-history-",
+    4: "before-design-",
   }[version];
   if (!existed || !name) return;
   const backups = path.join(DATA, "backups");
@@ -237,11 +249,11 @@ if (!app.requestSingleInstanceLock()) {
     .whenReady()
     .then(async () => {
       const existed = fs.existsSync(path.join(DATA, "workspace.sqlite"));
-      // Tasks migrations run first; Worlds migrate 1 → 2, Notes 2 → 3 → 4.
+      // Tasks migrations run first; Worlds 1 → 2, Notes 2 → 4, Design 4 → 5.
       db = openWorkspaceDatabase(DATA);
       tasks = createTasksService(db);
       await backupBeforeMigration(existed, db);
-      modules = composeModules(db, DATA, log);
+      modules = composeModules(db, DATA, log, blankDesign);
       registerProtocols();
       registerIpc();
       mainWindow = createMainWindow({

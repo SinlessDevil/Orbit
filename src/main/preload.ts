@@ -2,9 +2,11 @@ import { contextBridge, ipcRenderer, webUtils } from "electron";
 import type { Bridge } from "../shared/types";
 import { exposeWorlds } from "../features/worlds/infrastructure/preload";
 import { exposeNotes } from "../features/notes/infrastructure/preload";
+import { exposeDesign } from "../features/design/infrastructure/preload";
 import { exposeHtmlPreview } from "../platform/preview/infrastructure/preload";
 exposeWorlds();
 exposeNotes();
+exposeDesign();
 exposeHtmlPreview();
 let flushBeforeClose: () => Promise<void> = async () => {};
 ipcRenderer.on("workspace:before-close", async () => {

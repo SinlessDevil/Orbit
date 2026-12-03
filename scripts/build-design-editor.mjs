@@ -1,0 +1,133 @@
+// Builds the design editor bundled with MyWorkspace: the open-source
+// OpenPencil web app (MIT, https://github.com/open-pencil/open-pencil) at a
+// pinned release, with MyWorkspace's changes, into design-editor/ (gitignored,
+// packaged with the EXE). Needs Git, npm and Bun (`npm i -g bun@1.4.4`); no
+// Rust: the one Rust-built module comes from the release's npm package.
+// Usage: npm run build:design-editor
+import { execFileSync, spawnSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+
+const TAG = "v0.18.0-beta.1",
+  COMMIT = "5ab8ae19f",
+  VERSION = TAG.slice(1),
+  root = path.resolve(import.meta.dirname, ".."),
+  checkout = path.join(root, "work", "op"),
+  out = path.join(root, "design-editor");
+
+function run(command, args, options = {}) {
+  console.log("> " + command + " " + args.join(" "));
+  const result = spawnSync(command, args, {
+    stdio: "inherit",
+    shell: process.platform === "win32",
+    ...options,
+  });
+  if (result.status !== 0)
+    throw new Error(
+      command + " " + args[0] + " failed (" + result.status + ")",
+    );
+}
+
+// Bun: the real executable must be on PATH (OpenPencil's scripts call it).
+const npmPrefix = execFileSync("npm", ["prefix", "-g"], {
+  shell: true,
+  encoding: "utf8",
+}).trim();
+const bunDir = path.join(npmPrefix, "node_modules", "bun", "bin");
+if (
+  !fs.existsSync(path.join(bunDir, "bun.exe")) &&
+  !fs.existsSync(path.join(bunDir, "bun"))
+)
+  throw new Error("Bun is not installed. Run: npm i -g bun@1.4.4");
+const env = {
+  ...process.env,
+  PATH: bunDir + path.delimiter + npmPrefix + path.delimiter + process.env.PATH,
+  OPENPENCIL_PREBUILT_WASM: "1",
+  VITE_OPENPENCIL_CLOUD: "off",
+  VITE_MYWORKSPACE: "1",
+};
+
+// 1. Pinned source.
+if (!fs.existsSync(path.join(checkout, ".git")))
+  run("git", [
+    "clone",
+    "--depth",
+    "1",
+    "--branch",
+    TAG,
+    "https://github.com/open-pencil/open-pencil.git",
+    checkout,
+  ]);
+run("git", ["-C", checkout, "fetch", "--depth", "1", "origin", "tag", TAG]);
+run("git", ["-C", checkout, "checkout", "-q", "-f", TAG]);
+const head = execFileSync("git", ["-C", checkout, "rev-parse", "HEAD"], {
+  encoding: "utf8",
+}).trim();
+if (!head.startsWith(COMMIT))
+  throw new Error("Unexpected OpenPencil commit " + head);
+
+// 2. MyWorkspace changes (see scripts/open-pencil/changes.mjs).
+const { applyChanges } = await import("./open-pencil/changes.mjs");
+applyChanges(checkout);
+
+// 3. The Rust-built html-engine module, taken from the same release on npm.
+const pack = path.join(root, "work", "op-npm");
+fs.mkdirSync(pack, { recursive: true });
+run("npm", ["pack", "@open-pencil/html-engine@" + VERSION, "--silent"], {
+  cwd: pack,
+});
+const tgz = path.join(pack, "open-pencil-html-engine-" + VERSION + ".tgz"),
+  unpacked = path.join(pack, "html-engine");
+fs.rmSync(unpacked, { recursive: true, force: true });
+fs.mkdirSync(unpacked);
+// Relative paths: GNU tar reads "A:" as a remote host.
+run("tar", ["-xzf", path.basename(tgz), "-C", "html-engine"], { cwd: pack });
+fs.cpSync(
+  path.join(unpacked, "package", "wasm"),
+  path.join(checkout, "packages", "html-engine", "wasm"),
+  { recursive: true },
+);
+
+// 4. Build.
+run("bun", ["install"], { cwd: checkout, env });
+run("bun", ["run", "build:packages"], { cwd: checkout, env });
+run("bun", ["x", "vite", "build"], { cwd: checkout, env });
+
+// 5. An empty document for "New design".
+const blankScript = path.join(checkout, "myworkspace-blank.ts");
+fs.writeFileSync(
+  blankScript,
+  [
+    "import { SceneGraph } from '@open-pencil/scene-graph'",
+    "import { exportFigFile } from '@open-pencil/core/io/formats/fig'",
+    "await Bun.write(process.argv[2], await exportFigFile(new SceneGraph()))",
+  ].join("\n"),
+);
+run("bun", ["run", blankScript, path.join(checkout, "dist", "blank.fig")], {
+  cwd: checkout,
+  env,
+});
+
+// 6. Into design-editor/, with the license and a build stamp.
+fs.rmSync(out, { recursive: true, force: true });
+fs.cpSync(path.join(checkout, "dist"), out, { recursive: true });
+for (const name of ["sw.js", "_redirects", "demo.fig"])
+  fs.rmSync(path.join(out, name), { force: true });
+fs.copyFileSync(
+  path.join(checkout, "LICENSE"),
+  path.join(out, "LICENSE-OpenPencil.txt"),
+);
+fs.writeFileSync(
+  path.join(out, "BUILD.json"),
+  JSON.stringify(
+    {
+      name: "OpenPencil",
+      tag: TAG,
+      commit: head,
+      builtAt: new Date().toISOString(),
+    },
+    null,
+    2,
+  ),
+);
+console.log("Design editor built into " + out);

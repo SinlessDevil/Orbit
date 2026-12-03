@@ -34,7 +34,7 @@ ALTER TABLE n_notes ADD COLUMN isTemplate INTEGER NOT NULL DEFAULT 0;
 CREATE TABLE n_versions(id TEXT PRIMARY KEY,noteId TEXT NOT NULL REFERENCES n_notes(id) ON DELETE CASCADE,title TEXT NOT NULL,document TEXT NOT NULL,createdAt TEXT NOT NULL);
 CREATE INDEX n_versions_note ON n_versions(noteId,createdAt);
 PRAGMA user_version=4;COMMIT;`);
-  if (schemaVersion(db) !== NOTES_SCHEMA)
+  if (schemaVersion(db) < NOTES_SCHEMA)
     throw new Error("Резервная копия повреждена или имеет другую версию.");
 }
 

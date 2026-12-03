@@ -12,6 +12,13 @@ import {
   validateNotesBackup,
 } from "../../features/notes/infrastructure/SqliteNotesRepository";
 import { NotesService } from "../../features/notes/application/service";
+import {
+  SqliteDesignRepository,
+  designReferences,
+  validateDesignBackup,
+} from "../../features/design/infrastructure/SqliteDesignRepository";
+import { DesignService } from "../../features/design/application/service";
+import { createDesignFiles } from "../../features/design/infrastructure/designFiles";
 import { LocalFileStorage } from "../../platform/files/main/LocalFileStorage";
 import { taskFileReferences } from "../../features/tasks/infrastructure/fileReferences";
 import type { FileReferenceSource } from "../../platform/files/main/references";
@@ -22,11 +29,14 @@ export const fileReferenceSources: readonly FileReferenceSource[] = [
     validate: validateWorldBackup,
   },
   { references: noteReferences, validate: validateNotesBackup },
+  { references: designReferences, validate: validateDesignBackup },
 ];
 export function composeModules(
   db: DatabaseSync,
   dataDir: string,
   log: (error: unknown) => void,
+  /** The bundled editor's empty document. */
+  blankDesign: () => string,
 ) {
   const files = new LocalFileStorage(dataDir, log),
     repository = new SqliteWorldsRepository(db);
@@ -40,6 +50,12 @@ export function composeModules(
       new SqliteNotesRepository(db),
       files,
       randomUUID,
+      () => new Date().toISOString(),
+    ),
+    // Created after Notes: Design migrates schema 4 → 5.
+    design: new DesignService(
+      new SqliteDesignRepository(db),
+      createDesignFiles(files, dataDir, blankDesign),
       () => new Date().toISOString(),
     ),
   };

@@ -1,9 +1,9 @@
-// Tasks schema migrations. Schema 2 (Worlds tables) and schema 3
-// (Notes tables) are applied by those systems' repositories; this file owns
-// the Tasks tables only.
+// Tasks schema migrations. Schema 2 (Worlds tables), schemas 3–4 (Notes
+// tables) and schema 5 (Design table) are applied by those systems'
+// repositories; this file owns the Tasks tables only.
 import type { DatabaseSync } from "node:sqlite";
 
-export const LATEST_SUPPORTED_SCHEMA = 4;
+export const LATEST_SUPPORTED_SCHEMA = 5;
 
 export function migrateTasksSchema(db: DatabaseSync) {
   const version = (

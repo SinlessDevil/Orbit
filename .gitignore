@@ -9,3 +9,5 @@ work/
 
 # Local Windows launch shortcuts
 *.lnk
+# Built design editor (npm run build:design-editor)
+design-editor/
