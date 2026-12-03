@@ -26,6 +26,10 @@ import { createTasksService } from "../features/tasks/infrastructure/createTasks
 import { registerTasksIpc } from "../features/tasks/infrastructure/registerIpc";
 import { registerWorldIpc } from "../features/worlds/infrastructure/registerIpc";
 import { registerNotesIpc } from "../features/notes/infrastructure/registerIpc";
+import {
+  DESIGN_SCHEME_PRIVILEGES,
+  registerDesignProtocol,
+} from "../platform/design-editor/main/registerDesignProtocol";
 import { registerPreviewProtocol } from "../platform/preview/main/registerPreviewProtocol";
 import {
   isHtmlPreviewable,
@@ -53,6 +57,8 @@ protocol.registerSchemesAsPrivileged([
   APP_SCHEME_PRIVILEGES,
   // HTML previews: own origin, no fetch/CORS privileges.
   { scheme: PREVIEW_SCHEME, privileges: { standard: true, secure: true } },
+  // The bundled design editor (OpenPencil) on its own origin.
+  DESIGN_SCHEME_PRIVILEGES,
 ]);
 
 // Reassigned by restore; everything else reads them through closures.
@@ -164,6 +170,7 @@ function registerIpc() {
 }
 
 function registerProtocols() {
+  registerDesignProtocol(log);
   registerAppProtocol({
     dataDir: DATA,
     blob: (hash) => {
