@@ -203,7 +203,7 @@ export async function stageRestore(
         }
       ).integrity_check !== "ok" ||
       probe.prepare("PRAGMA foreign_key_check").all().length ||
-      ![1, 2, 3, 4, 5].includes(
+      ![1, 2, 3, 4, 5, 6].includes(
         Number(probe.prepare("PRAGMA user_version").get()?.user_version),
       )
     )

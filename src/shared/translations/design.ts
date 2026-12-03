@@ -1,6 +1,16 @@
 // English for Design (design list, embedded editor, import/export and the
 // service errors). Keys are the Russian phrases used in t("…"); keep both together.
 export const designEnglish: Record<string, string> = {
+  История: "History",
+  "История сохранений": "Save history",
+  "Закрыть историю": "Close history",
+  "Пока пусто. Прошлые версии сохраняются сами, пока вы работаете с макетом, — не чаще раза в 10 минут.":
+    "Nothing yet. Earlier versions are kept automatically while you work on the design, at most once every 10 minutes.",
+  "Вернуть версию от {date}": "Restore the version from {date}",
+  Вернуть: "Restore",
+  "Версия макета не найдена.": "Design version not found.",
+  "Повреждена история макета в резервной копии.":
+    "A design's history in the backup is damaged.",
   Дизайн: "Design",
   ДИЗАЙН: "DESIGN",
   "Разделы дизайна": "Design sections",

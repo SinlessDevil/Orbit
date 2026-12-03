@@ -16,11 +16,13 @@ export function registerDesignIpc(
   t: (key: string) => string,
   editorIndex: () => string,
 ) {
-  register("design:load", () => service().load());
+  // Loading also adds pictures missing for files saved before thumbnails.
+  register("design:load", () => service().refreshPreviews());
   register("design:execute", (command) => service().execute(command));
   register("design:create", (id, title) => service().create(id, title));
   register("design:file", (id) => service().file(id));
   register("design:save", (id, bytes) => service().save(id, bytes));
+  register("design:versions", (id) => service().versions(id));
   register("design:import", async () => {
     const result = await dialog.showOpenDialog(window(), {
       title: t("Импорт макетов"),

@@ -55,8 +55,9 @@ export function composeModules(
     // Created after Notes: Design migrates schema 4 → 5.
     design: new DesignService(
       new SqliteDesignRepository(db),
-      createDesignFiles(files, dataDir, blankDesign),
+      createDesignFiles(files, dataDir, blankDesign, log),
       () => new Date().toISOString(),
+      randomUUID,
     ),
   };
 }

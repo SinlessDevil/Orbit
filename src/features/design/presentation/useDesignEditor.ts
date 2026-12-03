@@ -73,6 +73,8 @@ export function useDesignEditor({
       },
     });
     frame.current = current;
+    edited.current = false;
+    setUnsaved(false);
     setStatus("loading");
     iframe.src = designEditorUrl(location.origin);
     current
@@ -99,10 +101,13 @@ export function useDesignEditor({
   }, [id, attempt]);
   return {
     frameRef,
+    /** Changes on every reload, so the view mounts a fresh frame. */
+    frameKey: attempt,
     status,
     error,
     unsaved,
-    retry: () => {
+    /** Opens the document's current file again (after a restore or a failure). */
+    reload: () => {
       setError("");
       setAttempt((n) => n + 1);
     },

@@ -1,6 +1,7 @@
 // Design files in the shared storage (main process): .fig bytes from the
 // editor are written to a temporary file and stored by SHA-256 like any
-// attachment; the blank document comes with the bundled editor.
+// attachment; the blank document comes with the bundled editor. The picture
+// inside each .fig goes to the shared previews (room://media/<hash>?preview=1).
 import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
@@ -8,6 +9,7 @@ import { randomUUID } from "node:crypto";
 import type { LocalFileStorage } from "../../../platform/files/main/LocalFileStorage";
 import { HASH_PATTERN } from "../../../platform/files/main/LocalFileStorage";
 import type { DesignFilesPort, ImportedFile } from "../application/ports";
+import { figThumbnail } from "./figThumbnail";
 
 const FIG_MIME = "application/x-figma";
 
@@ -15,12 +17,35 @@ export function createDesignFiles(
   storage: LocalFileStorage,
   dataDir: string,
   blankPath: () => string,
+  log: (error: unknown) => void,
 ): DesignFilesPort {
-  const asFig = (file: ImportedFile, name: string): ImportedFile => ({
+  const original = (hash: string) => {
+    if (!HASH_PATTERN.test(hash)) throw new Error("Некорректный файл.");
+    return path.join(dataDir, "attachments", hash);
+  };
+  /** Writes the .fig's picture to the previews; a broken file just has none. */
+  const extractPreview = async (hash: string) => {
+    const preview = path.join(dataDir, "previews", hash + ".png");
+    if (fs.existsSync(preview)) return true;
+    try {
+      const png = await figThumbnail(original(hash));
+      if (!png) return false;
+      await fsp.mkdir(path.dirname(preview), { recursive: true });
+      await fsp.writeFile(preview, png);
+      return true;
+    } catch (error) {
+      log(error);
+      return false;
+    }
+  };
+  const asFig = async (
+    file: ImportedFile,
+    name: string,
+  ): Promise<ImportedFile> => ({
     ...file,
     name,
     mime: FIG_MIME,
-    hasPreview: false,
+    hasPreview: await extractPreview(file.hash),
   });
   const store = async (bytes: Uint8Array, name: string) => {
     const temp = path.join(
@@ -35,10 +60,6 @@ export function createDesignFiles(
     } finally {
       await fsp.unlink(temp).catch(() => {});
     }
-  };
-  const original = (hash: string) => {
-    if (!HASH_PATTERN.test(hash)) throw new Error("Некорректный файл.");
-    return path.join(dataDir, "attachments", hash);
   };
   return {
     blank: async () => {
@@ -58,5 +79,6 @@ export function createDesignFiles(
     },
     read: async (hash) => new Uint8Array(await fsp.readFile(original(hash))),
     copyTo: (hash, destination) => fsp.copyFile(original(hash), destination),
+    extractPreview,
   };
 }

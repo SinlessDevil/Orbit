@@ -1,4 +1,8 @@
-import type { DesignDocument, DesignSnapshot } from "../contracts";
+import type {
+  DesignDocument,
+  DesignSnapshot,
+  DesignVersion,
+} from "../contracts";
 import type { ImportedFile } from "../../../platform/files/contracts";
 export type { ImportedFile } from "../../../platform/files/contracts";
 
@@ -13,13 +17,28 @@ export interface DesignRepository {
     patch: Partial<
       Pick<
         DesignDocument,
-        "title" | "position" | "archivedAt" | "trashedAt" | "updatedAt"
+        | "title"
+        | "fileHash"
+        | "position"
+        | "archivedAt"
+        | "trashedAt"
+        | "updatedAt"
       >
     >,
   ): void;
   /** Points the document at a new file (registers the blob). */
   setFile(id: string, file: ImportedFile, updatedAt: string): void;
+  /** Removes the documents with their history. */
   delete(ids: readonly string[]): void;
+  /** History of a document, newest first. */
+  versions(documentId: string): DesignVersion[];
+  /** Keeps a replaced file in the history and drops entries beyond `keep`. */
+  addVersion(
+    version: Omit<DesignVersion, "size" | "hasPreview">,
+    keep: number,
+  ): void;
+  /** Marks that a stored file now has a picture in the shared previews. */
+  markPreview(hash: string): void;
 }
 
 /** Design files in the shared storage. */
@@ -31,5 +50,7 @@ export interface DesignFilesPort {
   /** Stores a file from disk (import). */
   ingest(path: string): Promise<ImportedFile>;
   read(hash: string): Promise<Uint8Array>;
+  /** Writes the picture a .fig carries into the shared previews; false if it has none. */
+  extractPreview(hash: string): Promise<boolean>;
   copyTo(hash: string, destination: string): Promise<void>;
 }

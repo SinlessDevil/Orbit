@@ -8,6 +8,7 @@ export function exposeDesign() {
     create: (id, title) => ipcRenderer.invoke("design:create", id, title),
     file: (id) => ipcRenderer.invoke("design:file", id),
     save: (id, bytes) => ipcRenderer.invoke("design:save", id, bytes),
+    versions: (id) => ipcRenderer.invoke("design:versions", id),
     importFiles: () => ipcRenderer.invoke("design:import"),
     exportFile: (id) => ipcRenderer.invoke("design:export", id),
     editorAvailable: () => ipcRenderer.invoke("design:available"),

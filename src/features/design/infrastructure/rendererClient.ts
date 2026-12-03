@@ -7,6 +7,7 @@ export function createDesignClient(bridge: DesignClient): DesignClient {
     create: (id, title) => bridge.create(id, title),
     file: (id) => bridge.file(id),
     save: (id, bytes) => bridge.save(id, bytes),
+    versions: (id) => bridge.versions(id),
     importFiles: () => bridge.importFiles(),
     exportFile: (id) => bridge.exportFile(id),
     editorAvailable: () => bridge.editorAvailable(),

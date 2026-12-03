@@ -21,6 +21,7 @@ import {
   formatBytes,
   formatShortDate,
 } from "../../../platform/localization/format";
+import { mediaUrl } from "../../../platform/files/presentation/media";
 
 function Action({
   label,
@@ -71,7 +72,11 @@ export function DesignCard({ document: d }: { document: DesignDocument }) {
       }}
     >
       <div className="design-card-cover" aria-hidden="true">
-        <PenTool size={28} strokeWidth={1.3} />
+        {d.hasPreview ? (
+          <img src={mediaUrl(d.fileHash)} alt="" loading="lazy" />
+        ) : (
+          <PenTool size={28} strokeWidth={1.3} />
+        )}
       </div>
       <div className="design-card-body">
         <h3>{d.title}</h3>

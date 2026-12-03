@@ -39,7 +39,8 @@ function memoryFiles() {
       name,
       size: bytes.length,
       mime: "application/x-figma",
-      hasPreview: false,
+      // Like the real port: a saved file carries a picture, the blank does not.
+      hasPreview: bytes.length > 3,
     };
   };
   const port: DesignFilesPort = {
@@ -52,22 +53,35 @@ function memoryFiles() {
     },
     read: async (hash) => blobs.get(hash)!,
     copyTo: async () => {},
+    extractPreview: async (hash) => (blobs.get(hash)?.length ?? 0) > 3,
   };
   return port;
 }
 const now = () => new Date().toISOString();
-function open(directory: string) {
+/** A clock the test moves forward. */
+function testClock(start = "2026-12-03T10:00:00.000Z") {
+  let at = Date.parse(start);
+  return {
+    now: () => new Date(at).toISOString(),
+    advance: (minutes: number) => {
+      at += minutes * 60 * 1000;
+    },
+  };
+}
+function open(directory: string, clock: () => string = now) {
   const store = openTasks(directory);
   new SqliteWorldsRepository(store.db);
   new SqliteNotesRepository(store.db);
   const design = new DesignService(
     new SqliteDesignRepository(store.db),
     memoryFiles(),
-    now,
+    clock,
+    randomUUID,
   );
   return { store, design };
 }
-const fixture = () => open(path.resolve("work", "design-" + randomUUID()));
+const fixture = (clock?: () => string) =>
+  open(path.resolve("work", "design-" + randomUUID()), clock);
 const version = (db: DatabaseSync) =>
   db.prepare("PRAGMA user_version").get()?.user_version;
 async function create(design: DesignService, title = "Screen") {
@@ -76,7 +90,7 @@ async function create(design: DesignService, title = "Screen") {
   return id;
 }
 
-test("Migration 4 → 5 keeps Tasks, Worlds and Notes; designs survive reopening", async () => {
+test("Migration 4 → 6 keeps Tasks, Worlds and Notes; designs survive reopening", async () => {
   const directory = path.resolve("work", "design-migration-" + randomUUID());
   const first = openTasks(directory);
   const boards = first.apply("board.create", { title: "Keep tasks" }).boards;
@@ -99,13 +113,14 @@ test("Migration 4 → 5 keeps Tasks, Worlds and Notes; designs survive reopening
     new SqliteDesignRepository(first.db),
     memoryFiles(),
     now,
+    randomUUID,
   );
-  assert.equal(version(first.db), 5);
+  assert.equal(version(first.db), 6);
   const id = await create(design, "Login");
   first.db.close();
 
   const second = open(directory);
-  assert.equal(version(second.store.db), 5);
+  assert.equal(version(second.store.db), 6);
   assert.deepEqual(
     second.store.apply("settings.update", {}).boards.map((b) => b.title),
     boards.map((b) => b.title),
@@ -244,6 +259,7 @@ test("The list shows a view's designs, newest edit first, filtered by title", ()
     title: id,
     fileHash: "a".repeat(64),
     size: 1,
+    hasPreview: false,
     position: 0,
     archivedAt: null,
     trashedAt: null,
@@ -268,4 +284,101 @@ test("The list shows a view's designs, newest edit first, filtered by title", ()
     documentsIn(docs, "archive").map((x) => x.id),
     ["Icon"],
   );
+});
+
+test("Migration 5 → 6 keeps existing designs and adds the history", async () => {
+  const { store, design } = fixture();
+  const id = await create(design, "Kept");
+  store.db.exec("DROP TABLE d_versions;PRAGMA user_version=5;");
+  new SqliteDesignRepository(store.db);
+  assert.equal(version(store.db), 6);
+  assert.deepEqual(
+    design.load().documents.map((d) => d.title),
+    ["Kept"],
+  );
+  assert.deepEqual(await design.versions(id), []);
+  store.db.close();
+});
+
+test("Saving keeps the replaced file in the history at most every 10 minutes", async () => {
+  const clock = testClock();
+  const { store, design } = fixture(clock.now);
+  const id = await create(design);
+  const blank = design.load().documents[0].fileHash;
+  await design.save(id, new Uint8Array([1, 1, 1, 1]));
+  const first = design.load().documents[0].fileHash;
+  clock.advance(3);
+  await design.save(id, new Uint8Array([2, 2, 2, 2]));
+  assert.deepEqual(
+    (await design.versions(id)).map((v) => v.fileHash),
+    [blank],
+  );
+  clock.advance(10);
+  await design.save(id, new Uint8Array([3, 3, 3, 3]));
+  const history = await design.versions(id);
+  assert.equal(history.length, 2);
+  assert.notEqual(history[0].fileHash, first); // the 3-minute file was replaced
+  assert.equal(history[1].fileHash, blank);
+  store.db.close();
+});
+
+test("Restoring a version keeps the current file in the history", async () => {
+  const clock = testClock();
+  const { store, design } = fixture(clock.now);
+  const id = await create(design);
+  const blank = design.load().documents[0].fileHash;
+  await design.save(id, new Uint8Array([5, 5, 5, 5]));
+  const edited = design.load().documents[0].fileHash;
+  const [old] = await design.versions(id);
+  clock.advance(1);
+  design.execute({ type: "version.restore", id, versionId: old.id });
+  assert.equal(design.load().documents[0].fileHash, blank);
+  assert.ok((await design.versions(id)).some((v) => v.fileHash === edited));
+  assert.throws(
+    () =>
+      design.execute({
+        type: "version.restore",
+        id,
+        versionId: randomUUID(),
+      }),
+    /Версия макета не найдена/,
+  );
+  design.execute({ type: "document.trash", id });
+  assert.throws(
+    () => design.execute({ type: "version.restore", id, versionId: old.id }),
+    /в корзине/,
+  );
+  store.db.close();
+});
+
+test("History files stay referenced and leave with their design", async () => {
+  const clock = testClock();
+  const { store, design } = fixture(clock.now);
+  const id = await create(design);
+  const blank = design.load().documents[0].fileHash;
+  await design.save(id, new Uint8Array([7, 7, 7, 7]));
+  assert.ok(designReferences(store.db).includes(blank));
+  validateDesignBackup(store.db);
+  design.execute({ type: "document.trash", id });
+  design.execute({ type: "document.delete", id });
+  assert.deepEqual(designReferences(store.db), []);
+  assert.equal(
+    store.db.prepare("SELECT COUNT(*) AS n FROM d_versions").get()?.n,
+    0,
+  );
+  store.db.close();
+});
+
+test("Loading adds pictures the stored files carry", async () => {
+  const { store, design } = fixture();
+  await create(design);
+  assert.equal(design.load().documents[0].hasPreview, false); // blank: none
+  const id = design.load().documents[0].id;
+  await design.save(id, new Uint8Array([8, 8, 8, 8]));
+  assert.equal(design.load().documents[0].hasPreview, true);
+  store.db
+    .prepare("UPDATE blobs SET hasPreview=0 WHERE hash=?")
+    .run(design.load().documents[0].fileHash);
+  assert.equal((await design.refreshPreviews()).documents[0].hasPreview, true);
+  store.db.close();
 });

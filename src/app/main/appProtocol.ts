@@ -1,5 +1,6 @@
 // room:// protocol: room://app/* serves the built renderer from dist/,
-// room://media/<sha256>[?preview=1] serves stored images (originals or previews).
+// room://media/<sha256>[?preview=1] serves stored images (originals or
+// previews) and the PNG previews made for other files (design .fig pictures).
 import { app, net, protocol } from "electron";
 import fs from "node:fs";
 import path from "node:path";
@@ -35,9 +36,11 @@ export function registerAppProtocol(deps: {
         const hash = u.pathname.slice(1).replace(/\.png$/, "");
         if (!HASH_PATTERN.test(hash)) return notFound();
         const blob = deps.blob(hash);
-        if (!blob || !IMAGE_MIMES.has(blob.mime)) return notFound();
+        if (!blob) return notFound();
         const preview =
           u.searchParams.get("preview") === "1" && blob.hasPreview;
+        // Originals are served only for images; previews are our own PNGs.
+        if (!preview && !IMAGE_MIMES.has(blob.mime)) return notFound();
         return serve(
           path.join(
             deps.dataDir,

@@ -8,6 +8,8 @@ export interface DesignDocument {
   fileHash: string;
   /** Size of that file in bytes. */
   size: number;
+  /** Whether that file has a picture in the shared previews (room://media). */
+  hasPreview: boolean;
   /** Custom order in the list; smaller comes first. */
   position: number;
   archivedAt: string | null;
@@ -19,6 +21,16 @@ export interface DesignDocument {
 export interface DesignSnapshot {
   documents: DesignDocument[];
 }
+/** An earlier saved file of a document, kept by the save history. */
+export interface DesignVersion {
+  id: string;
+  documentId: string;
+  fileHash: string;
+  size: number;
+  hasPreview: boolean;
+  /** When this file stopped being the current one. */
+  createdAt: string;
+}
 export type DesignCommand =
   | { type: "document.rename"; id: string; title: string }
   | { type: "document.archive"; id: string; archived: boolean }
@@ -26,7 +38,9 @@ export type DesignCommand =
   | { type: "document.restore"; id: string }
   /** Permanent; only for a document in the trash. */
   | { type: "document.delete"; id: string }
-  | { type: "trash.empty" };
+  | { type: "trash.empty" }
+  /** Makes an earlier file current again; the current one joins the history. */
+  | { type: "version.restore"; id: string; versionId: string };
 export interface DesignClient {
   load(): Promise<DesignSnapshot>;
   execute(command: DesignCommand): Promise<DesignSnapshot>;
@@ -36,6 +50,8 @@ export interface DesignClient {
   file(id: string): Promise<Uint8Array>;
   /** Keeps a new version of the document's file (from the editor's save). */
   save(id: string, bytes: Uint8Array): Promise<DesignSnapshot>;
+  /** The document's save history, newest first. */
+  versions(id: string): Promise<DesignVersion[]>;
   /** Imports .fig files the user picks; null if cancelled. */
   importFiles(): Promise<DesignSnapshot | null>;
   /** Writes the .fig to a place the user picks; null if cancelled. */

@@ -1,9 +1,17 @@
 // The open design: our header (back, title, save state, export) over the
 // bundled editor in an isolated frame on room-design://editor.
-import { ArrowLeft, Download, LoaderCircle, RotateCcw } from "lucide-react";
+import { useState } from "react";
+import {
+  ArrowLeft,
+  Download,
+  History,
+  LoaderCircle,
+  RotateCcw,
+} from "lucide-react";
 import type { DesignDocument } from "../contracts";
 import { useDesignModel } from "../presentation/DesignProvider";
 import { useDesignEditor } from "../presentation/useDesignEditor";
+import { DesignHistory } from "./DesignHistory";
 import { useTranslator } from "../../../platform/localization/presentation/LanguageProvider";
 
 export function DesignEditor({ document: doc }: { document: DesignDocument }) {
@@ -15,6 +23,7 @@ export function DesignEditor({ document: doc }: { document: DesignDocument }) {
     enqueue: vm.enqueue,
     setEditorFlush: vm.setEditorFlush,
   });
+  const [historyOpen, setHistoryOpen] = useState(false);
   return (
     <section className="design-editor" aria-label={doc.title}>
       <header className="design-editor-bar">
@@ -42,6 +51,15 @@ export function DesignEditor({ document: doc }: { document: DesignDocument }) {
         <button
           type="button"
           className="quiet-button"
+          aria-pressed={historyOpen}
+          onClick={() => setHistoryOpen((open) => !open)}
+        >
+          <History size={15} />
+          {t("История")}
+        </button>
+        <button
+          type="button"
+          className="quiet-button"
           onClick={() => void vm.actions.exportFile(doc)}
         >
           <Download size={15} />
@@ -50,6 +68,7 @@ export function DesignEditor({ document: doc }: { document: DesignDocument }) {
       </header>
       <div className="design-editor-stage">
         <iframe
+          key={editor.frameKey}
           ref={editor.frameRef}
           title={t("Редактор дизайна")}
           // The frame stays visible while loading: a hidden cross-origin frame
@@ -70,12 +89,19 @@ export function DesignEditor({ document: doc }: { document: DesignDocument }) {
             <button
               type="button"
               className="quiet-button"
-              onClick={editor.retry}
+              onClick={editor.reload}
             >
               <RotateCcw size={15} />
               {t("Повторить")}
             </button>
           </div>
+        )}
+        {historyOpen && (
+          <DesignHistory
+            document={doc}
+            onRestored={editor.reload}
+            onClose={() => setHistoryOpen(false)}
+          />
         )}
       </div>
     </section>

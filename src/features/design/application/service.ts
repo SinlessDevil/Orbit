@@ -1,9 +1,21 @@
 // Design use cases: validates every command and runs it in one transaction;
 // creating, saving and importing store the .fig file first, then record it.
+// A save keeps the replaced file in the history (at most every 10 minutes);
+// restoring a version keeps the current file there first.
 import { z } from "zod";
-import type { DesignCommand, DesignSnapshot } from "../contracts";
+import type {
+  DesignCommand,
+  DesignSnapshot,
+  DesignVersion,
+} from "../contracts";
 import type { DesignFilesPort, DesignRepository } from "./ports";
-import { designState, titleFromFileName, topPosition } from "../domain/rules";
+import {
+  VERSIONS_PER_DOCUMENT,
+  designState,
+  needsVersion,
+  titleFromFileName,
+  topPosition,
+} from "../domain/rules";
 
 const id = z.string().uuid(),
   title = z.string().trim().min(1, "Название не может быть пустым").max(200);
@@ -16,6 +28,7 @@ const schema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("document.restore"), id }).strict(),
   z.object({ type: z.literal("document.delete"), id }).strict(),
   z.object({ type: z.literal("trash.empty") }).strict(),
+  z.object({ type: z.literal("version.restore"), id, versionId: id }).strict(),
 ]);
 /** The editor's files are at most this large (shared storage limit). */
 const MAX_BYTES = 100 * 1024 * 1024;
@@ -25,7 +38,10 @@ export class DesignService {
     private readonly repository: DesignRepository,
     private readonly files: DesignFilesPort,
     private readonly now: () => string,
+    private readonly newId: () => string,
   ) {}
+  /** Files already checked for a picture this session (the blank has none). */
+  private readonly previewChecked = new Set<string>();
   load(): DesignSnapshot {
     return this.repository.snapshot();
   }
@@ -72,8 +88,29 @@ export class DesignService {
               .map((d) => d.id),
           );
           return;
+        case "version.restore": {
+          const d = this.editable(c.id),
+            v = r.versions(c.id).find((x) => x.id === c.versionId);
+          if (!v) throw new Error("Версия макета не найдена.");
+          if (v.fileHash === d.fileHash) return;
+          this.keepVersion(d.id, d.fileHash, at);
+          r.update(c.id, { fileHash: v.fileHash, updatedAt: at });
+          return;
+        }
       }
     });
+    return this.load();
+  }
+  /** Save history of a document, newest first, with pictures where possible. */
+  async versions(documentId: unknown): Promise<DesignVersion[]> {
+    const docId = id.parse(documentId);
+    this.repository.get(docId);
+    await this.ensurePreviews(this.repository.versions(docId));
+    return this.repository.versions(docId);
+  }
+  /** Adds missing pictures (files saved before thumbnails, restored data). */
+  async refreshPreviews() {
+    await this.ensurePreviews(this.repository.snapshot().documents);
     return this.load();
   }
   /** A new empty design (the bundled blank .fig). */
@@ -100,9 +137,17 @@ export class DesignService {
       throw new Error("Макет больше 100 МБ, его не сохранить.");
     const d = this.editable(docId);
     const file = await this.files.store(bytes, d.title + ".fig");
-    this.repository.transaction(() =>
-      this.repository.setFile(docId, file, this.now()),
-    );
+    const r = this.repository,
+      at = this.now();
+    r.transaction(() => {
+      const current = this.editable(docId);
+      if (
+        current.fileHash !== file.hash &&
+        needsVersion(r.versions(docId)[0]?.createdAt ?? null, at)
+      )
+        this.keepVersion(docId, current.fileHash, at);
+      r.setFile(docId, file, at);
+    });
     return this.load();
   }
   /** Imports .fig files from disk as new designs. */
@@ -132,6 +177,7 @@ export class DesignService {
           title: name,
           fileHash: file.hash,
           size: file.size,
+          hasPreview: file.hasPreview,
           position: topPosition(
             this.repository
               .snapshot()
@@ -145,6 +191,24 @@ export class DesignService {
         file,
       ),
     );
+  }
+  private keepVersion(documentId: string, fileHash: string, at: string) {
+    this.repository.addVersion(
+      { id: this.newId(), documentId, fileHash, createdAt: at },
+      VERSIONS_PER_DOCUMENT,
+    );
+  }
+  private async ensurePreviews(
+    files: readonly { fileHash: string; hasPreview: boolean }[],
+  ) {
+    for (const { fileHash, hasPreview } of files) {
+      if (hasPreview || this.previewChecked.has(fileHash)) continue;
+      this.previewChecked.add(fileHash);
+      if (await this.files.extractPreview(fileHash))
+        this.repository.transaction(() =>
+          this.repository.markPreview(fileHash),
+        );
+    }
   }
   /** A document that may change: anything not in the trash. */
   private editable(docId: string) {

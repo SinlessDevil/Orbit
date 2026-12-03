@@ -77,6 +77,7 @@ async function hashChanges(id, before, timeout = 15000) {
     await name.press("Enter");
     await editorReady();
     let [doc] = (await docs()).documents;
+    const blankHash = doc.fileHash;
     assert.equal(doc.title, "Экран входа");
     await page.screenshot({ path: path.join(shots, "1-editor.png") });
 
@@ -94,6 +95,12 @@ async function hashChanges(id, before, timeout = 15000) {
     await page.getByRole("button", { name: "Дизайн", exact: true }).click();
     await editorReady();
     await page.getByRole("button", { name: "К макетам" }).click();
+
+    // The card shows the picture the editor saved into the .fig.
+    await page.waitForFunction(() => {
+      const img = document.querySelector(".design-card-cover img");
+      return img instanceof HTMLImageElement && img.naturalWidth > 0;
+    });
 
     // 4. Export and import .fig.
     await app.evaluate(({ dialog }, file) => {
@@ -126,6 +133,14 @@ async function hashChanges(id, before, timeout = 15000) {
       .click();
     await page.getByRole("button", { name: /^Все макеты/ }).click();
     await page.locator(".design-card").nth(1).waitFor();
+    // Rename the copy through the UI so the two designs differ.
+    const restored = page.locator(".design-card").first();
+    await restored.hover();
+    await restored.getByRole("button", { name: "Переименовать" }).click();
+    const rename = page.getByRole("textbox", { name: "Название" });
+    await rename.fill("Копия");
+    await rename.press("Enter");
+    await card("Копия").waitFor();
 
     // 6. After a restart the design opens with its last saved file.
     await app.close();
@@ -133,20 +148,37 @@ async function hashChanges(id, before, timeout = 15000) {
     await page.locator(".design-card").first().waitFor();
     const reopened = (await docs()).documents.find((d) => d.id === doc.id);
     assert.equal(reopened.fileHash, doc.fileHash);
-    await page
-      .locator(".design-card")
-      .filter({ hasNot: page.locator(".is-trashed") })
-      .first()
-      .click();
+    await card("Экран входа").click();
     await editorReady();
     await page.screenshot({ path: path.join(shots, "3-reopened.png") });
+
+    // 7. History: the blank file was kept on the first save; restore it.
+    await page.getByRole("button", { name: "История", exact: true }).click();
+    const restore = page
+      .locator(".design-history")
+      .getByRole("button", { name: /^Вернуть версию/ });
+    await restore.first().waitFor();
+    await page.screenshot({ path: path.join(shots, "5-history.png") });
+    await restore.last().click();
+    await page.waitForFunction(
+      async ([id, hash]) =>
+        (await window.design.load()).documents.find((d) => d.id === id)
+          ?.fileHash === hash,
+      [doc.id, blankHash],
+    );
+    await editorReady();
+    const history = await page.evaluate(
+      (id) => window.design.versions(id),
+      doc.id,
+    );
+    assert.ok(history.some((v) => v.fileHash === doc.fileHash));
     await page.getByRole("button", { name: "К макетам" }).click();
     await page.locator(".design-grid").waitFor();
     await page.screenshot({ path: path.join(shots, "4-list.png") });
 
     assert.deepEqual(errors, []);
     console.log(
-      "DESIGN PASSED: create, draw + autosave, keep edits on leaving, export/import .fig, trash/restore, reopen after restart.",
+      "DESIGN PASSED: create, draw + autosave, keep edits on leaving, export/import .fig, trash/restore, reopen after restart, card thumbnail, history restore.",
       dataDir,
     );
   } catch (e) {

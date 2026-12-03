@@ -113,6 +113,21 @@ export function useDesign(
         )
           await run({ type: "document.delete", id: d.id });
       },
+      loadVersions: async (documentId: string) => {
+        try {
+          return await client.versions(documentId);
+        } catch (e) {
+          interactions.notify(e instanceof Error ? e.message : String(e));
+          return [];
+        }
+      },
+      /** Keeps unsaved edits, then makes the version current; true on success. */
+      restoreVersion: async (documentId: string, versionId: string) => {
+        await store.flush();
+        return Boolean(
+          await run({ type: "version.restore", id: documentId, versionId }),
+        );
+      },
       emptyTrash: async () => {
         if (
           await confirm(

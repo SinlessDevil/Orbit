@@ -222,6 +222,7 @@ async function backupBeforeMigration(existed: boolean, database: DatabaseSync) {
     2: "before-notes-",
     3: "before-note-history-",
     4: "before-design-",
+    5: "before-design-history-",
   }[version];
   if (!existed || !name) return;
   const backups = path.join(DATA, "backups");
@@ -249,7 +250,7 @@ if (!app.requestSingleInstanceLock()) {
     .whenReady()
     .then(async () => {
       const existed = fs.existsSync(path.join(DATA, "workspace.sqlite"));
-      // Tasks migrations run first; Worlds 1 → 2, Notes 2 → 4, Design 4 → 5.
+      // Tasks migrations run first; Worlds 1 → 2, Notes 2 → 4, Design 4 → 6.
       db = openWorkspaceDatabase(DATA);
       tasks = createTasksService(db);
       await backupBeforeMigration(existed, db);
