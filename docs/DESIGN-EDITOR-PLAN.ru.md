@@ -218,7 +218,7 @@
 - в пробе нарисован прямоугольник, у него открылась панель свойств;
 - по Ctrl+S редактор передал нашему окну `.fig`-файл (297 КБ), а событие `edited` сообщило о несохранённых правках.
 
-Скриншоты: [пустой экран](design-editor/spike-home.png), [редактор с документом](design-editor/spike-editor.png). Пробный сценарий `scripts/design-spike.cjs` удалён при ревью: его заменили `design-test.cjs` и `design-files-test.cjs`.
+Пробный сценарий `scripts/design-spike.cjs` удалён при ревью: его заменили `design-test.cjs` и `design-files-test.cjs`.
 
 **Как собрано:**
 - **Версия.** open-pencil `v0.18.0-beta.1` (`5ab8ae19f`), Bun 1.4.4 (поставлен через npm, нужен только для сборки).

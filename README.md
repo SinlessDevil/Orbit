@@ -66,7 +66,7 @@ The `feature/tasks-view-polish` branch adds inline list creation/renaming, colla
 
 Shared interaction primitives live in `src/app/presentation` (`useDialogLayer`, `Popover`, `useMotionClose`). Task-specific view state remains under `features/tasks/ui/board`. `CardFace` shares visual composition with the drag preview; `CardQuickActions` composes the editor toolbar. The optional `checklistId` in `item.move` and `title` in `card.copy` retain compatibility with existing calls; service transactions own persistence and invariants, with no schema change.
 
-Run `node scripts/tasks-view-test.cjs` and `node scripts/tasks-view-keyboard-test.cjs` after building for the interaction acceptance scenarios. For an isolated packaged preview, run `node scripts/package-preview.mjs` after the build: it creates a fresh directory below `work/previews`, with its own `.room-home` and data directory. `work/latest-tasks-preview.json` records the EXE path. `packaged-test.cjs` and `tasks-view-test.cjs` accept `ROOM_TEST_EXE`. This preview leaves the installed `out/` application and desktop shortcut intact. See [the implementation report](docs/TASKS-VIEW-IMPLEMENTATION.ru.md) for scope and verification.
+Run `node scripts/tasks-view-test.cjs` and `node scripts/tasks-view-keyboard-test.cjs` after building for the interaction acceptance scenarios. For an isolated packaged preview, run `node scripts/package-preview.mjs` after the build: it creates a fresh directory below `work/previews`, with its own `.room-home` and data directory. `work/latest-tasks-preview.json` records the EXE path. `packaged-test.cjs` and `tasks-view-test.cjs` accept `ROOM_TEST_EXE`. This preview leaves the installed `out/` application and desktop shortcut intact.
 
 ## HTML previews
 
@@ -142,7 +142,7 @@ Notes templates are notes with `isTemplate` (built-in presets in `presentation/b
 
 The Worlds ViewModel is a facade over `useWorldStore` (load, serialized save queue, debounced camera/viewport saves, flush) and pure `worldSelectors` (open space, scope, breadcrumbs, search, parent options). The 3D view is split into `SpaceCanvas3D` (scene and links), `SpaceCamera`, `SpacePlanet` and `SpaceLabels`; the inspector into `NodeInspector` and `NodeInspectorSections`.
 
-Sections never import each other (`features/tasks`, `features/notes`, `features/worlds`, `features/design`); only the composition roots know all of them. What they share is presentation: tokens, materials and tints, motion, and shared components — `WorkspaceTopbar` (section / item and save state), `SectionLoading`, dialogs and popovers in `src/app/presentation`, and `ImageLightbox` in `src/platform/files/ui`. 3D resources created in code go through `useDisposable` so replaced GPU buffers are released; `data/runtime/app.log` rotates at 1 MB (`src/app/main/appLog.ts`). See [the second architecture review](docs/ARCHITECTURE-REVIEW-2.ru.md).
+Sections never import each other (`features/tasks`, `features/notes`, `features/worlds`, `features/design`); only the composition roots know all of them. What they share is presentation: tokens, materials and tints, motion, and shared components — `WorkspaceTopbar` (section / item and save state), `SectionLoading`, dialogs and popovers in `src/app/presentation`, and `ImageLightbox` in `src/platform/files/ui`. 3D resources created in code go through `useDisposable` so replaced GPU buffers are released; `data/runtime/app.log` rotates at 1 MB (`src/app/main/appLog.ts`).
 
 Renderer does not import `fs`, SQLite, or main-process modules. Preload exposes specific methods through `window.workspace` (Tasks), `window.shell` (links, storage and cleanup, backup/restore, close handshake; `src/shared/shell.ts`, `src/app/infrastructure/shellPreload.ts`), `window.notes`, `window.worlds` and `window.design`, and a receive-only `window.htmlPreview.onEscape` (main forwards Escape from a focused preview frame via `before-input-event`), rather than an unrestricted `ipcRenderer`. Preload runs only in the main frame, so previews get no bridge. Main validates request data and checks that the sender is the main `room://app` window. The interface loads locally and needs no HTTP server.
 
@@ -155,9 +155,6 @@ MyWorkspace/
 ├─ .github/workflows/verify.yml    CI: build + unit tests on Windows
 ├─ README.md                       architecture and project workflow
 ├─ docs/FEATURES.md                 feature status
-├─ docs/ARCHITECTURE-REVIEW.ru.md  architecture review with prioritized recommendations (2026-12-03)
-├─ docs/ARCHITECTURE-REVIEW-2.ru.md second review: memory leaks, section boundaries, shared UI, Worlds rename
-├─ docs/ARCHITECTURE-REVIEW-3.ru.md third review: file sizes, split scenarios and shared test harness, link targets owned by sections
 ├─ src/
 │  ├─ main/
 │  │  ├─ main.ts                    main composition root: paths, database, modules, protocols, IPC, window, restore swap

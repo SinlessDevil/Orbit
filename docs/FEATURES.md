@@ -33,7 +33,7 @@ The 3D scene uses on-demand rendering, with no continuous idle animation. Images
 
 ## Tasks View update
 
-The `feature/tasks-view-polish` branch adds inline/collapsible lists, quick edit and explicit movement, projected DnD with keyboard support and auto-scroll, draft preservation after errors, per-board scroll positions, focus-safe layers, archive search and template previews. Checklist transfers are restricted to one card and template copies can receive a title atomically. See [implementation and acceptance coverage](TASKS-VIEW-IMPLEMENTATION.ru.md).
+The `feature/tasks-view-polish` branch adds inline/collapsible lists, quick edit and explicit movement, projected DnD with keyboard support and auto-scroll, draft preservation after errors, per-board scroll positions, focus-safe layers, archive search and template previews. Checklist transfers are restricted to one card and template copies can receive a title atomically.
 
 The quick-fix batch unifies sidebar spacing and the **Settings** label, adds direct confirmed card deletion, and keeps sortable columns at full opacity instead of dimming or replaying an opacity entrance. The deletion command preserves shared blobs and neighboring data. Local `.lnk` shortcuts are ignored by Git; README screenshots show isolated app data.
 
