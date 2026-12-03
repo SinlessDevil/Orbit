@@ -82,12 +82,31 @@ export function createIpcGuard(deps: {
     });
   };
 
+  /**
+   * Runs work that does not come over IPC (an agent's tool call) under the
+   * same rules: refused during restore or cleanup, counted for the close
+   * handshake.
+   */
+  async function run<T>(fn: () => Promise<T>): Promise<T> {
+    if (state.restoring)
+      throw new Error(t("Дождитесь завершения восстановления."));
+    if (state.cleaning)
+      throw new Error(t("Дождитесь завершения операции с хранилищем."));
+    state.active++;
+    try {
+      return await fn();
+    } finally {
+      state.active--;
+      deps.onSettled();
+    }
+  }
+
   /** Waits until the calling operation is the only one in flight. */
   async function waitForOthers(intervalMs: number) {
     while (state.active > 1)
       await new Promise((resolve) => setTimeout(resolve, intervalMs));
   }
 
-  return { state, handle, waitForOthers };
+  return { state, handle, run, waitForOthers };
 }
 export type IpcGuard = ReturnType<typeof createIpcGuard>;

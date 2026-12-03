@@ -138,6 +138,11 @@ export const commonEnglish: Record<string, string> = {
   "Подсчитываем размер…": "Calculating storage…",
   Подтвердить: "Confirm",
   "Показывать приветственный экран": "Show the welcome screen",
+  "Агенты (MCP)": "Agents (MCP)",
+  "Разрешить агентам работать с приложением": "Let agents work with the app",
+  "Подключение открыто только на этом компьютере (порт {0}). Claude Code в папке проекта подключается сам; настройка для других агентов — в README.":
+    "Open on this computer only (port {0}). Claude Code in the project folder connects by itself; setup for other agents is in the README.",
+  "Агенты не могут подключиться.": "Agents cannot connect.",
   "Полная копия досок, текстов и оригиналов вложений в одном ZIP-архиве.":
     "A full copy of your boards, text and original attachments in one ZIP archive.",
   "Посмотреть ": "View ",

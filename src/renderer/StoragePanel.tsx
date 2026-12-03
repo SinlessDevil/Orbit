@@ -9,6 +9,7 @@ import { useStorageActions } from "../app/presentation/useStorageActions";
 import { DataUsageSection } from "./settings/DataUsageSection";
 import { BackupList } from "./settings/BackupList";
 import { DataRemovalSection } from "./settings/DataRemovalSection";
+import { AgentAccessSection } from "./settings/AgentAccessSection";
 export function StoragePanel({
   onClose,
   onRestored,
@@ -48,6 +49,7 @@ export function StoragePanel({
           {translateText("Показывать приветственный экран")}
         </label>
       </div>
+      <AgentAccessSection notify={notify} />
       <div className="settings-section">
         <h3>{translateText("Данные на диске")}</h3>
         <DataUsageSection storage={storage} language={data.settings.language} />

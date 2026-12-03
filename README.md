@@ -84,6 +84,25 @@ Updating the editor: `node scripts/build-design-editor.mjs --check <tag>` applie
 
 Thumbnails and history: every `.fig` the editor saves carries a `thumbnail.png` it rendered itself. Main reads it from the ZIP (`infrastructure/figThumbnail.ts`, `yauzl`), re-encodes it with Electron and writes it to the shared `previews/<hash>.png`, so cards show `room://media/<hash>?preview=1` (the media protocol serves previews for any blob, originals only for images). Loading the section adds pictures missing for older files. A save keeps the replaced file in `d_versions` at most every 10 minutes (30 per design, `domain/rules.ts`); `version.restore` keeps the current file there first and the editor reopens the restored file. Without `design-editor/` the list still works and the section explains how to build the editor.
 
+## Agents (MCP)
+
+Agents such as Claude Code and Codex work with the sections through MCP. The app is the source of truth: it serves its sections' tools only on this computer, and agents reach them through a small MCP server over stdio, `scripts/mcp.cjs`, which they start themselves. Nothing writes to SQLite past the sections' services.
+
+- **In the app** (`src/platform/agents`): while the app runs and agent access is on, `agentServer.ts` listens on `127.0.0.1` on a random port with a fresh token per start, refuses requests with an `Origin` header (browser pages) or a non-local `Host`, and validates every call with the tool's zod schema. It writes the port and token to `data/runtime/agents.json` (removed on exit) and the tool list to `data/runtime/agent-tools.json`; `runtime/` is not part of backups. A call runs like an IPC operation (`ipcGuard.run`): refused during restore or cleanup, counted for the close handshake.
+- **Tools** live with their section (`features/<section>/infrastructure/agentTools.ts`) and are composed with `workspace_overview` in `src/app/main/agentAccess.ts`. Step 1 is read-only: `workspace_overview`, `tasks_list_boards`, `tasks_get_board`, `tasks_get_card`, `worlds_list`, `worlds_get` (the world as a tree of stars with links), `notes_list`, `notes_get`, `design_list`. Texts come as Markdown (`platform/text/markdown.ts`, shared with the Notes export). Writing tools and instructions per section are the next steps (ROADMAP).
+- **The bridge** `scripts/mcp.cjs` (`@modelcontextprotocol/sdk`) reads `runtime/agents.json` of the data folder (`MYWORKSPACE_DATA_DIR`, else `<project>/data`) and forwards calls. While the app is closed it lists the tools from `agent-tools.json`, and every call answers that the app must be opened; it never starts the app. With access off, calls say so.
+- **Settings → Agents (MCP)**: on by default; the switch takes effect at once and is remembered in `runtime/agent-access.json`.
+
+Connecting: Claude Code opened in this folder picks up `.mcp.json` and asks once to allow the `my-workspace` server. Codex: add to `~/.codex/config.toml`
+
+```toml
+[mcp_servers.my-workspace]
+command = "node"
+args = ["A:/MyWorkspace/scripts/mcp.cjs"]
+```
+
+Checked by `tests/agents.test.ts` (token, local-only requests, protocol, read tools on real services) and `node scripts/agents-test.cjs` (a real MCP client starts the bridge, reads the running app, the Settings switch, the closed app).
+
 ## Using Worlds
 
 Choose **Worlds** in the sidebar, then create a world (stored as an idea space). Each world starts with one main star. Select a node and use **New star** / **Add subsystem** to create children. The root cannot be deleted or reparented; other branches can be moved to another parent, or deleted with confirmation. Reparenting rejects hierarchy cycles. Additional links connect nodes within the same space without changing their parent hierarchy.

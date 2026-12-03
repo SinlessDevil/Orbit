@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "my-workspace": {
+      "command": "node",
+      "args": ["scripts/mcp.cjs"]
+    }
+  }
+}

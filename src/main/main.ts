@@ -22,6 +22,7 @@ import {
   registerAppProtocol,
 } from "../app/main/appProtocol";
 import { registerShellIpc } from "../app/main/shellIpc";
+import { createAgentAccess } from "../app/main/agentAccess";
 import type { TasksService } from "../features/tasks/application/TasksService";
 import { createTasksService } from "../features/tasks/infrastructure/createTasksService";
 import { registerTasksIpc } from "../features/tasks/infrastructure/registerIpc";
@@ -64,7 +65,8 @@ protocol.registerSchemesAsPrivileged([
 let db: DatabaseSync,
   tasks: TasksService,
   modules: ReturnType<typeof composeModules>,
-  mainWindow: ReturnType<typeof createMainWindow> | null = null;
+  mainWindow: ReturnType<typeof createMainWindow> | null = null,
+  agents: ReturnType<typeof createAgentAccess> | null = null;
 const win = () => mainWindow?.win ?? null;
 const window = () => win() as BrowserWindow;
 
@@ -255,6 +257,17 @@ if (!app.requestSingleInstanceLock()) {
       mainWindow.win.on("closed", () => {
         mainWindow = null;
       });
+      // Agents (MCP) reach the sections through scripts/mcp.cjs.
+      agents = createAgentAccess({
+        dataDir: DATA,
+        version: app.getVersion(),
+        guard,
+        tasks: () => tasks,
+        modules: () => modules,
+        t,
+        log,
+      });
+      await agents.start().catch(log);
     })
     .catch((e) => {
       log(e);
@@ -263,6 +276,7 @@ if (!app.requestSingleInstanceLock()) {
     });
   app.on("window-all-closed", () => app.quit());
   app.on("will-quit", () => {
+    void agents?.stop();
     try {
       db?.close();
     } catch {}

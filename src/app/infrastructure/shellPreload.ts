@@ -24,6 +24,8 @@ export function exposeShell() {
       ipcRenderer.invoke("shell:clear-section", section),
     backup: () => ipcRenderer.invoke("shell:backup"),
     restore: () => ipcRenderer.invoke("shell:restore"),
+    agents: () => ipcRenderer.invoke("shell:agents"),
+    setAgents: (enabled) => ipcRenderer.invoke("shell:set-agents", enabled),
     onClosing: (callback) => {
       flushBeforeClose = callback;
       return () => {

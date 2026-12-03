@@ -1,12 +1,13 @@
 // The window.shell bridge: services of the app shell, not of one section —
 // external links, the data folder by category and its cleanup, backup and
-// restore, and the close handshake. Sections have their own bridges
+// restore, agent access (MCP) and the close handshake. Sections have their own bridges
 // (window.workspace for Tasks, window.notes, window.worlds, window.design).
 import type {
   DataSection,
   DataUsage,
   StorageStats,
 } from "../platform/files/contracts";
+import type { AgentAccessStatus } from "../platform/agents/contracts";
 
 /** After removing data: the new usage and the backup made just before. */
 export interface RemovalResult {
@@ -34,6 +35,9 @@ export interface ShellBridge {
   clearSection(section: DataSection): Promise<RemovalResult>;
   backup(): Promise<string | null>;
   restore(): Promise<boolean>;
+  /** Agent access (MCP): whether it is on and the local port. */
+  agents(): Promise<AgentAccessStatus>;
+  setAgents(enabled: boolean): Promise<AgentAccessStatus>;
   /** Runs before the window closes (pending saves); returns the unsubscribe. */
   onClosing(callback: () => Promise<void>): () => void;
 }
