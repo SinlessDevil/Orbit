@@ -5,5 +5,5 @@ export function openExternalLink(
   url: string,
   notify: (message: string) => void,
 ) {
-  return window.workspace.openExternal(url).catch((e) => notify(String(e)));
+  return window.shell.openExternal(url).catch((e) => notify(String(e)));
 }

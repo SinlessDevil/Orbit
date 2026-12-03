@@ -1,0 +1,31 @@
+// Restricted window.shell bridge (preload): one channel per shell service,
+// and the close handshake (main asks, the page flushes its saves, answers).
+import { contextBridge, ipcRenderer } from "electron";
+import type { ShellBridge } from "../../shared/shell";
+
+export function exposeShell() {
+  let flushBeforeClose: () => Promise<void> = async () => {};
+  ipcRenderer.on("shell:before-close", async () => {
+    await flushBeforeClose();
+    ipcRenderer.send("shell:ready-close");
+  });
+  const api: ShellBridge = {
+    openExternal: (url) => ipcRenderer.invoke("shell:external", url),
+    storage: () => ipcRenderer.invoke("shell:storage"),
+    openDataFolder: () => ipcRenderer.invoke("shell:open-data"),
+    cleanStorage: () => ipcRenderer.invoke("shell:clean"),
+    dataUsage: () => ipcRenderer.invoke("shell:data-usage"),
+    clearHistory: () => ipcRenderer.invoke("shell:clear-history"),
+    clearCache: () => ipcRenderer.invoke("shell:clear-cache"),
+    deleteBackups: (names) => ipcRenderer.invoke("shell:delete-backups", names),
+    backup: () => ipcRenderer.invoke("shell:backup"),
+    restore: () => ipcRenderer.invoke("shell:restore"),
+    onClosing: (callback) => {
+      flushBeforeClose = callback;
+      return () => {
+        flushBeforeClose = async () => {};
+      };
+    },
+  };
+  contextBridge.exposeInMainWorld("shell", Object.freeze(api));
+}

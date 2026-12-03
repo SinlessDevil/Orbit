@@ -76,7 +76,7 @@ s.run(
     // 4. Settings count every section's archive and history.
     await page.getByRole("button", { name: "Настройки", exact: true }).click();
     const settings = page.getByRole("dialog", { name: "Настройки" });
-    const usage = await page.evaluate(() => window.workspace.dataUsage());
+    const usage = await page.evaluate(() => window.shell.dataUsage());
     assert.equal(usage.archive.items.tasks, 1);
     assert.equal(usage.archive.items.notes, 1);
     assert.ok(usage.history.entries.tasks > 0);

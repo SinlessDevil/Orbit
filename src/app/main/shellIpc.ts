@@ -23,14 +23,14 @@ export function registerShellIpc(deps: {
 }) {
   const { guard, t } = deps;
   const register = guard.handle;
-  register("workspace:external", async (url) => {
+  register("shell:external", async (url) => {
     const parsed = new URL(z.string().max(8000).parse(url));
     if (!["https:", "http:", "mailto:"].includes(parsed.protocol))
       throw new Error(t("Этот тип ссылки запрещён."));
     await shell.openExternal(parsed.toString());
   });
-  register("workspace:storage", deps.stats);
-  register("workspace:open-data", async () => {
+  register("shell:storage", deps.stats);
+  register("shell:open-data", async () => {
     await shell.openPath(deps.dataDir);
   });
   /** Runs one cleanup alone: no backup reading, other operations finished. */
@@ -45,26 +45,26 @@ export function registerShellIpc(deps: {
       guard.state.cleaning = false;
     }
   };
-  register("workspace:clean", () =>
+  register("shell:clean", () =>
     exclusive(async () => {
       await deps.removeUnusedFiles();
       return deps.stats();
     }),
   );
-  register("workspace:data-usage", deps.dataUsage);
-  register("workspace:clear-history", () =>
+  register("shell:data-usage", deps.dataUsage);
+  register("shell:clear-history", () =>
     exclusive(async () => {
       await deps.clearHistory();
       return deps.dataUsage();
     }),
   );
-  register("workspace:clear-cache", () =>
+  register("shell:clear-cache", () =>
     exclusive(async () => {
       await deps.clearCache();
       return deps.dataUsage();
     }),
   );
-  register("workspace:delete-backups", (names) =>
+  register("shell:delete-backups", (names) =>
     exclusive(async () => {
       await deps.deleteBackups(
         z.array(z.string().min(1).max(260)).max(500).parse(names),
@@ -72,7 +72,7 @@ export function registerShellIpc(deps: {
       return deps.dataUsage();
     }),
   );
-  register("workspace:backup", async () => {
+  register("shell:backup", async () => {
     const folder = path.join(deps.dataDir, "backups");
     await fsp.mkdir(folder, { recursive: true });
     const result = await dialog.showSaveDialog(deps.window(), {
@@ -87,7 +87,7 @@ export function registerShellIpc(deps: {
     await deps.writeBackup(result.filePath);
     return result.filePath;
   });
-  register("workspace:restore", async () => {
+  register("shell:restore", async () => {
     const result = await dialog.showOpenDialog(deps.window(), {
       title: t("Восстановить из резервной копии"),
       properties: ["openFile"],

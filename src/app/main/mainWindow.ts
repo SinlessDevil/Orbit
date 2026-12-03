@@ -64,11 +64,11 @@ export function createMainWindow(deps: {
     event.preventDefault();
     if (!closeRequested) {
       closeRequested = true;
-      win.webContents.send("workspace:before-close");
+      win.webContents.send("shell:before-close");
     }
     finishClose();
   });
-  ipcMain.on("workspace:ready-close", (event) => {
+  ipcMain.on("shell:ready-close", (event) => {
     if (isAppSender(event, win)) {
       frontendReady = true;
       finishClose();

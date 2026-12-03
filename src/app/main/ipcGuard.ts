@@ -66,7 +66,7 @@ export function createIpcGuard(deps: {
     ipcMain.handle(channel, async (event, ...args) => {
       if (!isAppSender(event, deps.window()))
         throw new Error(t("Источник команды не разрешён."));
-      if (state.restoring && channel !== "workspace:restore")
+      if (state.restoring && channel !== "shell:restore")
         throw new Error(t("Дождитесь завершения восстановления."));
       if (state.cleaning)
         throw new Error(t("Дождитесь завершения операции с хранилищем."));

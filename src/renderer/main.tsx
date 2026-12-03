@@ -63,7 +63,7 @@ function App() {
   }, []);
   useEffect(
     () =>
-      window.workspace.onClosing(async () => {
+      window.shell.onClosing(async () => {
         if (document.activeElement instanceof HTMLElement)
           document.activeElement.blur();
         await saves.flush();

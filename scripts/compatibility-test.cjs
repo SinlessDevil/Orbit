@@ -79,7 +79,7 @@ fs.mkdirSync(folder, { recursive: true });
       });
       dialog.showMessageBox = async () => ({ response: 1 });
     }, backup);
-    assert.equal(await page.evaluate(() => window.workspace.restore()), true);
+    assert.equal(await page.evaluate(() => window.shell.restore()), true);
     const tasks = await page.evaluate(() => window.workspace.load()),
       ideas = await page.evaluate(() => window.worlds.load());
     assert.equal(tasks.cards[0].id, cardId);

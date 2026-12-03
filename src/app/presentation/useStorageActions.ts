@@ -24,7 +24,7 @@ export function useStorageActions({
     [busy, setBusy] = useState("");
   const load = useCallback(
     () =>
-      window.workspace
+      window.shell
         .dataUsage()
         .then(setUsage)
         .catch((e) => notify(String(e))),
@@ -50,7 +50,7 @@ export function useStorageActions({
     usage,
     busy,
     openDataFolder: () =>
-      void window.workspace.openDataFolder().catch((e) => notify(String(e))),
+      void window.shell.openDataFolder().catch((e) => notify(String(e))),
     cleanUnused: async () => {
       if (
         !(await confirm(
@@ -64,7 +64,7 @@ export function useStorageActions({
         return;
       await task(t("Очистка…"), async () => {
         await saves.flush();
-        await window.workspace.cleanStorage();
+        await window.shell.cleanStorage();
         await load();
         notify(t("Неиспользуемые файлы удалены"));
       });
@@ -82,7 +82,7 @@ export function useStorageActions({
         return;
       await task(t("Очистка…"), async () => {
         await saves.flush();
-        setUsage(await window.workspace.clearHistory());
+        setUsage(await window.shell.clearHistory());
         await onReload();
         notify(t("История изменений очищена"));
       });
@@ -100,7 +100,7 @@ export function useStorageActions({
         return;
       await task(t("Очистка…"), async () => {
         await saves.flush();
-        setUsage(await window.workspace.clearCache());
+        setUsage(await window.shell.clearCache());
         notify(t("Кэш очищен"));
       });
     },
@@ -118,7 +118,7 @@ export function useStorageActions({
         return false;
       let done = false;
       await task(t("Удаляем копии…"), async () => {
-        setUsage(await window.workspace.deleteBackups(names));
+        setUsage(await window.shell.deleteBackups(names));
         notify(t("Копии удалены"));
         done = true;
       });
@@ -127,7 +127,7 @@ export function useStorageActions({
     backup: () =>
       task(t("Сохраняем копию…"), async () => {
         await saves.flush();
-        const result = await window.workspace.backup();
+        const result = await window.shell.backup();
         if (result) {
           notify(t("Резервная копия сохранена: ") + result);
           await load();
@@ -136,7 +136,7 @@ export function useStorageActions({
     restore: () =>
       task(t("Восстанавливаем…"), async () => {
         await saves.flush();
-        if (await window.workspace.restore()) {
+        if (await window.shell.restore()) {
           await onReload();
           notify(t("Данные восстановлены из копии"));
           await load();

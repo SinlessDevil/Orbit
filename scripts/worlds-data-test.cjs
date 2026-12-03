@@ -98,10 +98,10 @@ s.run(
     await page.waitForFunction(() => !document.querySelector(".save-state"));
     assert(fs.existsSync(backup));
     assert.equal(
-      (await page.evaluate(() => window.workspace.storage())).unusedCount,
+      (await page.evaluate(() => window.shell.storage())).unusedCount,
       0,
     );
-    const cleaned = await page.evaluate(() => window.workspace.cleanStorage());
+    const cleaned = await page.evaluate(() => window.shell.cleanStorage());
     assert.equal(cleaned.unusedCount, 0);
     const saved = await load();
     assert(

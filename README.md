@@ -123,6 +123,7 @@ Tasks View -> useTasksController ViewModel -> window.workspace
 Notes View -> useNotes ViewModel -> window.notes
 Ideas View -> useWorlds ViewModel -> window.worlds
 Design View -> useDesign ViewModel -> window.design   (+ editor iframe on room-design://editor)
+Settings, links, close -> useStorageActions / App -> window.shell
                                     |
                         restricted preload / validated IPC
                                     |
@@ -143,7 +144,7 @@ The Worlds ViewModel is a facade over `useWorldStore` (load, serialized save que
 
 Sections never import each other (`features/tasks`, `features/notes`, `features/worlds`, `features/design`); only the composition roots know all of them. What they share is presentation: tokens, materials and tints, motion, and shared components — `WorkspaceTopbar` (section / item and save state), `SectionLoading`, dialogs and popovers in `src/app/presentation`, and `ImageLightbox` in `src/platform/files/ui`. 3D resources created in code go through `useDisposable` so replaced GPU buffers are released; `data/runtime/app.log` rotates at 1 MB (`src/app/main/appLog.ts`). See [the second architecture review](docs/ARCHITECTURE-REVIEW-2.ru.md).
 
-Renderer does not import `fs`, SQLite, or main-process modules. Preload exposes specific methods through `window.workspace`, `window.notes`, `window.worlds` and `window.design`, and a receive-only `window.htmlPreview.onEscape` (main forwards Escape from a focused preview frame via `before-input-event`), rather than an unrestricted `ipcRenderer`. Preload runs only in the main frame, so previews get no bridge. Main validates request data and checks that the sender is the main `room://app` window. The interface loads locally and needs no HTTP server.
+Renderer does not import `fs`, SQLite, or main-process modules. Preload exposes specific methods through `window.workspace` (Tasks), `window.shell` (links, storage and cleanup, backup/restore, close handshake; `src/shared/shell.ts`, `src/app/infrastructure/shellPreload.ts`), `window.notes`, `window.worlds` and `window.design`, and a receive-only `window.htmlPreview.onEscape` (main forwards Escape from a focused preview frame via `before-input-event`), rather than an unrestricted `ipcRenderer`. Preload runs only in the main frame, so previews get no bridge. Main validates request data and checks that the sender is the main `room://app` window. The interface loads locally and needs no HTTP server.
 
 ### Current file map
 
@@ -160,7 +161,7 @@ MyWorkspace/
 ├─ src/
 │  ├─ main/
 │  │  ├─ main.ts                    main composition root: paths, database, modules, protocols, IPC, window, restore swap
-│  │  └─ preload.ts                 restricted window.workspace API; exposes window.notes, window.worlds and window.design
+│  │  └─ preload.ts                 restricted window.workspace API (Tasks); exposes window.shell, window.notes, window.worlds and window.design
 │  ├─ app/                         main/renderer composition and save coordination
 │  │  └─ main/                     paths, ipcGuard (sender checks, operation counting), mainWindow (security, close handshake), appProtocol (room://), shellIpc (links, storage, backup, restore)
 │  ├─ features/
@@ -183,7 +184,7 @@ MyWorkspace/
 │  │  ├─ text/                     shared document validator
 │  │  └─ localization/             language provider for independent modules
 │  ├─ shared/
-│  │  ├─ types.ts                   the legacy window.workspace Bridge only (Tasks model lives in features/tasks/model.ts)
+│  │  ├─ types.ts                   the window.workspace Bridge (Tasks commands and card files); shell.ts — the window.shell bridge
 │  │  ├─ i18n.ts                    locales, translator and system events; merges the English parts
 │  │  └─ translations/              English for each system: common, tasks, notes, worlds, design
 │  └─ renderer/
