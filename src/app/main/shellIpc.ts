@@ -4,7 +4,7 @@ import { dialog, shell, type BrowserWindow } from "electron";
 import fsp from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
-import type { StorageStats } from "../../shared/types";
+import type { StorageStats } from "../../platform/files/contracts";
 import type { IpcGuard } from "./ipcGuard";
 
 export function registerShellIpc(deps: {
@@ -69,7 +69,7 @@ export function registerShellIpc(deps: {
       defaultId: 0,
       cancelId: 0,
       title: t("Восстановление"),
-      message: t("Заменить задачи и созвездия данными из копии?"),
+      message: t("Заменить задачи, заметки и миры данными из копии?"),
       detail: t(
         "Перед заменой приложение сохранит полную резервную копию текущих данных.",
       ),

@@ -15,7 +15,7 @@ import {
   LayoutTemplate,
   Trash2,
 } from "lucide-react";
-import type { Attachment } from "../../../shared/types";
+import type { Attachment } from "../model";
 import { useCardEditor } from "../presentation/useCardEditor";
 import { useDeleteTaskCard } from "../presentation/useDeleteTaskCard";
 import { useTranslator as useT } from "../../../platform/localization/presentation/LanguageProvider";
@@ -24,10 +24,8 @@ import { DescriptionEditor } from "./DescriptionEditor";
 import { ChecklistSection } from "./card-editor/ChecklistSection";
 import { ChecklistsDragArea } from "./card-editor/ChecklistDnd";
 import { LabelPicker, CardLabelChips } from "./card-editor/LabelsSection";
-import {
-  AttachmentsSection,
-  ImageViewer,
-} from "./card-editor/AttachmentsSection";
+import { AttachmentsSection } from "./card-editor/AttachmentsSection";
+import { ImageLightbox } from "../../../platform/files/ui/ImageLightbox";
 import { JournalPanel } from "./card-editor/JournalPanel";
 
 /** Card editor shell: layout, keyboard/paste/drop handling and section composition. */
@@ -222,10 +220,11 @@ export function CardDialog({
         </div>
       </section>
       {viewer && (
-        <ImageViewer
-          attachment={viewer}
+        <ImageLightbox
+          hash={viewer.blobHash}
+          name={viewer.name}
           onClose={() => setViewer(null)}
-          onOpenExternal={editor.openAttachment}
+          onOpenExternal={() => editor.openAttachment(viewer.id)}
         />
       )}
     </div>

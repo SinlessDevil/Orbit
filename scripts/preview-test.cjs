@@ -17,7 +17,7 @@ fs.writeFileSync(
 (async () => {
   const r = { script: true };
   r.workspace = typeof window.workspace;
-  r.constellations = typeof window.constellations;
+  r.worlds = typeof window.worlds;
   r.htmlPreview = typeof window.htmlPreview;
   r.require = typeof window.require;
   try { r.parent = String(window.parent.document.title); } catch (e) { r.parent = "blocked"; }
@@ -95,7 +95,7 @@ fs.writeFileSync(image, require("./fixture.cjs").png());
     assert.deepEqual(result, {
       script: true,
       workspace: "undefined",
-      constellations: "undefined",
+      worlds: "undefined",
       htmlPreview: "undefined",
       require: "undefined",
       parent: "blocked",

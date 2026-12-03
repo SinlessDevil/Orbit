@@ -1,0 +1,43 @@
+/* Shared color tints for labels and colored items in every section.
+   One class per color sets three variables: --tint-dot (marker, icon, edge),
+   --tint-bg (chip fill) and --tint-text (chip text). Tasks labels
+   (.label-*) and Notes (.tint-*) read the same values. */
+.tint-sage,
+.label-sage {
+  --tint-dot: var(--green-12);
+  --tint-bg: var(--green-05);
+  --tint-text: var(--green-16);
+}
+.tint-blue,
+.label-blue {
+  --tint-dot: var(--blue-07);
+  --tint-bg: var(--blue-02);
+  --tint-text: var(--blue-09);
+}
+.tint-violet,
+.label-violet {
+  --tint-dot: var(--violet-04);
+  --tint-bg: var(--violet-01);
+  --tint-text: var(--violet-02);
+}
+.tint-amber,
+.label-amber {
+  --tint-dot: var(--amber-03);
+  --tint-bg: var(--amber-02);
+  --tint-text: var(--amber-05);
+}
+.tint-rose,
+.label-rose {
+  --tint-dot: var(--red-04);
+  --tint-bg: var(--red-02);
+  --tint-text: var(--red-06);
+}
+.tint-gray,
+.label-gray {
+  --tint-dot: var(--gray-13);
+  --tint-bg: var(--gray-08);
+  --tint-text: var(--gray-17);
+}
+svg[class*="tint-"] {
+  color: var(--tint-dot);
+}

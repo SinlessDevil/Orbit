@@ -178,7 +178,7 @@ export function WelcomeOrbits() {
       </span>
       <span className="orbit-chip chip-space">
         <Orbit size={16} />
-        {translateText("Созвездия")}
+        {translateText("Миры")}
       </span>
       <span className="orbit-chip chip-notes violet">
         <FileText size={16} />

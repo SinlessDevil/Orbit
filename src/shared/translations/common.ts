@@ -1,16 +1,16 @@
 // English for Shell, shared platform (files, editor, preview, backup, localization) and phrases used by several systems.
 // Keys are the Russian phrases used in t("…"); keep both languages together.
 export const commonEnglish: Record<string, string> = {
-  "Заменить задачи и созвездия данными из копии?":
-    "Replace tasks and constellations with data from the backup?",
+  "Заменить задачи, заметки и миры данными из копии?":
+    "Replace tasks, notes and worlds with data from the backup?",
   "Ничего не найдено": "Nothing found",
   "Дождитесь завершения операции с хранилищем.":
     "Wait for the storage operation to finish.",
   Задачи: "Tasks",
-  Созвездия: "Constellations",
+  Миры: "Worlds",
   Заметки: "Notes",
   Идеи: "Ideas",
-  "Архив пространств": "Space archive",
+  "Архив миров": "Worlds archive",
   "Узел не найдено.": "Node not found.",
   "Дождитесь завершения резервного копирования.":
     "Wait for the backup to finish.",
@@ -28,8 +28,8 @@ export const commonEnglish: Record<string, string> = {
     "The archive contains an unsupported database structure.",
   "База и тексты": "Database and text",
   "Блок кода": "Code block",
-  "Будут удалены только файлы, которые не используются в задачах и созвездиях, включая архив и шаблоны.":
-    "Only files unused by tasks and constellations, including archives and templates, will be deleted.",
+  "Будут удалены только файлы, которые не используются в задачах, заметках и мирах, включая архив, корзину и шаблоны.":
+    "Only files unused by tasks, notes and worlds, including archives, trash and templates, will be deleted.",
   "В архив": "Archive",
   "В буфере обмена нет изображения.": "There is no image on the clipboard.",
   "В карточке нажмите «Сохранить шаблон».":

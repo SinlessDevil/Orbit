@@ -139,35 +139,16 @@
   font-size: 11px;
   font-weight: 500;
 }
-.label-sage {
-  --label-dot: var(--green-12);
-  background: var(--green-05) !important;
-  color: var(--green-16) !important;
-}
-.label-blue {
-  --label-dot: var(--blue-07);
-  background: var(--blue-02) !important;
-  color: var(--blue-09) !important;
-}
-.label-violet {
-  --label-dot: var(--violet-04);
-  background: var(--violet-01) !important;
-  color: var(--violet-02) !important;
-}
-.label-amber {
-  --label-dot: var(--amber-03);
-  background: var(--amber-02) !important;
-  color: var(--amber-05) !important;
-}
-.label-rose {
-  --label-dot: var(--red-04);
-  background: var(--red-02) !important;
-  color: var(--red-06) !important;
-}
+/* Colors come from the shared tints (01-tints.css). */
+.label-sage,
+.label-blue,
+.label-violet,
+.label-amber,
+.label-rose,
 .label-gray {
-  --label-dot: var(--gray-13);
-  background: var(--gray-08) !important;
-  color: var(--gray-17) !important;
+  --label-dot: var(--tint-dot);
+  background: var(--tint-bg) !important;
+  color: var(--tint-text) !important;
 }
 .label-panel {
   left: 0;

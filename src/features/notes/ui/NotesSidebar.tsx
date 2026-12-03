@@ -108,7 +108,7 @@ export function NotesSidebar() {
             <div className="notes-label-row" key={l.id}>
               <NavItem
                 selected={is({ kind: "label", id: l.id })}
-                icon={<Tag size={15} className={"note-tint-" + l.color} />}
+                icon={<Tag size={15} className={"tint-" + l.color} />}
                 label={l.name}
                 count={labels.get(l.id) || 0}
                 onClick={() => vm.setView({ kind: "label", id: l.id })}
@@ -133,7 +133,7 @@ export function NotesSidebar() {
                     <button
                       type="button"
                       key={c}
-                      className={"notes-swatch note-swatch-" + c}
+                      className={"notes-swatch tint-" + c}
                       aria-label={t(colorName[c])}
                       aria-pressed={l.color === c}
                       onClick={() => vm.actions.recolorLabel(l.id, c)}

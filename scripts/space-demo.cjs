@@ -38,13 +38,13 @@ const HUES = [300, 200, 40, 140, 0, 260, 180, 20];
     await page.setViewportSize({ width: 1400, height: 860 });
     await page.waitForSelector(".welcome-start", { timeout: 20000 });
     await page.getByRole("button", { name: "Начать", exact: true }).click();
-    await page.getByRole("button", { name: "Созвездия", exact: true }).click();
+    await page.getByRole("button", { name: "Миры", exact: true }).click();
     await page
-      .locator(".const-empty")
-      .getByRole("button", { name: "Создать пространство" })
+      .locator(".world-empty")
+      .getByRole("button", { name: "Создать мир" })
       .click();
     const d = page.getByRole("dialog", {
-      name: "Новое пространство",
+      name: "Новый мир",
       exact: true,
     });
     await d.getByRole("textbox").fill("Библиотека стиля");
@@ -77,7 +77,7 @@ const HUES = [300, 200, 40, 140, 0, 260, 180, 20];
       return file;
     };
     const execute = (command) =>
-      page.evaluate((c) => window.constellations.execute(c), command);
+      page.evaluate((c) => window.worlds.execute(c), command);
     const addImage = async (nodeId) => {
       const file = await makeImage();
       await app.evaluate(({ dialog }, f) => {
@@ -86,10 +86,10 @@ const HUES = [300, 200, 40, 140, 0, 260, 180, 20];
           filePaths: [f],
         });
       }, file);
-      await page.evaluate((id) => window.constellations.addFiles(id), nodeId);
+      await page.evaluate((id) => window.worlds.addFiles(id), nodeId);
     };
 
-    let s = await page.evaluate(() => window.constellations.load());
+    let s = await page.evaluate(() => window.worlds.load());
     const space = s.spaces[0];
     const rootId = space.rootId;
     await execute({ type: "node.update", id: rootId, color: "rose" }).catch(
@@ -148,7 +148,7 @@ const HUES = [300, 200, 40, 140, 0, 260, 180, 20];
     });
     if (await page.locator(".welcome-start").count())
       await page.getByRole("button", { name: "Начать", exact: true }).click();
-    await page.getByRole("button", { name: "Созвездия", exact: true }).click();
+    await page.getByRole("button", { name: "Миры", exact: true }).click();
     await page.locator('[data-testid="space-3d"] canvas').waitFor();
     await page.getByRole("button", { name: "Общий вид" }).click();
     await page.waitForTimeout(1500);

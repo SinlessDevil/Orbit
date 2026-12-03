@@ -18,7 +18,7 @@ npm run format          # fix formatting if the check fails
 | --- | --- |
 | Tasks UI, cards, drag and drop, backup/restore, close | `node scripts/ui-test.cjs` |
 | Strings, language, dialogs | `node scripts/language-test.cjs` |
-| Constellations, 3D, ideas, idea files | `node scripts/constellations-test.cjs` |
+| Worlds, 3D, ideas, idea files | `node scripts/worlds-test.cjs` |
 | Clipboard paste, native file drop | `node scripts/io-test.cjs` |
 | Migrations, schema, backup format, restore | `node scripts/compatibility-test.cjs` |
 | HTML previews, CSP, protocols | `node scripts/preview-test.cjs` |
@@ -33,7 +33,7 @@ A UI scenario that fails once and passes on rerun is not "flaky" by default: rer
 2. Never `cd` into `out/` (a shell inside it locks the folder).
 3. `npm run package`, then on the packaged build:
    - `node scripts/packaged-test.cjs`
-   - `ROOM_TEST_EXE=<abs path to out/MyWorkspace-win32-x64/MyWorkspace.exe> node scripts/constellations-test.cjs` (also accepted by language and preview tests)
+   - `ROOM_TEST_EXE=<abs path to out/MyWorkspace-win32-x64/MyWorkspace.exe> node scripts/worlds-test.cjs` (also accepted by language and preview tests)
 
 ## 4. Report
 State exactly which commands ran and passed, which were skipped and why, and whether the EXE was rebuilt. A successful build does not update the user's EXE.

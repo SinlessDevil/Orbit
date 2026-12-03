@@ -3,7 +3,7 @@ import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
-import type { StorageStats } from "../../../shared/types";
+import type { StorageStats } from "../contracts";
 import { referencedHashes, type FileReferenceSource } from "./references";
 import { HASH_PATTERN } from "./LocalFileStorage";
 

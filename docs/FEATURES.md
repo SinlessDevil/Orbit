@@ -2,7 +2,7 @@
 
 ## Implemented and verified
 
-My Workspace is a local Windows application with separate Tasks, Notes and Constellations modes, a Russian/English interface, and the existing **My Workspace** desktop shortcut.
+My Workspace is a local Windows application with separate Tasks, Notes and Worlds modes, a Russian/English interface, and the existing **My Workspace** desktop shortcut.
 
 | Area | Capabilities | Verification |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ My Workspace is a local Windows application with separate Tasks, Notes and Const
 | Templates | Copy text/checklists/labels/attachments; reset task completion | Model and UI checks |
 | Notes | Standalone notes: quick capture line, rich-text editor (Tiptap JSON), optional title, colors, labels with colors and counters, pin, drag/keyboard reorder, grid/list layout, search with highlights, image/file attachments with cover, archive, trash with restore and permanent delete (only from trash, manual emptying); blank new notes are discarded on close | `tests/notes.test.ts` invariants (migration 2 → 3, sections, lifecycle, labels, attachment references), `tests/note-selectors.test.ts`, `scripts/notes-test.cjs` |
 | Idea spaces | Multiple spaces, favorites, archive and restoration; shared Archive button in the sidebar footer and the same side-panel layout as Tasks | Model and packaged UI checks |
-| Constellations | Real WebGL 3D scene with nebulae, glowing stars, branch-colored glowing links (selected branch highlighted), glass label pills with decluttering (leaves hide, hubs move) and floating image attachments; baked procedural nebula sky, twinkling stars and optional "Living space" (dust, asteroids, shooting stars, branch particles; ≤30 fps, paused when hidden/unfocused/reduced motion); "Arrange" force layout saved atomically with undo; orbit/pan/zoom, fly to selection, draggable spheres with persisted XYZ | Packaged Electron test projects a node through the saved camera and drags the actual sphere |
+| Worlds | Real WebGL 3D scene with nebulae, glowing stars, branch-colored glowing links (selected branch highlighted), glass label pills with decluttering (leaves hide, hubs move) and floating image attachments; baked procedural nebula sky, twinkling stars and optional "Living space" (dust, asteroids, shooting stars, branch particles; ≤30 fps, paused when hidden/unfocused/reduced motion); "Arrange" force layout saved atomically with undo; orbit/pan/zoom, fly to selection, draggable spheres with persisted XYZ | Packaged Electron test projects a node through the saved camera and drags the actual sphere |
 | Idea structure | Main star, child nodes, nested subsystems, parent changes, additional links, subtree deletion | Cycle/cross-space/root-protection/deletion tests; UI branch navigation |
 | Navigation | Search titles/text, node list, branch breadcrumbs, optional flat map | Electron scenarios |
 | Reading | Shared formatted editor, side reader and expanded reading view | Text persistence and UI scenarios |
@@ -21,7 +21,7 @@ My Workspace is a local Windows application with separate Tasks, Notes and Const
 | Storage | Reference registry covers Tasks and ideas, including archived data; usage and unused-file cleanup | Shared reference tests and cleanup/backup UI checks |
 | Backups | Format-2 ZIP contains both systems; full restoration, automatic before-restore backup | Round trips with idea images and data changes |
 | Compatibility | Schema-1 to schema-2 migration preserves Tasks, saves pre-migration database; format-1 restore supported | Dedicated compatibility scenario on isolated legacy fixtures |
-| Localization | RU/EN labels, dark keyboard-controlled language listbox, editor controls, events/dialogs and persisted choice; user content unchanged | Language and Constellations UI checks |
+| Localization | RU/EN labels, dark keyboard-controlled language listbox, editor controls, events/dialogs and persisted choice; user content unchanged | Language and Worlds UI checks |
 | Lifecycle | Flush both save queues and camera state before closing; no remaining application processes | Immediate-close and process-exit checks for Tasks and 3D in packaged EXE |
 | Isolation | Sandbox/context isolation, no renderer Node API, sender checks, validated commands, blocked outgoing HTTP/WS | Existing Electron isolation checks preserved |
 
@@ -54,10 +54,10 @@ The next controls patch adds the shared Orbit listbox to Welcome/Settings langua
 - `node scripts/io-test.cjs` — native clipboard image paste and native File drop; restores previous clipboard.
 - `node scripts/compatibility-test.cjs` — migration and legacy backup restoration.
 - `node scripts/notes-test.cjs` — Notes quick capture, editor with files/labels/pin, blank-note discard, search, keyboard reorder, archive/trash/restore/permanent delete, save on window close, restart and RU/EN.
-- `node scripts/constellations-test.cjs` — 3D camera and sphere drag, hierarchy/links, reading, flat map, independent spaces, favorites/archive, image cleanup, backup/restore and close/restart.
+- `node scripts/worlds-test.cjs` — 3D camera and sphere drag, hierarchy/links, reading, flat map, independent spaces, favorites/archive, image cleanup, backup/restore and close/restart.
 - `node scripts/packaged-test.cjs` — packaged Tasks saves and process termination, always isolated.
 
-Constellations and language scripts accept `ROOM_TEST_EXE`. All supported tests use dedicated `work` directories via `MYWORKSPACE_DATA_DIR`; they never open the user's database for testing.
+Worlds and language scripts accept `ROOM_TEST_EXE`. All supported tests use dedicated `work` directories via `MYWORKSPACE_DATA_DIR`; they never open the user's database for testing.
 
 ## Later stages
 

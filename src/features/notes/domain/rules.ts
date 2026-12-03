@@ -52,3 +52,43 @@ export function assertOneSection(ids: readonly string[], notes: Note[]) {
   if (sections.size > 1)
     throw new Error("Порядок меняется только внутри одного раздела.");
 }
+
+const BLOCKS = new Set([
+  "paragraph",
+  "heading",
+  "codeBlock",
+  "listItem",
+  "blockquote",
+  "horizontalRule",
+]);
+/**
+ * Plain text of a Tiptap document for previews and search: one line per
+ * paragraph, heading or list item, spaces inside a line collapsed. "" if the
+ * document is unreadable.
+ */
+export function plainTextOf(document: string) {
+  type Node = { type?: string; text?: string; content?: Node[] };
+  const lines: string[] = [];
+  let line = "";
+  const visit = (n: Node) => {
+    if (n.type === "text") line += n.text || "";
+    else if (n.type === "hardBreak") line += "\n";
+    const block = n.type !== undefined && BLOCKS.has(n.type);
+    if (block && line) lines.push(line);
+    if (block) line = "";
+    for (const c of n.content || []) visit(c);
+    if (block && line) lines.push(line);
+    if (block) line = "";
+  };
+  try {
+    visit(JSON.parse(document) as Node);
+  } catch {
+    return "";
+  }
+  if (line) lines.push(line);
+  return lines
+    .flatMap((l) => l.split("\n"))
+    .map((l) => l.replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .join("\n");
+}

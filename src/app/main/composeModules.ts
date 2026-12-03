@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import {
-  SqliteConstellationsRepository,
-  constellationReferences,
-  validateConstellationBackup,
-} from "../../features/constellations/infrastructure/SqliteConstellationsRepository";
-import { ConstellationsService } from "../../features/constellations/application/service";
+  SqliteWorldsRepository,
+  worldReferences,
+  validateWorldBackup,
+} from "../../features/worlds/infrastructure/SqliteWorldsRepository";
+import { WorldsService } from "../../features/worlds/application/service";
 import {
   SqliteNotesRepository,
   noteReferences,
@@ -18,8 +18,8 @@ import type { FileReferenceSource } from "../../platform/files/main/references";
 export const fileReferenceSources: readonly FileReferenceSource[] = [
   { references: taskFileReferences, validate: () => {} },
   {
-    references: constellationReferences,
-    validate: validateConstellationBackup,
+    references: worldReferences,
+    validate: validateWorldBackup,
   },
   { references: noteReferences, validate: validateNotesBackup },
 ];
@@ -29,16 +29,13 @@ export function composeModules(
   log: (error: unknown) => void,
 ) {
   const files = new LocalFileStorage(dataDir, log),
-    repository = new SqliteConstellationsRepository(db);
+    repository = new SqliteWorldsRepository(db);
   return {
     files,
-    constellations: new ConstellationsService(
-      repository,
-      files,
-      randomUUID,
-      () => new Date().toISOString(),
+    worlds: new WorldsService(repository, files, randomUUID, () =>
+      new Date().toISOString(),
     ),
-    // Created after Constellations: Notes migrate schema 2 → 3.
+    // Created after Worlds: Notes migrate schema 2 → 3.
     notes: new NotesService(
       new SqliteNotesRepository(db),
       files,

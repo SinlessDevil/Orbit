@@ -1,7 +1,7 @@
 // Tasks use cases: validates each command against the public contract, applies
 // the rules (handlers in ./commands), and persists through the TasksRepository
 // port inside one transaction. No SQL here.
-import type { Attachment, Card, Snapshot } from "../../../shared/types";
+import type { Attachment, Card, Snapshot } from "../model";
 import type { ImportedFile } from "../../../platform/files/contracts";
 import {
   cardIdSchema,

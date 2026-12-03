@@ -6,7 +6,7 @@ import { useTranslator } from "../platform/localization/presentation/LanguagePro
 import { BrandMark } from "./BrandMark";
 import { SidebarOrbit } from "./OrbitBackdrop";
 
-export type WorkspaceMode = "tasks" | "notes" | "constellations";
+export type WorkspaceMode = "tasks" | "notes" | "worlds";
 
 export function AppSidebar({
   mode,
@@ -57,11 +57,11 @@ export function AppSidebar({
         </button>
         <button
           type="button"
-          aria-pressed={mode === "constellations"}
-          onClick={() => onMode("constellations")}
+          aria-pressed={mode === "worlds"}
+          onClick={() => onMode("worlds")}
         >
           <Orbit size={14} />
-          {translateText("Созвездия")}
+          {translateText("Миры")}
         </button>
       </nav>
       {children}

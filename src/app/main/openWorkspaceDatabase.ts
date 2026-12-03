@@ -1,5 +1,5 @@
 // Opens the shared local SQLite database and its storage folders. Both Tasks
-// and Constellations repositories receive this connection from the composition root.
+// and Worlds repositories receive this connection from the composition root.
 import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
 import path from "node:path";

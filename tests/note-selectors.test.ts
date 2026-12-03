@@ -9,6 +9,7 @@ import {
   selectNotes,
   viewCounts,
 } from "../src/features/notes/presentation/noteSelectors";
+import { plainTextOf } from "../src/features/notes/domain/rules";
 
 let seq = 0;
 function note(patch: Partial<Note> = {}): Note {
@@ -83,4 +84,27 @@ test("Preview text is cut on a word boundary", () => {
   assert.ok(preview.endsWith("…"));
   assert.ok(preview.length <= 51);
   assert.ok(!preview.includes("wo…"));
+});
+
+test("Plain text keeps one line per paragraph and list item", () => {
+  const document = JSON.stringify({
+    type: "doc",
+    content: [
+      { type: "heading", content: [{ type: "text", text: "Книги" }] },
+      {
+        type: "bulletList",
+        content: ["Дюна", "Гиперион"].map((text) => ({
+          type: "listItem",
+          content: [{ type: "paragraph", content: [{ type: "text", text }] }],
+        })),
+      },
+      { type: "paragraph" },
+      {
+        type: "paragraph",
+        content: [{ type: "text", text: "  много   пробелов " }],
+      },
+    ],
+  });
+  assert.equal(plainTextOf(document), "Книги\nДюна\nГиперион\nмного пробелов");
+  assert.equal(plainTextOf("not json"), "");
 });

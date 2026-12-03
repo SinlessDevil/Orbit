@@ -64,7 +64,7 @@ fs.mkdirSync(folder, { recursive: true });
     assert.equal(saved.prepare("PRAGMA user_version").get().user_version, 1);
     saved.close();
     await page.evaluate(async () => {
-      await window.constellations.execute({
+      await window.worlds.execute({
         type: "space.create",
         title: "Current ideas",
       });
@@ -81,7 +81,7 @@ fs.mkdirSync(folder, { recursive: true });
     }, backup);
     assert.equal(await page.evaluate(() => window.workspace.restore()), true);
     const tasks = await page.evaluate(() => window.workspace.load()),
-      ideas = await page.evaluate(() => window.constellations.load());
+      ideas = await page.evaluate(() => window.worlds.load());
     assert.equal(tasks.cards[0].id, cardId);
     assert.equal(tasks.boards.length, 1);
     assert.equal(ideas.spaces.length, 0);

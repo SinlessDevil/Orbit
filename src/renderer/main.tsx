@@ -1,5 +1,5 @@
 // Renderer composition root: loads the workspace, wires shell state (mode,
-// panels, prompts, toasts) and composes the Tasks, Notes and Constellations
+// panels, prompts, toasts) and composes the Tasks, Notes and Worlds
 // systems.
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -9,10 +9,10 @@ import { SaveCoordinator } from "../app/presentation/SaveCoordinator";
 import { PromptDialog, usePrompt } from "../app/presentation/PromptDialog";
 import { Toast } from "../app/presentation/Toast";
 import { WorkspaceArchiveAction } from "../app/presentation/WorkspaceArchiveAction";
-import { ConstellationsSidebar } from "../features/constellations/ui/ConstellationsSidebar";
+import { WorldsSidebar } from "../features/worlds/ui/WorldsSidebar";
 import { NotesSidebar } from "../features/notes/ui/NotesSidebar";
 import { NotesWorkspace } from "../features/notes/ui/NotesWorkspace";
-import { ConstellationsWorkspace } from "../features/constellations/ui/ConstellationsWorkspace";
+import { WorldsWorkspace } from "../features/worlds/ui/WorldsWorkspace";
 import { useTasksController } from "../features/tasks/presentation/useTasksController";
 import { useBoardNavigation } from "../features/tasks/presentation/useBoardNavigation";
 import { WorkspaceContext } from "../features/tasks/presentation/TasksContext";
@@ -125,7 +125,7 @@ function App() {
         language={data.settings.language}
         interactions={{ ask: prompts.ask, notify }}
         saves={saves}
-        constellationsActive={started && mode === "constellations"}
+        worldsActive={started && mode === "worlds"}
         notesActive={started && mode === "notes"}
         resetVersion={resetVersion}
       >
@@ -161,13 +161,13 @@ function App() {
               ) : mode === "notes" ? (
                 <NotesSidebar />
               ) : (
-                <ConstellationsSidebar />
+                <WorldsSidebar />
               )}
             </AppSidebar>
             <div className="workspace-main">
-              {mode !== "constellations" && <OrbitBackdrop />}
-              {mode === "constellations" ? (
-                <ConstellationsWorkspace />
+              {mode !== "worlds" && <OrbitBackdrop />}
+              {mode === "worlds" ? (
+                <WorldsWorkspace />
               ) : mode === "notes" ? (
                 <NotesWorkspace />
               ) : (

@@ -1,13 +1,9 @@
-import { useDialogLayer } from "../../../../app/presentation/useDialogLayer";
-import { ExternalLink, Image, Paperclip, Plus, X } from "lucide-react";
-import type { Attachment } from "../../../../shared/types";
+import { Image, Paperclip, Plus } from "lucide-react";
+import type { Attachment } from "../../model";
 import type { CardEditor } from "../../presentation/useCardEditor";
 import { useTranslator as useT } from "../../../../platform/localization/presentation/LanguageProvider";
 import { formatBytes as bytes } from "../../../../platform/localization/format";
-import {
-  mediaUrl as media,
-  thumbnailUrl,
-} from "../../../../platform/files/presentation/media";
+import { thumbnailUrl } from "../../../../platform/files/presentation/media";
 import { useWorkspace } from "../../presentation/TasksContext";
 import { useState } from "react";
 import { isHtmlPreviewable } from "../../../../platform/preview/contracts";
@@ -148,45 +144,5 @@ export function AttachmentsSection({
         </button>
       </div>
     </section>
-  );
-}
-export function ImageViewer({
-  attachment: viewer,
-  onClose,
-  onOpenExternal,
-}: {
-  attachment: Attachment;
-  onClose: () => void;
-  onOpenExternal: (id: string) => void;
-}) {
-  const translateText = useT();
-  const layer = useDialogLayer(onClose);
-  return (
-    <div
-      ref={layer as React.RefObject<HTMLDivElement>}
-      className="lightbox"
-      role="dialog"
-      aria-label={translateText("Просмотр изображения")}
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <header>
-        <span>{viewer.name}</span>
-        <button type="button" onClick={() => onOpenExternal(viewer.id)}>
-          <ExternalLink size={15} />
-          {translateText("Открыть в Windows")}
-        </button>
-        <button
-          type="button"
-          className="icon-button"
-          aria-label={translateText("Закрыть изображение")}
-          onClick={() => onClose()}
-        >
-          <X size={20} />
-        </button>
-      </header>
-      <img src={media(viewer.blobHash, false)} alt={viewer.name} />
-    </div>
   );
 }

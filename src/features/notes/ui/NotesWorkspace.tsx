@@ -1,16 +1,16 @@
 // Notes main area: location bar, toolbar (search, layout, new note), quick
 // capture, the note sections and the open note editor.
 import {
-  Check,
   LayoutGrid,
   List,
-  LoaderCircle,
   NotebookPen,
   Plus,
   Search,
   Trash2,
   X,
 } from "lucide-react";
+import { WorkspaceTopbar } from "../../../app/presentation/WorkspaceTopbar";
+import { SectionLoading } from "../../../app/presentation/SectionLoading";
 import { useNotesModel } from "../presentation/NotesProvider";
 import { useTranslator } from "../../../platform/localization/presentation/LanguageProvider";
 import { NoteGrid } from "./NoteGrid";
@@ -35,43 +35,18 @@ export function NotesWorkspace() {
   const live = view.kind === "all" || view.kind === "label";
   return (
     <>
-      <header className="workspace-topbar">
-        <div className="workspace-location">
-          <NotebookPen size={16} />
-          {t("Заметки")}
-          <span>/</span>
-          <span>{viewTitle}</span>
-        </div>
-        <div className="autosave-state" role="status">
-          {vm.pending ? (
-            <>
-              <LoaderCircle size={13} className="spinner" />
-              {t("Сохранение…")}
-            </>
-          ) : (
-            <>
-              <Check size={13} />
-              {t("Сохранено на компьютере")}
-            </>
-          )}
-        </div>
-      </header>
+      <WorkspaceTopbar
+        icon={<NotebookPen size={16} />}
+        section={t("Заметки")}
+        item={viewTitle}
+        pending={vm.pending}
+      />
       {!vm.loaded ? (
-        <div className="const-loading notes-loading" role="status">
-          {vm.error ? (
-            <>
-              <span>{vm.error}</span>
-              <button type="button" onClick={vm.actions.retryLoad}>
-                {t("Повторить")}
-              </button>
-            </>
-          ) : (
-            <>
-              <LoaderCircle className="spinner" size={19} />
-              {t("Открываем заметки…")}
-            </>
-          )}
-        </div>
+        <SectionLoading
+          label={t("Открываем заметки…")}
+          error={vm.error}
+          onRetry={vm.actions.retryLoad}
+        />
       ) : (
         <div className="notes-workspace">
           <div className="board-toolbar notes-toolbar">
@@ -80,7 +55,7 @@ export function NotesWorkspace() {
             </div>
             <div className="board-tools">
               <div
-                className="segmented"
+                className="notes-layout-switch"
                 role="group"
                 aria-label={t("Вид заметок")}
               >

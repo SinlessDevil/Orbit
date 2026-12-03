@@ -3,7 +3,7 @@
 // write waits for pending saves first; errors become notifications. The
 // panel only renders this state and calls these actions.
 import { useCallback, useEffect, useState } from "react";
-import type { StorageStats } from "../../shared/types";
+import type { StorageStats } from "../../platform/files/contracts";
 import { useSaveCoordinator } from "./SaveCoordinator";
 import type { AppInteractions } from "./interactions";
 
@@ -51,7 +51,7 @@ export function useStorageActions({
         title: t("Очистить неиспользуемые вложения?"),
         confirm: true,
         description: t(
-          "Будут удалены только файлы, которые не используются в задачах и созвездиях, включая архив и шаблоны.",
+          "Будут удалены только файлы, которые не используются в задачах, заметках и мирах, включая архив, корзину и шаблоны.",
         ),
         submit: t("Очистить"),
       });

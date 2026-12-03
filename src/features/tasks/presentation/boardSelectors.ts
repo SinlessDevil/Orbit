@@ -1,6 +1,6 @@
 // Pure board selectors: what the board screen shows for a snapshot and filter.
 // No React here, so these are unit-tested directly.
-import type { Card, Snapshot } from "../../../shared/types";
+import type { Card, Snapshot } from "../model";
 import { documentText } from "../../../platform/text/document";
 
 export interface BoardFilter {

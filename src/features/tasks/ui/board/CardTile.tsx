@@ -13,7 +13,7 @@ import {
   Paperclip,
   Pencil,
 } from "lucide-react";
-import type { Card } from "../../../../shared/types";
+import type { Card } from "../../model";
 import { useTranslator as useT } from "../../../../platform/localization/presentation/LanguageProvider";
 import { thumbnailUrl } from "../../../../platform/files/presentation/media";
 import { formatShortDate as shortDate } from "../../../../platform/localization/format";

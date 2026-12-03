@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { openTasks } from "./helpers/openTasks";
-import { ConstellationsService } from "../src/features/constellations/application/service";
-import { SqliteConstellationsRepository } from "../src/features/constellations/infrastructure/SqliteConstellationsRepository";
+import { WorldsService } from "../src/features/worlds/application/service";
+import { SqliteWorldsRepository } from "../src/features/worlds/infrastructure/SqliteWorldsRepository";
 import { NotesService } from "../src/features/notes/application/service";
 import {
   SqliteNotesRepository,
@@ -32,7 +32,7 @@ const doc = (text: string) =>
   });
 function open(directory: string) {
   const store = openTasks(directory);
-  new SqliteConstellationsRepository(store.db);
+  new SqliteWorldsRepository(store.db);
   const notes = new NotesService(
     new SqliteNotesRepository(store.db),
     files,
@@ -53,12 +53,12 @@ const create = (
   return id;
 };
 
-test("Migration 2 → 3 keeps Tasks and Constellations; notes survive reopening", () => {
+test("Migration 2 → 3 keeps Tasks and Worlds; notes survive reopening", () => {
   const directory = path.resolve("work", "notes-migration-" + randomUUID());
   const first = openTasks(directory);
   const boards = first.apply("board.create", { title: "Keep tasks" }).boards;
-  const ideas = new ConstellationsService(
-    new SqliteConstellationsRepository(first.db),
+  const ideas = new WorldsService(
+    new SqliteWorldsRepository(first.db),
     files,
     randomUUID,
     () => new Date().toISOString(),
@@ -77,8 +77,8 @@ test("Migration 2 → 3 keeps Tasks and Constellations; notes survive reopening"
   const again = open(directory);
   assert.deepEqual(again.store.snapshot().boards, boards);
   assert.deepEqual(
-    new ConstellationsService(
-      new SqliteConstellationsRepository(again.store.db),
+    new WorldsService(
+      new SqliteWorldsRepository(again.store.db),
       files,
       randomUUID,
       () => "",

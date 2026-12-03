@@ -21,7 +21,7 @@ fs.mkdirSync(out, { recursive: true });
     const page = await app.firstWindow();
     await page.getByRole("button", { name: "Начать", exact: true }).waitFor();
     const id = await page.evaluate(async () => {
-      const s = await window.constellations.execute({
+      const s = await window.worlds.execute({
         type: "space.create",
         title: "Проверка звёздного фона",
       });
@@ -30,7 +30,7 @@ fs.mkdirSync(out, { recursive: true });
     async function capture(name, position, target) {
       await page.evaluate(
         ({ id, position, target }) =>
-          window.constellations.execute({
+          window.worlds.execute({
             type: "space.view",
             id,
             camera: { position, target },
@@ -39,9 +39,7 @@ fs.mkdirSync(out, { recursive: true });
       );
       await page.reload();
       await page.getByRole("button", { name: "Начать", exact: true }).click();
-      await page
-        .getByRole("button", { name: "Созвездия", exact: true })
-        .click();
+      await page.getByRole("button", { name: "Миры", exact: true }).click();
       const canvas = page.locator('[data-testid="space-3d"] canvas');
       await canvas.waitFor();
       await page.waitForTimeout(800);
@@ -49,7 +47,7 @@ fs.mkdirSync(out, { recursive: true });
         path: path.join(out, name + ".png"),
         // Overlaid labels/buttons must not count as bright star pixels.
         style:
-          ".const-label-layer, .const-camera-controls, .const-navigation-hint { visibility: hidden !important; }",
+          ".world-label-layer, .world-camera-controls, .world-navigation-hint { visibility: hidden !important; }",
       });
       return png.toString("base64");
     }

@@ -11,11 +11,11 @@ import {
   assertOneSection,
   isBlank,
   noteState,
+  plainTextOf,
   topPosition,
 } from "../domain/rules";
 import {
   EMPTY_RICH_DOCUMENT,
-  documentText,
   richDocument,
 } from "../../../platform/text/document";
 
@@ -88,11 +88,6 @@ const schemas = z.discriminatedUnion("type", [
     })
     .strict(),
 ]);
-
-/** Searchable text of a document, whitespace collapsed. */
-function plainTextOf(document: string) {
-  return documentText(document).replace(/\s+/g, " ").trim();
-}
 
 export class NotesService {
   constructor(

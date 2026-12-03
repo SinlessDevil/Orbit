@@ -15,9 +15,28 @@
 .notes-toolbar .board-tools {
   gap: 10px;
 }
-.notes-toolbar .segmented > button {
-  min-width: 34px;
+.notes-layout-switch {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--mat-control-bg);
+  box-shadow: var(--mat-control-shadow);
+}
+.notes-layout-switch > button {
+  min-width: 32px;
+  min-height: 30px;
+  padding: 0 8px;
   justify-content: center;
+  border-color: transparent;
+  background: transparent;
+  color: var(--gray-14);
+}
+.notes-layout-switch > button[aria-pressed="true"] {
+  background: var(--mat-accent-bg);
+  box-shadow: var(--mat-accent-shadow);
+  color: var(--gray-18);
 }
 .notes-hint {
   color: var(--muted);
@@ -130,7 +149,6 @@
   position: absolute;
   inset: 0 auto 0 0;
   width: 3px;
-  background: var(--note-edge, transparent);
 }
 .note-card-cover {
   max-height: 190px;
@@ -345,53 +363,11 @@
     0 0 0 4px var(--accent);
 }
 
-/* Color palette: one set of variables per note color. */
-.note-tint-sage,
-.note-color-sage,
-.note-swatch-sage {
-  --tint-dot: var(--green-12);
-  --tint-bg: var(--green-05);
-  --tint-text: var(--green-16);
+/* Note colors use the shared tints (01-tints.css): a colored left edge. */
+.note-card::before {
+  background: var(--tint-dot, transparent);
 }
-.note-tint-blue,
-.note-color-blue,
-.note-swatch-blue {
-  --tint-dot: var(--blue-07);
-  --tint-bg: var(--blue-02);
-  --tint-text: var(--blue-09);
-}
-.note-tint-violet,
-.note-color-violet,
-.note-swatch-violet {
-  --tint-dot: var(--violet-04);
-  --tint-bg: var(--violet-01);
-  --tint-text: var(--violet-02);
-}
-.note-tint-amber,
-.note-color-amber,
-.note-swatch-amber {
-  --tint-dot: var(--amber-03);
-  --tint-bg: var(--amber-02);
-  --tint-text: var(--amber-05);
-}
-.note-tint-rose,
-.note-color-rose,
-.note-swatch-rose {
-  --tint-dot: var(--red-04);
-  --tint-bg: var(--red-02);
-  --tint-text: var(--red-06);
-}
-svg.note-tint-sage,
-svg.note-tint-blue,
-svg.note-tint-violet,
-svg.note-tint-amber,
-svg.note-tint-rose {
-  color: var(--tint-dot);
-}
-.note-card[class*="note-color-"]:not(.note-color-default) {
-  --note-edge: var(--tint-dot);
-}
-.note-swatch-default {
+.notes-swatch.tint-default {
   background: transparent;
   border-style: dashed;
   border-color: var(--gray-12);

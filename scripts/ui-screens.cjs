@@ -71,14 +71,14 @@ fs.mkdirSync(out, { recursive: true });
       .waitFor();
     await shot("3-card");
     await page.keyboard.press("Escape");
-    await page.getByRole("button", { name: "Созвездия", exact: true }).click();
+    await page.getByRole("button", { name: "Миры", exact: true }).click();
     await page
-      .locator(".const-empty")
-      .getByRole("button", { name: "Создать пространство" })
+      .locator(".world-empty")
+      .getByRole("button", { name: "Создать мир" })
       .click();
-    await answer("Новое пространство", "Моя вселенная");
+    await answer("Новый мир", "Моя вселенная");
     await page.locator('[data-testid="space-3d"] canvas').waitFor();
-    await shot("4-constellations");
+    await shot("4-worlds");
     console.log("Screens saved to", out);
   } finally {
     if (app) await app.close();

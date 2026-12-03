@@ -1,7 +1,7 @@
 // Card editor ViewModel: resolves the card's context and exposes its commands.
 // Local drafts (title text, note text) stay in the View; committed changes go
 // through `act` / `enqueue` from the Tasks controller.
-import type { Snapshot } from "../../../shared/types";
+import type { Snapshot } from "../model";
 import type { TasksController } from "./useTasksController";
 
 export interface CardEditorDeps {

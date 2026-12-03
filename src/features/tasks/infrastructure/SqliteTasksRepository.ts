@@ -12,7 +12,7 @@ import type {
   Comment,
   Label,
   Snapshot,
-} from "../../../shared/types";
+} from "../model";
 import type { Language } from "../../../shared/i18n";
 import type { ImportedFile } from "../../../platform/files/contracts";
 import type {

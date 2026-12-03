@@ -19,5 +19,5 @@ Save it in the user's project or `work/mockups/<name>.html` (never in `data/`), 
 ## B. Screenshots of the app
 - Main screens: `npm run build`, then `node scripts/ui-screens.cjs <name>` → `work/screens/<name>/` (welcome, board, card, 3D).
 - Idea space with hubs and images: `node scripts/space-demo.cjs <name>`.
-Both use isolated data directories. Colors come only from `src/renderer/styles/00-tokens.css` and the token block at the top of `constellations.css`.
+Both use isolated data directories. Colors come only from `src/renderer/styles/00-tokens.css` and the token block at the top of `worlds.css`.
 - Compare with the Orbit references: `node scripts/orbit-compare.cjs <name>` seeds a board like `docs/design/orbit/03-tasks.png`, captures Welcome and Tasks at the reference window size and writes `compare-welcome.png` / `compare-tasks.png` (reference | app) to `work/screens/<name>/` (needs Python with Pillow).

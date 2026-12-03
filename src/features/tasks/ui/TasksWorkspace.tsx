@@ -1,12 +1,11 @@
+import { WorkspaceTopbar } from "../../../app/presentation/WorkspaceTopbar";
 import { useTaskShortcuts } from "./board/useTaskShortcuts";
 import { Popover } from "../../../app/presentation/Popover";
 import { Select } from "../../../app/presentation/Select";
 // Tasks main area: location bar, board toolbar and filters, the board itself,
 // or the empty state when no active board exists.
 import {
-  Check,
   LayoutTemplate,
-  LoaderCircle,
   MoreHorizontal,
   PanelsTopLeft,
   Plus,
@@ -14,7 +13,7 @@ import {
   Star,
   X,
 } from "lucide-react";
-import type { Board } from "../../../shared/types";
+import type { Board } from "../model";
 import { cardCount } from "../../../shared/i18n";
 import { useTranslator as useT } from "../../../platform/localization/presentation/LanguageProvider";
 import { useWorkspace } from "../presentation/TasksContext";
@@ -47,31 +46,12 @@ export function TasksWorkspace({
   useTaskShortcuts(() => onFilter({ search: "", status: "all", labelId: "" }));
   return (
     <>
-      <header className="workspace-topbar">
-        <div className="workspace-location">
-          <PanelsTopLeft size={16} />
-          {translateText("Доски")}
-          {board && (
-            <>
-              <span>/</span>
-              <span>{board.title}</span>
-            </>
-          )}
-        </div>
-        <div className="autosave-state" role="status">
-          {pending ? (
-            <>
-              <LoaderCircle size={13} className="spinner" />
-              {translateText("Сохранение\u2026")}
-            </>
-          ) : (
-            <>
-              <Check size={13} />
-              {translateText("Сохранено на компьютере")}
-            </>
-          )}
-        </div>
-      </header>
+      <WorkspaceTopbar
+        icon={<PanelsTopLeft size={16} />}
+        section={translateText("Доски")}
+        item={board?.title}
+        pending={pending}
+      />
       {board ? (
         <>
           <div className="board-toolbar">

@@ -1,7 +1,7 @@
 // Tasks navigation ViewModel: which board and card are open, board filters,
 // and board creation. Committed choices (last board) go through commands.
 import { useState } from "react";
-import type { Snapshot } from "../../../shared/types";
+import type { Snapshot } from "../model";
 import type { AskOptions } from "../../../app/presentation/interactions";
 import type { TasksController } from "./useTasksController";
 import type { BoardFilter } from "./boardSelectors";

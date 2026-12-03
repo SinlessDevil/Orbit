@@ -16,7 +16,7 @@ import {
   MoreHorizontal,
   Plus,
 } from "lucide-react";
-import type { BoardList, Card } from "../../../../shared/types";
+import type { BoardList, Card } from "../../model";
 import { useTranslator as useT } from "../../../../platform/localization/presentation/LanguageProvider";
 import { useWorkspace } from "../../presentation/TasksContext";
 import { CardTile } from "./CardTile";

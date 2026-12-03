@@ -1,6 +1,6 @@
 // Read model: the committed Tasks state sent to the renderer after each command.
 import type { DatabaseSync } from "node:sqlite";
-import type { Snapshot } from "../../../shared/types";
+import type { Snapshot } from "../model";
 import type { Language } from "../../../shared/i18n";
 
 // SQLite rows are untyped; this is the single boundary where they become a Snapshot.

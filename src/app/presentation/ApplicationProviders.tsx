@@ -5,14 +5,14 @@ import {
   SaveCoordinatorProvider,
   type SaveCoordinator,
 } from "./SaveCoordinator";
-import { ConstellationsProvider } from "../../features/constellations/presentation/ConstellationsProvider";
+import { WorldsProvider } from "../../features/worlds/presentation/WorldsProvider";
 import { NotesProvider } from "../../features/notes/presentation/NotesProvider";
 import type { Language } from "../../shared/i18n";
 export function ApplicationProviders({
   language,
   interactions,
   saves,
-  constellationsActive,
+  worldsActive,
   notesActive,
   resetVersion,
   children,
@@ -20,7 +20,7 @@ export function ApplicationProviders({
   language: Language;
   interactions: AppInteractions;
   saves: SaveCoordinator;
-  constellationsActive: boolean;
+  worldsActive: boolean;
   notesActive: boolean;
   resetVersion: number;
   children: ReactNode;
@@ -29,14 +29,11 @@ export function ApplicationProviders({
     <LanguageProvider language={language}>
       <InteractionProvider value={interactions}>
         <SaveCoordinatorProvider value={saves}>
-          <ConstellationsProvider
-            active={constellationsActive}
-            key={resetVersion}
-          >
+          <WorldsProvider active={worldsActive} key={resetVersion}>
             <NotesProvider active={notesActive} key={resetVersion}>
               {children}
             </NotesProvider>
-          </ConstellationsProvider>
+          </WorldsProvider>
         </SaveCoordinatorProvider>
       </InteractionProvider>
     </LanguageProvider>

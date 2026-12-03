@@ -110,13 +110,13 @@ async function pauseCommand(op, fail = false) {
       .getByRole("button", { name: "Закрыть окно", exact: true })
       .click();
     await settings.waitFor({ state: "hidden" });
-    await page.getByRole("button", { name: "Созвездия", exact: true }).click();
+    await page.getByRole("button", { name: "Миры", exact: true }).click();
     await page
-      .locator(".const-empty")
-      .getByRole("button", { name: "Создать пространство" })
+      .locator(".world-empty")
+      .getByRole("button", { name: "Создать мир" })
       .click();
     const prompt = page.getByRole("dialog", {
-      name: "Новое пространство",
+      name: "Новый мир",
       exact: true,
     });
     await prompt.getByRole("textbox").fill("Quick ideas");
@@ -140,7 +140,7 @@ async function pauseCommand(op, fail = false) {
     await settings.waitFor({ state: "hidden" });
     await page.getByRole("button", { name: "Задачи", exact: true }).click();
     console.log(
-      "PASS: Settings RU/EN and matching sidebar geometry in Tasks/Constellations",
+      "PASS: Settings RU/EN and matching sidebar geometry in Tasks/Worlds",
     );
 
     const first = page.getByRole("region", {

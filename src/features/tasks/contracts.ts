@@ -3,7 +3,7 @@
 // renderer gets compile-time checking of names and payloads from the same source.
 import { z } from "zod";
 import { richDocument } from "../../platform/text/document";
-import { LABEL_COLORS } from "../../shared/types";
+import { LABEL_COLORS } from "./model";
 
 const id = z.string().uuid();
 const title = z

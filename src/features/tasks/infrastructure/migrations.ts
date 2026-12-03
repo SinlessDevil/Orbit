@@ -1,4 +1,4 @@
-// Tasks schema migrations. Schema 2 (Constellations tables) and schema 3
+// Tasks schema migrations. Schema 2 (Worlds tables) and schema 3
 // (Notes tables) are applied by those systems' repositories; this file owns
 // the Tasks tables only.
 import type { DatabaseSync } from "node:sqlite";

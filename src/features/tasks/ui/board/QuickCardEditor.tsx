@@ -6,7 +6,7 @@ import { useTranslator } from "../../../../platform/localization/presentation/La
 import { useWorkspace } from "../../presentation/TasksContext";
 import { activeCards, activeLists } from "../../presentation/boardSelectors";
 import { LabelPicker } from "../card-editor/LabelsSection";
-import type { Card } from "../../../../shared/types";
+import type { Card } from "../../model";
 
 /** Explicit move/copy works with a keyboard and across boards, independent of DnD. */
 export function QuickCardEditor({

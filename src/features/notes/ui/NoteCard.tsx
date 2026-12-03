@@ -62,7 +62,7 @@ export function NoteCard({
   return (
     <article
       className={
-        "note-card note-color-" +
+        "note-card tint-" +
         note.color +
         (dragging ? " is-dragging" : "") +
         (state === "trashed" ? " is-trashed" : "")
@@ -102,7 +102,7 @@ export function NoteCard({
         )}
         <div className="note-card-meta">
           {labelsOf(note, vm.data.labels).map((l) => (
-            <span className={"note-chip note-tint-" + l.color} key={l.id}>
+            <span className={"note-chip tint-" + l.color} key={l.id}>
               {l.name}
             </span>
           ))}

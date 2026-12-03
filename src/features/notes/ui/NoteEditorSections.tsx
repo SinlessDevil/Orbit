@@ -3,14 +3,12 @@
 import { useEffect, useState } from "react";
 import {
   Check,
-  ExternalLink,
   FileCode2,
   Image as ImageIcon,
   Palette,
   Paperclip,
   Tag,
   Trash2,
-  X,
 } from "lucide-react";
 import { NOTE_COLORS, type Note, type NoteAttachment } from "../contracts";
 import { useNotesModel } from "../presentation/NotesProvider";
@@ -20,11 +18,9 @@ import {
   useTranslator,
 } from "../../../platform/localization/presentation/LanguageProvider";
 import { formatBytes } from "../../../platform/localization/format";
-import {
-  mediaUrl,
-  thumbnailUrl,
-} from "../../../platform/files/presentation/media";
+import { thumbnailUrl } from "../../../platform/files/presentation/media";
 import { isHtmlPreviewable } from "../../../platform/preview/contracts";
+import { ImageLightbox } from "../../../platform/files/ui/ImageLightbox";
 import { HtmlPreviewDialog } from "../../../platform/preview/ui/HtmlPreviewDialog";
 import { colorName } from "./noteColors";
 
@@ -46,7 +42,7 @@ export function NoteColorPicker({ note }: { note: Note }) {
           <button
             type="button"
             key={c}
-            className={"notes-swatch note-swatch-" + c}
+            className={"notes-swatch tint-" + c}
             aria-label={t(colorName[c])}
             title={t(colorName[c])}
             aria-pressed={note.color === c}
@@ -91,7 +87,7 @@ export function NoteLabelPicker({ note }: { note: Note }) {
             aria-checked={selected.includes(l.id)}
             onClick={() => toggle(l.id)}
           >
-            <span className={"note-chip note-tint-" + l.color}>{l.name}</span>
+            <span className={"note-chip tint-" + l.color}>{l.name}</span>
             {selected.includes(l.id) && <Check size={14} />}
           </button>
         ))}
@@ -204,34 +200,12 @@ export function NoteAttachments({
         </div>
       )}
       {viewer && (
-        <div
-          className="lightbox"
-          role="dialog"
-          aria-label={t("Просмотр изображения")}
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setViewer(null);
-          }}
-        >
-          <header>
-            <span>{viewer.name}</span>
-            <button
-              type="button"
-              onClick={() => void vm.actions.openAttachment(viewer.id)}
-            >
-              <ExternalLink size={15} />
-              {t("Открыть в Windows")}
-            </button>
-            <button
-              type="button"
-              className="icon-button"
-              aria-label={t("Закрыть изображение")}
-              onClick={() => setViewer(null)}
-            >
-              <X size={20} />
-            </button>
-          </header>
-          <img src={mediaUrl(viewer.hash, false)} alt={viewer.name} />
-        </div>
+        <ImageLightbox
+          hash={viewer.hash}
+          name={viewer.name}
+          onClose={() => setViewer(null)}
+          onOpenExternal={() => void vm.actions.openAttachment(viewer.id)}
+        />
       )}
       {preview && (
         <HtmlPreviewDialog

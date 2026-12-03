@@ -1,0 +1,118 @@
+/* Worlds: map view (React Flow) stars, handles and controls.
+   Imported after worlds-space.css. */
+.world-map-star {
+  width: 174px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  cursor: grab;
+  color: var(--space-blue-19);
+}
+.world-map-orb {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--planet-color);
+  box-shadow:
+    0 0 13px var(--planet-color),
+    0 0 0 10px color-mix(in srgb, var(--planet-color) 8%, transparent);
+}
+.world-map-orb.root {
+  width: 48px;
+  height: 48px;
+}
+.world-map-star.selected .world-map-orb {
+  outline: 1px solid var(--planet-color);
+  outline-offset: 9px;
+}
+.world-map-star > strong {
+  font-weight: 500;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  text-shadow: 0 2px 5px var(--space-blue-01);
+}
+.world-map-star > span:last-child {
+  font-size: 11px;
+  color: var(--space-blue-15);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.world-map-star > img {
+  width: 120px;
+  max-height: 80px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid var(--space-blue-10);
+}
+.world-map-star .react-flow__handle {
+  width: 8px;
+  height: 8px;
+  background: var(--space-blue-14);
+  border-color: var(--space-blue-18);
+  opacity: 0.45;
+}
+.world-map-star:hover .react-flow__handle {
+  opacity: 1;
+}
+.world-map-canvas .react-flow {
+  background:
+    radial-gradient(ellipse at center, var(--space-tint-03), transparent 70%),
+    radial-gradient(circle, var(--space-tint-08) 0 1px, transparent 1px);
+  background-color: var(--space-blue-02);
+  background-size:
+    auto,
+    137px 149px;
+}
+.world-map-canvas .react-flow__controls {
+  bottom: 30px;
+  background: var(--space-blue-05);
+  border: 1px solid var(--space-blue-09);
+  box-shadow: none;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.world-map-canvas .react-flow__controls button {
+  border: 0;
+  border-radius: 0;
+  background: var(--space-blue-05);
+  color: var(--space-blue-18);
+  fill: var(--space-blue-18);
+}
+/* Map view: stars as Glass Card tiles with the branch color on the edge. */
+.world-map-star {
+  padding: 12px 10px 10px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background:
+    radial-gradient(
+        90% 60% at 50% 0,
+        color-mix(in srgb, var(--planet-color) 12%, transparent),
+        transparent 70%
+      )
+      padding-box,
+    linear-gradient(var(--space-blue-03), var(--space-blue-03)) padding-box,
+    linear-gradient(
+        160deg,
+        color-mix(in srgb, var(--planet-color) 55%, transparent),
+        var(--frost-02) 50%,
+        var(--frost-03)
+      )
+      border-box;
+  box-shadow: var(--mat-card-shadow);
+}
+.world-map-star.selected {
+  box-shadow:
+    var(--mat-card-shadow),
+    0 0 22px color-mix(in srgb, var(--planet-color) 30%, transparent);
+}
+.world-map-canvas .react-flow__controls {
+  background: var(--mat-control-bg);
+  border: 1px solid transparent;
+  box-shadow: var(--mat-control-shadow);
+  border-radius: 10px;
+}
+.world-map-canvas .react-flow__controls button {
+  background: transparent;
+}

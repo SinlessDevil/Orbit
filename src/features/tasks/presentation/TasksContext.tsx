@@ -1,6 +1,6 @@
 // Tasks context: the committed snapshot plus commands, provided by App to Tasks views.
 import { createContext, useContext } from "react";
-import type { Snapshot } from "../../../shared/types";
+import type { Snapshot } from "../model";
 import type { TasksCommandInput, TasksCommandName } from "../contracts";
 import type { AskOptions } from "../../../app/presentation/interactions";
 export type { AskOptions } from "../../../app/presentation/interactions";

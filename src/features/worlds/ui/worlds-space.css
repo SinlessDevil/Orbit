@@ -1,0 +1,294 @@
+/* Worlds: empty state, map view stars, projected 3D labels and
+   floating images. Imported after worlds-inspector.css. */
+.world-empty {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  text-align: center;
+  background:
+    radial-gradient(ellipse at 50% 40%, var(--space-tint-05), transparent 65%),
+    var(--space-blue-02);
+  padding: 40px;
+}
+.world-empty-orbit {
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  border: 1px solid var(--space-violet-05);
+  border-radius: 25px;
+  background: var(--space-violet-02);
+  color: var(--space-violet-09);
+  margin-bottom: 30px;
+  box-shadow: 0 0 85px var(--space-tint-07);
+}
+.world-empty .eyebrow {
+  color: var(--space-violet-07);
+  letter-spacing: 1.6px;
+}
+.world-empty h1 {
+  font-weight: 500;
+  font-size: 28px;
+  letter-spacing: -0.8px;
+  margin-top: 14px;
+  color: var(--space-violet-12);
+}
+.world-empty p {
+  max-width: 450px;
+  font-size: 13px;
+  line-height: 1.85;
+  color: var(--space-blue-14);
+  margin: 17px 0 26px;
+}
+.world-empty > .primary {
+  background: var(--space-violet-10);
+  color: var(--space-violet-01);
+  border-color: var(--space-violet-10);
+  padding: 10px 16px;
+}
+.world-loading,
+.world-3d-error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  flex: 1;
+  height: 100%;
+  color: var(--space-blue-15);
+  font-size: 13px;
+  background: var(--space-blue-02);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (max-width: 1150px) {
+  .world-stage.has-reader {
+    grid-template-columns: minmax(0, 1fr) 335px;
+  }
+  .world-heading h1 {
+    max-width: 240px;
+    font-size: 21px;
+  }
+  .world-toolbar {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+  .world-map-toolbar {
+    padding-left: 18px;
+    padding-right: 18px;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .world-breadcrumbs {
+    flex-basis: 100%;
+  }
+  .world-reader-content {
+    padding: 14px;
+  }
+  .world-toolbar-actions {
+    gap: 6px;
+  }
+  .world-outline-toggle {
+    font-size: 10px;
+  }
+  .world-search-wrap {
+    flex: 1;
+    min-width: 160px;
+  }
+  .world-navigation-hint {
+    font-size: 9px;
+  }
+}
+
+.world-planet-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  max-width: 190px;
+  min-width: 80px;
+  min-height: 25px;
+  padding: 5px 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--space-blue-19);
+  text-align: center;
+  text-shadow: 0 2px 6px var(--space-blue-01);
+  font-size: 12px;
+  box-shadow: none;
+  white-space: normal;
+}
+.world-planet-label strong {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.world-planet-label > span {
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--space-blue-15);
+  max-width: 175px;
+  overflow-wrap: anywhere;
+}
+.world-planet-label > img {
+  width: 116px;
+  height: 70px;
+  object-fit: cover;
+  border-radius: 7px;
+  border: 1px solid var(--space-tint-06);
+  box-shadow: 0 6px 22px var(--space-overlay-01);
+}
+.world-planet-label:hover,
+.world-planet-label.selected {
+  background: var(--space-tint-04);
+  border-color: var(--space-blue-09);
+  backdrop-filter: blur(6px);
+}
+.world-label-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.world-projected-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: auto;
+}
+.world-projected-label[data-detailed="false"] .world-planet-label > span,
+.world-projected-label[data-detailed="false"] .world-planet-label > img {
+  display: none;
+}
+
+.world-projected-label {
+  display: none;
+}
+.world-floating-image {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: auto;
+  transform-origin: center;
+}
+.world-floating-image img {
+  display: block;
+  max-width: 92px;
+  max-height: 92px;
+  object-fit: contain;
+  border-radius: 10px;
+  cursor: pointer;
+  filter: drop-shadow(0 6px 14px var(--space-overlay-01));
+  transition: filter 140ms ease;
+}
+.world-floating-image.cover img {
+  max-width: 128px;
+  max-height: 128px;
+}
+.world-floating-image img:hover {
+  filter: drop-shadow(0 0 14px var(--space-violet-09));
+}
+/* Orbit labels: glass pills. Hubs carry their branch color in the edge and
+   a leading glowing dot (--planet-color is set per label); leaves stay
+   neutral and smaller. Colliding labels are hidden by SpaceLabels.tsx. */
+.world-projected-label[data-hidden="true"] {
+  visibility: hidden;
+}
+/* Labels stay above floating images (their z-index is at most 1000). */
+.world-projected-label {
+  z-index: 2000;
+}
+.world-planet-label.hub {
+  max-width: 280px;
+}
+.world-planet-label.hub strong {
+  max-width: 280px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.world-planet-label strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: var(--mat-control-bg);
+  box-shadow: var(--mat-control-shadow);
+  font-size: 12px;
+  color: var(--space-blue-19);
+  text-shadow: none;
+}
+.world-planet-label.hub strong {
+  padding: 6px 15px 6px 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--space-violet-13);
+  background:
+    linear-gradient(180deg, var(--frost-03), var(--frost-01)) padding-box,
+    linear-gradient(var(--glass-01), var(--glass-01)) padding-box,
+    linear-gradient(
+        160deg,
+        var(--planet-color),
+        color-mix(in srgb, var(--planet-color) 25%, transparent) 60%,
+        var(--planet-color)
+      )
+      border-box;
+  box-shadow:
+    inset 0 1px 0 var(--frost-03),
+    0 2px 6px var(--overlay-07),
+    0 0 18px color-mix(in srgb, var(--planet-color) 30%, transparent);
+}
+.world-planet-label.hub strong::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--planet-color);
+  box-shadow: 0 0 8px var(--planet-color);
+}
+.world-planet-label.root strong {
+  font-size: 18px;
+  padding: 7px 18px 7px 14px;
+}
+.world-planet-label:hover strong,
+.world-planet-label.selected strong {
+  border-color: var(--planet-color);
+}
+.world-planet-label:hover,
+.world-planet-label.selected {
+  background: transparent;
+  border-color: transparent;
+  backdrop-filter: none;
+}
+.world-planet-label.selected > span {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--mat-panel-bg);
+  border: 1px solid transparent;
+  box-shadow: var(--mat-panel-shadow);
+  color: var(--space-blue-17);
+}
+/* Floating images read as Glass Card tiles. */
+.world-floating-image img {
+  padding: 4px;
+  border: 1px solid transparent;
+  background: var(--mat-card-bg);
+  box-shadow: var(--mat-card-shadow);
+  filter: none;
+}
+.world-floating-image img:hover {
+  filter: none;
+  box-shadow:
+    var(--mat-card-shadow),
+    0 0 16px var(--space-tint-07);
+}

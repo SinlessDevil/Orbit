@@ -2,7 +2,7 @@
 // pending/error reporting and registration with the shared SaveCoordinator.
 // Views call `act` / `enqueue`; they never call window.workspace directly for writes.
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Snapshot } from "../../../shared/types";
+import type { Snapshot } from "../model";
 import type { SaveCoordinator } from "../../../app/presentation/SaveCoordinator";
 import type { TasksCommandInput, TasksCommandName } from "../contracts";
 

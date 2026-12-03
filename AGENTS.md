@@ -8,10 +8,10 @@ Write `AGENTS.md` and `README.md` in English. Chat responses and user-facing rep
 
 1. **Separate data from the interface.** React components render state and report user intent. Task rules, persistence, SQL, files, and integrations do not belong in a View.
 2. **Separate ViewModel from View.** Screen data preparation, commands, the save queue, and result handling belong to a controller or ViewModel hook. Local display state and unsaved editing drafts may remain in the View.
-3. **One functional area is one system.** Boards, lists, cards, checklists, and task representations belong to `Tasks`. Constellations belongs to its separate `src/features/constellations` system; standalone notes belong to `src/features/notes`.
+3. **One functional area is one system.** Boards, lists, cards, checklists, and task representations belong to `Tasks`. Worlds belongs to its separate `src/features/worlds` system; standalone notes belong to `src/features/notes`.
 4. **Compose components instead of growing monolithic views.** A board consists of lists and cards; a card editor consists of a description, checklists, labels, and attachments. Every component or service must have one clear responsibility.
 5. **Dependencies point toward the model and contracts.** Domain must not depend on React, Electron, SQLite, or the filesystem. Application uses Domain and ports; Infrastructure implements ports. The composition root connects concrete implementations.
-6. **Systems communicate through public contracts.** Do not access another system's internal components, tables, or repositories. Link ideas and tasks through stable IDs; do not copy a task into constellation state.
+6. **Systems communicate through public contracts.** Do not access another system's internal components, tables, or repositories. Link ideas and tasks through stable IDs; do not copy a task into world state.
 7. **Maintain one source of truth.** Committed user data belongs to local storage. The renderer snapshot represents that data. Do not create another independent database in React state, localStorage, or interface-owned files.
 8. **Changes go through commands and input validation.** UI does not write directly. Related changes must be atomic, and card/list order must persist. Do not infer task completion from a list's name.
 9. **Reuse shared capabilities.** Attachments, text editing, settings, localization, and backups evolve through shared services and components with explicit contracts. Do not build a general framework for hypothetical future requirements.
@@ -25,7 +25,7 @@ Write `AGENTS.md` and `README.md` in English. Chat responses and user-facing rep
 - Repository: `A:\MyWorkspace`. Default data directory: `A:\MyWorkspace\data`. Do not relocate it to another drive as a side effect of a task.
 - `src/main/main.ts` is the main composition root (window, IPC guard, protocols and backup live in `src/app/main` and `src/platform`); Tasks is layered in `src/features/tasks` (service, repository port, SQLite repository, hooks, views); `src/renderer/main.tsx` is the renderer composition root. This is the initial implementation, not a template for indefinitely expanding these files.
 - Apply the rules above to new code. Extract the necessary responsibility in a small, verifiable step within the area being changed. A complete migration of existing code is a separate task; changing one label must not trigger an application-wide rewrite.
-- Do not append a new independent system to the shared `App`, `TasksService`, or `shared/types.ts`. Follow the module layout in the README; do not create empty modules in advance.
+- Do not append a new independent system to the shared `App`, `TasksService`, or `shared/types.ts`. Sections (Tasks, Notes, Worlds) never import each other; they share only presentation (tokens, materials, tints, motion, `src/app/presentation` components, `platform/*/ui`). Follow the module layout in the README; do not create empty modules in advance.
 - For a compound feature, define data ownership, the command, its result, and responsibility boundaries before designing its screen.
 
 ## Layers and composition
@@ -40,12 +40,12 @@ Write `AGENTS.md` and `README.md` in English. Chat responses and user-facing rep
 
 ## Data safety, security, and lifecycle
 
-- Renderer accesses system capabilities only through the restricted `window.workspace`, `window.notes` and `window.constellations` APIs, plus the receive-only `window.htmlPreview.onEscape` (main forwards Escape pressed inside a preview frame; the preview itself has no bridge). Do not expose arbitrary IPC channels, SQL execution, path reads, or process launches.
+- Renderer accesses system capabilities only through the restricted `window.workspace`, `window.notes` and `window.worlds` APIs, plus the receive-only `window.htmlPreview.onEscape` (main forwards Escape pressed inside a preview frame; the preview itself has no bridge). Do not expose arbitrary IPC channels, SQL execution, path reads, or process launches.
 - Preserve `nodeIntegration: false`, `contextIsolation: true`, sandboxing, CSP, IPC sender checks, and parameter validation in main. Do not disable protections to fix UI behavior.
 - Add internet capabilities through the appropriate main adapter as part of the user's task. Do not silently introduce a server, cloud synchronization, telemetry, or a background service.
 - HTML previews stay on `room-preview://` with their offline CSP and `sandbox="allow-scripts"` only; never add `allow-same-origin`, popups, forms or network access to previews.
 - Load the local interface through the existing `room://app` protocol. Open external sites separately following an explicit user action. Untrusted content must not receive Node.js access.
-- Constellation camera motion and node dragging are View state; committed XYZ/camera/viewport values go through typed commands. Keep 3D/flat views on the same node model. Render on demand; the only continuous motion is the optional "Living space" clock (at most 30 fps, paused when the window is hidden or unfocused, off under `prefers-reduced-motion`), and heavy work such as the nebula is baked once. Preserve the save-coordinator flush on close, workspace changes, backup and restore.
+- World camera motion and node dragging are View state; committed XYZ/camera/viewport values go through typed commands. Keep 3D/flat views on the same node model. Render on demand; the only continuous motion is the optional "Living space" clock (at most 30 fps, paused when the window is hidden or unfocused, off under `prefers-reduced-motion`), and heavy work such as the nebula is baked once. Preserve the save-coordinator flush on close, workspace changes, backup and restore.
 - On window close, wait for the save queue and active operations, then close SQLite and terminate every application process. Do not bypass the existing close handshake.
 - Card descriptions are Tiptap JSON documents. Do not replace them with arbitrary HTML or render user content with `dangerouslySetInnerHTML`.
 - Attachments are copied into storage and addressed by SHA-256; their user-visible names are stored separately. Cleanup and backups must use the composed reference registry for active cards, archived cards, templates, and idea spaces (including archived spaces). Previews and reproducible caches are not originals.
@@ -64,7 +64,7 @@ Write `AGENTS.md` and `README.md` in English. Chat responses and user-facing rep
 
 ## Styles and color tokens
 
-- Every color in `src/renderer/styles/*.css` comes from `src/renderer/styles/00-tokens.css`, and in `constellations.css` from the token block at its top (`--gray-07`, `--green-15`, `--space-blue-04`, ...). Steps go from dark (`01`) to light. Semantic aliases (`--bg`, `--panel`, `--raised`, `--line`, `--text`, `--muted`, `--accent`) reference the scale.
+- Every color in `src/renderer/styles/*.css` comes from `src/renderer/styles/00-tokens.css`, and in `worlds.css` from the token block at its top (`--gray-07`, `--green-15`, `--space-blue-04`, ...). Steps go from dark (`01`) to light. Semantic aliases (`--bg`, `--panel`, `--raised`, `--line`, `--text`, `--muted`, `--accent`) reference the scale.
 - Do not write literal hex colors in rules; `tests/styles.test.ts` enforces this. Retheme by changing token values, not individual rules.
 - Before and after a visual change, capture `node scripts/ui-screens.cjs <name>` (after `npm run build`) and compare `work/screens/<name>`.
 
@@ -80,7 +80,7 @@ A Tasks command goes through these places, in this order:
 1. Input schema in `src/features/tasks/contracts.ts`; pure rules in `domain/`; the use case as a handler in `application/commands/<area>.ts` (boards, cards or checklists; the typed `TaskHandlers` table makes a missing handler a compile error, no SQL); new persistence needs as a method on the `TasksRepository` port implemented in `infrastructure/SqliteTasksRepository.ts`. Card history entries are typed `CardEvent`s, never concatenated text. Reject invalid state with an error, never a silent no-op.
 2. Invariant test in `tests/tasks-invariants.test.ts` via `tests/helpers/openTasks.ts` (one test per rule, isolated `work/` directory); pure rules in `tests/tasks-domain.test.ts`.
 3. Views in `features/tasks/ui` call `act("<operation>", payload)` via `TasksContext`; screen data comes from `presentation/*Selectors.ts` or hooks, not inline filters in JSX.
-4. New user-visible strings in both languages: the Russian phrase is the key, the English text goes into the owning part of `src/shared/translations/` (`tasks`, `notes`, `constellations` or `common`).
+4. New user-visible strings in both languages: the Russian phrase is the key, the English text goes into the owning part of `src/shared/translations/` (`tasks`, `notes`, `worlds` or `common`).
 5. README/FEATURES update when a contract, path, or capability changes.
 
 ## Glossary for Unity developers

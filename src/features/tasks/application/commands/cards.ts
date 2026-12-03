@@ -1,5 +1,5 @@
 // Card, card label, comment and attachment commands.
-import { EMPTY_DOC } from "../../../../shared/types";
+import { EMPTY_RICH_DOCUMENT as EMPTY_DOC } from "../../../../platform/text/document";
 import { placeAt } from "../../domain/ordering";
 import { decodeCardEvent } from "../../domain/events";
 import { copyTaskCard } from "../copyTaskCard";

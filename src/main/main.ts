@@ -11,6 +11,7 @@ import {
   composeModules,
   fileReferenceSources,
 } from "../app/main/composeModules";
+import { createAppLog } from "../app/main/appLog";
 import { openWorkspaceDatabase } from "../app/main/openWorkspaceDatabase";
 import { resolveDataDir, startupLanguage } from "../app/main/paths";
 import { createIpcGuard } from "../app/main/ipcGuard";
@@ -23,7 +24,7 @@ import { registerShellIpc } from "../app/main/shellIpc";
 import type { TasksService } from "../features/tasks/application/TasksService";
 import { createTasksService } from "../features/tasks/infrastructure/createTasksService";
 import { registerTasksIpc } from "../features/tasks/infrastructure/registerIpc";
-import { registerConstellationIpc } from "../features/constellations/infrastructure/registerIpc";
+import { registerWorldIpc } from "../features/worlds/infrastructure/registerIpc";
 import { registerNotesIpc } from "../features/notes/infrastructure/registerIpc";
 import { registerPreviewProtocol } from "../platform/preview/main/registerPreviewProtocol";
 import {
@@ -70,17 +71,7 @@ function openStore() {
 function t(message: string) {
   return translate(tasks?.language() || "ru", message);
 }
-function log(error: unknown) {
-  try {
-    fs.appendFileSync(
-      path.join(DATA, "runtime", "app.log"),
-      new Date().toISOString() +
-        " " +
-        String(error instanceof Error ? error.stack : error) +
-        "\n",
-    );
-  } catch {}
-}
+const log = createAppLog(path.join(DATA, "runtime"));
 
 const guard = createIpcGuard({
   window: win,
@@ -138,12 +129,7 @@ async function restore(archive: string) {
 }
 
 function registerIpc() {
-  registerConstellationIpc(
-    guard.handle,
-    () => modules.constellations,
-    window,
-    t,
-  );
+  registerWorldIpc(guard.handle, () => modules.worlds, window, t);
   registerNotesIpc(guard.handle, () => modules.notes, window, t);
   registerTasksIpc({
     register: guard.handle,
@@ -162,7 +148,7 @@ function registerIpc() {
       storageStats(
         storageContext(),
         tasks.snapshot().attachments.length +
-          modules.constellations.load().attachments.length +
+          modules.worlds.load().attachments.length +
           modules.notes.load().attachments.length,
       ),
     removeUnusedFiles: () => removeUnusedFiles(storageContext()),
@@ -190,7 +176,7 @@ function registerProtocols() {
         .attachments.some(
           (a) => a.blobHash === hash && isHtmlPreviewable(a.name),
         ) ||
-      modules.constellations
+      modules.worlds
         .load()
         .attachments.some(
           (a) => a.hash === hash && isHtmlPreviewable(a.name),
@@ -234,7 +220,7 @@ if (!app.requestSingleInstanceLock()) {
     .whenReady()
     .then(async () => {
       const existed = fs.existsSync(path.join(DATA, "workspace.sqlite"));
-      // Tasks migrations run first; Constellations migrate 1 → 2, Notes 2 → 3.
+      // Tasks migrations run first; Worlds migrate 1 → 2, Notes 2 → 3.
       db = openWorkspaceDatabase(DATA);
       tasks = createTasksService(db);
       await backupBeforeMigration(existed, db);

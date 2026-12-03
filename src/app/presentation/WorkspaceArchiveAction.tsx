@@ -1,8 +1,8 @@
 // Composes the shared sidebar action with the active system's archive.
 import { createPortal } from "react-dom";
 import { Archive } from "lucide-react";
-import { useConstellationsModel } from "../../features/constellations/presentation/ConstellationsProvider";
-import { ConstellationsArchivePanel } from "../../features/constellations/ui/ConstellationsArchivePanel";
+import { useWorldsModel } from "../../features/worlds/presentation/WorldsProvider";
+import { WorldsArchivePanel } from "../../features/worlds/ui/WorldsArchivePanel";
 import { useNotesModel } from "../../features/notes/presentation/NotesProvider";
 import { useTranslator } from "../../platform/localization/presentation/LanguageProvider";
 import type { WorkspaceMode } from "../../renderer/AppSidebar";
@@ -14,7 +14,7 @@ export function WorkspaceArchiveAction({
   mode: WorkspaceMode;
   onTasksArchive: () => void;
 }) {
-  const ideas = useConstellationsModel(),
+  const ideas = useWorldsModel(),
     notes = useNotesModel();
   const t = useTranslator();
   return (
@@ -30,12 +30,10 @@ export function WorkspaceArchiveAction({
         <Archive size={16} />
         {t("Архив")}
       </button>
-      {mode === "constellations" &&
+      {mode === "worlds" &&
         ideas.archiveOpen &&
         createPortal(
-          <ConstellationsArchivePanel
-            onClose={() => ideas.setArchiveOpen(false)}
-          />,
+          <WorldsArchivePanel onClose={() => ideas.setArchiveOpen(false)} />,
           document.body,
         )}
     </>

@@ -338,3 +338,14 @@
   font-size: 14px;
   white-space: nowrap;
 }
+/* Shared first-load state of a section (SectionLoading). */
+.section-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  flex: 1;
+  height: 100%;
+  color: var(--muted);
+  font-size: 13px;
+}

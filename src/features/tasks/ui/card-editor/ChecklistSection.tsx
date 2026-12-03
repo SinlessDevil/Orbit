@@ -13,7 +13,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import type { Checklist } from "../../../../shared/types";
+import type { Checklist } from "../../model";
 import { checklistProgress } from "../../presentation/cardSelectors";
 import { useTranslator as useT } from "../../../../platform/localization/presentation/LanguageProvider";
 import { useWorkspace } from "../../presentation/TasksContext";

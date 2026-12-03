@@ -52,7 +52,7 @@ export function NoteEditor({ note }: { note: Note }) {
       <section
         ref={layer}
         className={
-          "note-dialog note-color-" +
+          "note-dialog tint-" +
           note.color +
           (motion.exiting ? " layer-exiting" : "")
         }
@@ -81,8 +81,8 @@ export function NoteEditor({ note }: { note: Note }) {
           }
         }}
       >
-        <header className="card-dialog-header note-dialog-header">
-          <div className="card-breadcrumb">
+        <header className="note-dialog-header">
+          <div className="note-breadcrumb">
             <NotebookPen size={15} />
             <span>{t("Заметки")}</span>
             {state !== "active" && (
@@ -208,7 +208,7 @@ export function NoteEditor({ note }: { note: Note }) {
           {labelsOf(note, vm.data.labels).length > 0 && (
             <div className="note-card-meta note-dialog-labels">
               {labelsOf(note, vm.data.labels).map((l) => (
-                <span className={"note-chip note-tint-" + l.color} key={l.id}>
+                <span className={"note-chip tint-" + l.color} key={l.id}>
                   {l.name}
                 </span>
               ))}

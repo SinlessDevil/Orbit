@@ -1,0 +1,379 @@
+/* Color tokens: every color in this file comes from these scales.
+   Steps go from dark (01) to light. Change values here to retheme. */
+:root {
+  --space-blue-01: #01020e;
+  --space-blue-02: #03050f;
+  --space-blue-03: #090e1b;
+  --space-blue-04: #08152b;
+  --space-blue-05: #182031;
+  --space-blue-06: #232835;
+  --space-blue-07: #2b3750;
+  --space-blue-08: #3f4259;
+  --space-blue-09: #425675;
+  --space-blue-10: #4b6081;
+  --space-blue-11: #6b7885;
+  --space-blue-12: #70829e;
+  --space-blue-13: #8895a1;
+  --space-blue-14: #7a96ba;
+  --space-blue-15: #91a0ba;
+  --space-blue-16: #adb8c7;
+  --space-blue-17: #b1c4df;
+  --space-blue-18: #d2e2fd;
+  --space-blue-19: #e4eeff;
+  --space-gray-01: #1f2528;
+  --space-gray-02: #87939c;
+  --space-overlay-01: #0009;
+  --space-tint-01: #182134e6;
+  --space-tint-02: #182236ed;
+  --space-tint-03: #251d3c66;
+  --space-tint-04: #192338da;
+  --space-tint-05: #28203d55;
+  --space-tint-06: #64728e99;
+  --space-tint-07: #9567d323;
+  --space-tint-08: #91a6cd44;
+  --space-violet-01: #150c21;
+  --space-violet-02: #251834;
+  --space-violet-03: #2b2b46;
+  --space-violet-04: #513962;
+  --space-violet-05: #654776;
+  --space-violet-06: #77578c;
+  --space-violet-07: #807194;
+  --space-violet-08: #bba6f5;
+  --space-violet-09: #d1a9ff;
+  --space-violet-10: #d2b9ff;
+  --space-violet-11: #f2d4ff;
+  --space-violet-12: #e3e5ff;
+  --space-violet-13: #f3e7ff;
+}
+.worlds-workspace {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  /* Header rows sit on the shell background, exactly like the Tasks board. */
+  background: transparent;
+}
+/* Same metrics as .board-toolbar / .board-filterbar (03-section-toolbar.css). */
+.world-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 34px 36px 22px;
+}
+.world-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.world-heading h1 {
+  font-size: 38px;
+  font-weight: 650;
+  letter-spacing: -0.6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 400px;
+}
+.world-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.world-toolbar-actions > button,
+.world-toolbar-actions .popover > summary {
+  font-size: 15px;
+  min-height: 42px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  white-space: nowrap;
+}
+.world-toolbar-actions > button.icon-only {
+  width: 42px;
+  padding: 0;
+}
+/* Primary in violet: same layers as the mint Primary Button material. */
+.world-toolbar .primary {
+  background:
+    radial-gradient(80% 120% at 30% 0, var(--frost-05), transparent 70%)
+      padding-box,
+    linear-gradient(180deg, var(--space-violet-11), var(--space-violet-09))
+      padding-box,
+    linear-gradient(180deg, var(--space-violet-13), var(--space-violet-08))
+      border-box;
+  color: var(--space-violet-01);
+  border: 1px solid transparent;
+  padding: 8px 18px;
+  box-shadow:
+    inset 0 1px 0 var(--frost-06),
+    0 2px 4px var(--overlay-07),
+    0 8px 24px var(--space-tint-07),
+    0 0 30px var(--glow-02);
+}
+.world-mode-switch {
+  display: flex;
+  gap: 2px;
+  background: var(--mat-control-bg);
+  border: 1px solid transparent;
+  box-shadow: var(--mat-control-shadow);
+  border-radius: 10px;
+  padding: 3px;
+}
+.world-mode-switch button {
+  font-size: 14px;
+  min-height: 34px;
+  background: transparent;
+  border: 0;
+  padding: 4px 11px;
+  color: var(--space-blue-16);
+}
+.world-mode-switch button[aria-pressed="true"] {
+  background: linear-gradient(180deg, var(--frost-04), var(--frost-02));
+  box-shadow: inset 0 1px 0 var(--frost-04);
+  color: var(--space-violet-12);
+}
+.world-map-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 36px 22px;
+  border-bottom: 1px solid var(--frost-03);
+  min-height: 62px;
+}
+.world-breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+  flex-wrap: wrap;
+}
+.world-breadcrumbs > span {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.world-breadcrumbs button {
+  border: 0;
+  background: transparent;
+  color: var(--space-blue-16);
+  min-height: 27px;
+  padding: 3px 5px;
+  font-size: 13px;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.world-breadcrumbs button:hover {
+  color: var(--space-violet-13);
+  background: var(--space-blue-05);
+}
+.world-search-wrap {
+  position: relative;
+  width: 350px;
+  flex-shrink: 1;
+  min-width: 200px;
+}
+.world-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--mat-control-bg);
+  border: 1px solid transparent;
+  box-shadow: var(--mat-control-shadow);
+  border-radius: 10px;
+  padding: 0 11px;
+  color: var(--space-blue-13);
+  height: 40px;
+}
+.world-search:focus-within {
+  border-color: var(--space-violet-06);
+}
+.world-search input {
+  width: 100%;
+  padding: 5px 0;
+  font-size: 14px;
+  border: 0;
+  background: transparent;
+}
+.world-search input::placeholder {
+  color: var(--space-blue-12);
+}
+.world-search-results {
+  position: absolute;
+  z-index: 21;
+  top: 37px;
+  right: 0;
+  width: 270px;
+  max-height: 300px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  background: var(--mat-panel-bg);
+  border: 1px solid transparent;
+  border-radius: 12px;
+  box-shadow: var(--mat-panel-shadow);
+  backdrop-filter: var(--glass-blur);
+}
+.world-search-results button {
+  font-size: 12px;
+  background: transparent;
+  border: 0;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 9px;
+}
+.world-search-results > span {
+  font-size: 12px;
+  color: var(--space-blue-15);
+  padding: 10px;
+}
+.world-outline-toggle {
+  font-size: 15px;
+  padding: 5px 14px;
+  min-height: 40px;
+  border-radius: 10px;
+  white-space: nowrap;
+  background: var(--mat-control-bg);
+  border-color: transparent;
+  box-shadow: var(--mat-control-shadow);
+  color: var(--space-blue-18);
+}
+.world-outline-toggle > span {
+  color: var(--space-blue-12);
+}
+.world-stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr;
+  flex: 1;
+  min-height: 0;
+}
+.world-stage.has-reader {
+  grid-template-columns: minmax(0, 1fr) 365px;
+}
+.world-stage.reading {
+  grid-template-columns: 1fr;
+}
+.world-stage.reading .world-universe {
+  display: none;
+}
+.world-universe {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  isolation: isolate;
+}
+.world-space-canvas,
+.world-map-canvas {
+  height: 100%;
+  min-height: 0;
+  width: 100%;
+  position: relative;
+  background: var(--space-blue-02);
+  overflow: hidden;
+}
+.world-camera-controls {
+  position: absolute;
+  bottom: 41px;
+  left: 15px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--mat-control-bg);
+  border: 1px solid transparent;
+  box-shadow: var(--mat-control-shadow);
+  backdrop-filter: var(--glass-blur);
+  z-index: 10;
+}
+.world-camera-controls button {
+  font-size: 13px;
+  min-height: 34px;
+  background: transparent;
+  border: 0;
+  color: var(--space-blue-18);
+  padding: 5px 9px;
+}
+.world-camera-controls button[aria-pressed="true"] {
+  color: var(--space-violet-12);
+  background: linear-gradient(180deg, var(--frost-03), var(--frost-01));
+}
+.world-camera-controls button[aria-pressed="false"] {
+  color: var(--space-blue-13);
+}
+.world-camera-controls button:hover {
+  background: var(--space-blue-07);
+}
+.world-navigation-hint {
+  position: absolute;
+  bottom: 14px;
+  left: 18px;
+  right: 12px;
+  pointer-events: none;
+  font-size: 10px;
+  color: var(--space-blue-12);
+  z-index: 10;
+}
+.world-link-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  background: var(--space-violet-03);
+  color: var(--space-violet-11);
+  padding: 8px 23px;
+  border-bottom: 1px solid var(--space-violet-05);
+}
+.world-link-hint button {
+  margin-left: auto;
+  font-size: 11px;
+  min-height: 24px;
+  padding: 3px 8px;
+  background: var(--space-violet-04);
+  border-color: var(--space-violet-06);
+}
+.world-node-outline {
+  position: absolute;
+  right: 13px;
+  top: 13px;
+  z-index: 14;
+  width: 220px;
+  max-height: 70%;
+  overflow: auto;
+  background: var(--mat-panel-bg);
+  border: 1px solid transparent;
+  border-radius: 12px;
+  box-shadow: var(--mat-panel-shadow);
+  backdrop-filter: var(--glass-blur);
+  padding: 6px;
+}
+.world-node-outline > button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  font-size: 11px;
+  background: transparent;
+  border: 0;
+  padding: 8px;
+  min-height: 30px;
+  gap: 8px;
+}
+.world-node-outline > button > span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.world-node-outline > button:hover {
+  background: var(--space-blue-07);
+}
+.world-heading .favorite {
+  color: var(--green-13);
+}

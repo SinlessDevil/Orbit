@@ -1,7 +1,7 @@
 import { Popover } from "../../../../app/presentation/Popover";
 import { useRef, useState } from "react";
 import { Check, Tag, X } from "lucide-react";
-import { LABEL_COLORS } from "../../../../shared/types";
+import { LABEL_COLORS } from "../../model";
 import { cardLabels } from "../../presentation/cardSelectors";
 import { useTranslator as useT } from "../../../../platform/localization/presentation/LanguageProvider";
 import { useWorkspace } from "../../presentation/TasksContext";
