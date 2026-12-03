@@ -55,8 +55,21 @@ export function createDesignFrame(
     string,
     { resolve(value: unknown): void; reject(error: Error): void }
   >();
-  const post = (message: object) =>
-    target()?.postMessage({ openpencil: 1, ...message }, DESIGN_EDITOR_ORIGIN);
+  /** The frame left its first blank page (which shares our origin): reading
+   *  its address throws once it is on the editor's origin. Until then a
+   *  message could not arrive, and Chromium logs every attempt. */
+  const loaded = (frame: Window) => {
+    try {
+      return frame.location.href !== "about:blank";
+    } catch {
+      return true;
+    }
+  };
+  const post = (message: object) => {
+    const frame = target();
+    if (frame && loaded(frame))
+      frame.postMessage({ openpencil: 1, ...message }, DESIGN_EDITOR_ORIGIN);
+  };
   const call = (method: string, params: object = {}) =>
     new Promise<unknown>((resolve, reject) => {
       if (disposed) return reject(new Error("Редактор закрыт."));

@@ -93,6 +93,27 @@ export function applyEmbedding(ed) {
   ]);
   ed.addImport("src/app/editor/fonts/index.ts");
 
+  // Offline: no online font catalogs (the frame's CSP refused them, and the
+  // console filled with failed retries).
+  ed.change("no online fonts");
+  ed.edit("src/app/editor/fonts/index.ts", [
+    [
+      "    fontManager.setOnlineFontProviders(\n      onlineFontsEnabled.value\n",
+      "    fontManager.setOnlineFontProviders(\n      !IS_MYWORKSPACE && onlineFontsEnabled.value\n",
+    ],
+  ]);
+
+  // No local automation server to look for (MCP stage of MyWorkspace is its
+  // own; the probe of 127.0.0.1:7600 was refused by the CSP).
+  ed.change("no local MCP probe");
+  ed.edit("src/views/WorkspaceView.vue", [
+    VUE_IMPORT,
+    [
+      "  await startMCPRuntime(getActiveStore)\n",
+      "  if (!IS_MYWORKSPACE) await startMCPRuntime(getActiveStore)\n",
+    ],
+  ]);
+
   ed.change("no tabs or home screen");
   ed.edit("src/views/WorkspaceView.vue", [
     VUE_IMPORT,
