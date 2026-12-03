@@ -337,6 +337,7 @@ npm ci            # install the dependencies pinned in package-lock.json
 npm run dev       # build and open the window
 npm test          # model, persistence, and rule checks
 npm run test:ui   # Electron integration scenarios
+npm run test:suite # the four sections together on one demo profile
 npm run make      # package the application and portable ZIP
 ```
 
@@ -351,6 +352,8 @@ npm run make      # package the application and portable ZIP
 | `npm run dev` | Builds and launches Electron; there is currently no persistent dev server/HMR |
 | `npm test` | Model/SQLite and localization Node tests using separate test databases |
 | `npm run test:ui` | Electron card, drag and drop, template, backup, restore, and restart scenarios |
+| `npm run test:suite` | `scripts/suite-test.cjs`: the four sections on one demo profile (`scripts/helpers/demo.cjs`) — data after a restart, links across sections, data categories, backup/restore of all four, close handshake, RU/EN |
+| `node scripts/demo-profile.cjs [--open]` | The same demo profile in `work/demo-profile` for a look by hand; `--open` starts the app on it |
 | `node scripts/language-test.cjs` | RU/EN, keyboard listbox, viewport bounds, failed save/retry, persisted choice and dialog titles |
 | `node scripts/io-test.cjs` | Image paste and importing a real File through drag and drop |
 | `node scripts/space-background-test.cjs` | Rendered sky at maximum zoom, reverse view and long pan; accepts `ROOM_TEST_EXE` |

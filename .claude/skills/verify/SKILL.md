@@ -22,6 +22,7 @@ npm run format          # fix formatting if the check fails
 | Tasks view interactions | `node scripts/tasks-view-test.cjs` and `node scripts/tasks-view-keyboard-test.cjs` |
 | Design section, editor build, editor frame | `node scripts/design-test.cjs`, `node scripts/design-files-test.cjs`, `node scripts/design-memory.cjs` (need `npm run build:design-editor`) |
 | Links between sections | `node scripts/links-test.cjs` |
+| Several sections at once, storage, backup, lifecycle | `npm run test:suite` (all four sections on one demo profile) |
 | Clipboard paste, native file drop | `node scripts/io-test.cjs` |
 | Migrations, schema, backup format, restore | `node scripts/compatibility-test.cjs` |
 | HTML previews, CSP, protocols | `node scripts/preview-test.cjs` |

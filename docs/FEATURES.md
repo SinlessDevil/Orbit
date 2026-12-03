@@ -61,6 +61,7 @@ The next controls patch adds the shared Orbit listbox to Welcome/Settings langua
 - `node scripts/links-test.cjs` — `[[` to a design from a note and a task description, live title after a rename, opening the design, note link from a task.
 - `node scripts/notes-features-test.cjs` — templates and checklist progress, `[[links]]` to notes and task cards, backlinks, version restore, save/use template, Markdown export/import.
 - `node scripts/notes-test.cjs` — Notes quick capture, editor with files/labels/pin, blank-note discard, search, keyboard reorder, archive/trash/restore/permanent delete, save on window close, restart and RU/EN.
+- `npm run test:suite` — the four sections together on the demo profile: data after a restart, task → note → star/card/design links, archive and history counts, backup/restore of all four sections, close handshake and English.
 - `node scripts/worlds-test.cjs` — 3D camera and sphere drag, hierarchy/links, reading, Arrange/undo, flat map.
 - `node scripts/worlds-data-test.cjs` — independent worlds, favorites/archive, image cleanup, backup/restore, close/restart and RU/EN.
 - `node scripts/packaged-test.cjs` — packaged Tasks saves and process termination, always isolated.

@@ -18,6 +18,7 @@
     "package": "npm run build && electron-forge package",
     "make": "npm run build && electron-forge make",
     "test:ui": "node scripts/ui-test.cjs",
+    "test:suite": "node scripts/suite-test.cjs",
     "build:design-editor": "node scripts/build-design-editor.mjs"
   },
   "devDependencies": {
