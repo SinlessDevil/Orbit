@@ -1,21 +1,8 @@
-import {
-  DndContext,
-  PointerSensor,
-  KeyboardSensor,
-  useSensor,
-  useSensors,
-  closestCenter,
-  useDroppable,
-} from "@dnd-kit/core";
+import { useDroppable } from "@dnd-kit/core";
 import {
   SortableContext,
-  useSortable,
-  sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
-import { GripVertical } from "lucide-react";
-import type { ReactNode } from "react";
 import { useRef, useState } from "react";
 import {
   ArrowDown,
@@ -30,6 +17,7 @@ import type { Checklist } from "../../../../shared/types";
 import { checklistProgress } from "../../presentation/cardSelectors";
 import { useTranslator as useT } from "../../../../platform/localization/presentation/LanguageProvider";
 import { useWorkspace } from "../../presentation/TasksContext";
+import { ItemCheckbox, SortableCheckItem } from "./ChecklistDnd";
 export function ChecklistSection({
   checklist,
   hiddenDone,
@@ -221,111 +209,5 @@ export function ChecklistSection({
         </button>
       </form>
     </section>
-  );
-}
-
-/**
- * Shows the toggled state immediately while the command is in flight, then
- * follows the committed snapshot again (reverting if the command failed).
- */
-function ItemCheckbox({
-  done,
-  onToggle,
-}: {
-  done: boolean;
-  onToggle: (done: boolean) => Promise<unknown>;
-}) {
-  const [pending, setPending] = useState<boolean | null>(null);
-  return (
-    <input
-      type="checkbox"
-      checked={pending ?? done}
-      onChange={() => {
-        const next = !(pending ?? done);
-        setPending(next);
-        void onToggle(next).finally(() => setPending(null));
-      }}
-    />
-  );
-}
-
-function SortableCheckItem({
-  id,
-  checklistId,
-  title,
-  done,
-  children,
-}: {
-  id: string;
-  checklistId: string;
-  title: string;
-  done: boolean;
-  children: ReactNode;
-}) {
-  const t = useT();
-  const sortable = useSortable({
-    id: "item:" + id,
-    data: { itemId: id, checklistId },
-  });
-  return (
-    <div
-      ref={sortable.setNodeRef}
-      className={"check-item " + (done ? "done" : "")}
-      style={{
-        transform: CSS.Transform.toString(sortable.transform),
-        transition: sortable.transition,
-        opacity: sortable.isDragging ? 0.35 : 1,
-      }}
-    >
-      <button
-        type="button"
-        className="icon-button item-drag"
-        aria-label={t("Переместить пункт ") + title}
-        {...sortable.attributes}
-        {...sortable.listeners}
-      >
-        <GripVertical size={13} />
-      </button>
-      {children}
-    </div>
-  );
-}
-
-export function ChecklistsDragArea({ children }: { children: ReactNode }) {
-  const { data, act } = useWorkspace();
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 7 } }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
-  );
-  return (
-    <DndContext
-      sensors={sensors}
-      collisionDetection={closestCenter}
-      onDragEnd={(e) => {
-        const source = e.active.data.current,
-          target = e.over?.data.current;
-        if (
-          !source?.itemId ||
-          !target?.checklistId ||
-          e.active.id === e.over?.id
-        )
-          return;
-        const ids = data.items
-          .filter((i) => i.checklistId === target.checklistId)
-          .sort((a, b) => a.position - b.position)
-          .map((i) => i.id);
-        void act("item.move", {
-          id: source.itemId,
-          checklistId: target.checklistId,
-          index: target.itemId
-            ? Math.max(0, ids.indexOf(target.itemId))
-            : ids.length,
-        });
-      }}
-    >
-      {children}
-    </DndContext>
   );
 }

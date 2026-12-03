@@ -77,10 +77,10 @@ Write `AGENTS.md` and `README.md` in English. Chat responses and user-facing rep
 
 A Tasks command goes through these places, in this order:
 
-1. Input schema in `src/features/tasks/contracts.ts`; pure rules in `domain/`; the use case in `TasksService.execute()` (`application/TasksService.ts`, no SQL); new persistence needs as a method on the `TasksRepository` port implemented in `infrastructure/SqliteTasksRepository.ts`. Card history entries are typed `CardEvent`s, never concatenated text. Reject invalid state with an error, never a silent no-op.
+1. Input schema in `src/features/tasks/contracts.ts`; pure rules in `domain/`; the use case as a handler in `application/commands/<area>.ts` (boards, cards or checklists; the typed `TaskHandlers` table makes a missing handler a compile error, no SQL); new persistence needs as a method on the `TasksRepository` port implemented in `infrastructure/SqliteTasksRepository.ts`. Card history entries are typed `CardEvent`s, never concatenated text. Reject invalid state with an error, never a silent no-op.
 2. Invariant test in `tests/tasks-invariants.test.ts` via `tests/helpers/openTasks.ts` (one test per rule, isolated `work/` directory); pure rules in `tests/tasks-domain.test.ts`.
 3. Views in `features/tasks/ui` call `act("<operation>", payload)` via `TasksContext`; screen data comes from `presentation/*Selectors.ts` or hooks, not inline filters in JSX.
-4. New user-visible strings in both languages in `src/shared/i18n.ts`.
+4. New user-visible strings in both languages: the Russian phrase is the key, the English text goes into the owning part of `src/shared/translations/` (`tasks`, `constellations` or `common`).
 5. README/FEATURES update when a contract, path, or capability changes.
 
 ## Glossary for Unity developers

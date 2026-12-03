@@ -1,12 +1,12 @@
-import { useSaveCoordinator } from "../app/presentation/SaveCoordinator";
+// Settings panel: language, startup, disk usage, cleanup and backups.
+// Storage state and operations come from useStorageActions.
 import { useTranslator as useT } from "../platform/localization/presentation/LanguageProvider";
 import { LanguageSelect } from "./i18n";
-import { useEffect, useState } from "react";
 import { FolderOpen, Download, Upload, Trash2 } from "lucide-react";
 import { formatBytes as bytes } from "../platform/localization/format";
 import { useWorkspace } from "../features/tasks/presentation/TasksContext";
-import type { StorageStats } from "../shared/types";
 import { Panel } from "../app/presentation/Panel";
+import { useStorageActions } from "../app/presentation/useStorageActions";
 export function StoragePanel({
   onClose,
   onRestored,
@@ -16,27 +16,13 @@ export function StoragePanel({
 }) {
   const translateText = useT();
   const { data, act, notify, ask } = useWorkspace();
-  const saves = useSaveCoordinator();
-  const [stats, setStats] = useState<StorageStats | null>(null),
-    [busy, setBusy] = useState("");
-  const load = () =>
-    window.workspace
-      .storage()
-      .then(setStats)
-      .catch((e) => notify(String(e)));
-  useEffect(() => {
-    void load();
-  }, []);
-  async function task(name: string, fn: () => Promise<void>) {
-    setBusy(name);
-    try {
-      await fn();
-    } catch (e) {
-      notify(String(e));
-    } finally {
-      setBusy("");
-    }
-  }
+  const storage = useStorageActions({
+    notify,
+    ask,
+    t: translateText,
+    onRestored,
+  });
+  const { stats, busy } = storage;
   return (
     <Panel
       title={translateText("Настройки")}
@@ -90,11 +76,7 @@ export function StoragePanel({
             <button
               type="button"
               disabled={!!busy}
-              onClick={() =>
-                void window.workspace
-                  .openDataFolder()
-                  .catch((e) => notify(String(e)))
-              }
+              onClick={storage.openDataFolder}
             >
               <FolderOpen size={16} />
               {translateText("Открыть папку данных")}
@@ -110,23 +92,7 @@ export function StoragePanel({
               <button
                 type="button"
                 disabled={!!busy || !stats.unusedCount}
-                onClick={async () => {
-                  if (
-                    await ask({
-                      title: translateText("Очистить неиспользуемые вложения?"),
-                      confirm: true,
-                      description: translateText(
-                        "Будут удалены только файлы, которые не используются в задачах и созвездиях, включая архив и шаблоны.",
-                      ),
-                      submit: translateText("Очистить"),
-                    })
-                  )
-                    void task(translateText("Очистка\u2026"), async () => {
-                      await saves.flush();
-                      setStats(await window.workspace.cleanStorage());
-                      notify(translateText("Неиспользуемые файлы удалены"));
-                    });
-                }}
+                onClick={() => void storage.cleanUnused()}
               >
                 <Trash2 size={14} />
                 {translateText("Очистить")}
@@ -148,16 +114,7 @@ export function StoragePanel({
           <button
             type="button"
             disabled={!!busy}
-            onClick={() =>
-              void task(translateText("Сохраняем копию\u2026"), async () => {
-                await saves.flush();
-                const result = await window.workspace.backup();
-                if (result) {
-                  notify(translateText("Резервная копия сохранена: ") + result);
-                  await load();
-                }
-              })
-            }
+            onClick={() => void storage.backup()}
           >
             <Download size={16} />
             {translateText("Сохранить копию")}
@@ -165,16 +122,7 @@ export function StoragePanel({
           <button
             type="button"
             disabled={!!busy}
-            onClick={() =>
-              void task(translateText("Восстанавливаем\u2026"), async () => {
-                await saves.flush();
-                if (await window.workspace.restore()) {
-                  await onRestored();
-                  notify(translateText("Данные восстановлены из копии"));
-                  await load();
-                }
-              })
-            }
+            onClick={() => void storage.restore()}
           >
             <Upload size={16} />
             {translateText("Восстановить")}

@@ -1,17 +1,7 @@
+// Reader/editor panel of the selected idea: title, color, text, and the
+// sections from NodeInspectorSections; also the image lightbox and HTML preview.
 import { useEffect, useState } from "react";
-import {
-  ChevronRight,
-  ExternalLink,
-  Image,
-  Link2,
-  Maximize2,
-  Minimize2,
-  Paperclip,
-  Plus,
-  Trash2,
-  Unlink,
-  X,
-} from "lucide-react";
+import { ExternalLink, Maximize2, Minimize2, Trash2, X } from "lucide-react";
 import type { IdeaAttachment, NodeColor } from "../contracts";
 import type { ConstellationsViewModel } from "../presentation/useConstellations";
 import { RichTextEditor } from "../../../platform/editor/ui/RichTextEditor";
@@ -19,13 +9,14 @@ import {
   useLanguage,
   useTranslator,
 } from "../../../platform/localization/presentation/LanguageProvider";
-import {
-  mediaUrl,
-  thumbnailUrl,
-} from "../../../platform/files/presentation/media";
-import { isHtmlPreviewable } from "../../../platform/preview/contracts";
+import { mediaUrl } from "../../../platform/files/presentation/media";
 import { HtmlPreviewDialog } from "../../../platform/preview/ui/HtmlPreviewDialog";
 import { planetColors } from "./palette";
+import {
+  NodeAttachments,
+  NodeLinks,
+  NodeStructure,
+} from "./NodeInspectorSections";
 export function NodeInspector({ vm }: { vm: ConstellationsViewModel }) {
   const node = vm.selected!,
     t = useTranslator(),
@@ -142,165 +133,14 @@ export function NodeInspector({ vm }: { vm: ConstellationsViewModel }) {
             onRequestLink={vm.actions.requestLink}
             onOpenLink={vm.actions.openExternal}
           />
-          <div className="const-reader-section">
-            <h3>
-              <Image size={16} />
-              {t("Изображения и файлы")}
-              <span>{vm.attachments.length || ""}</span>
-            </h3>
-            {vm.attachments.length > 0 ? (
-              <div className="const-attachments">
-                {vm.attachments.map((a) => (
-                  <div className="const-attachment" key={a.id}>
-                    <button
-                      type="button"
-                      className="const-attachment-image"
-                      aria-label={t("Посмотреть ") + a.name}
-                      onClick={() =>
-                        a.mime.startsWith("image/")
-                          ? setViewer(a)
-                          : isHtmlPreviewable(a.name)
-                            ? setPreview(a)
-                            : void vm.actions.openAttachment(a.id)
-                      }
-                    >
-                      {thumbnailUrl(a.hash, a) ? (
-                        <img
-                          src={thumbnailUrl(a.hash, a)!}
-                          alt={a.name}
-                          loading="lazy"
-                        />
-                      ) : (
-                        <Paperclip size={22} />
-                      )}
-                    </button>
-                    <div>
-                      <strong>{a.name}</strong>
-                      <span>
-                        {Math.max(1, Math.round(a.size / 1024))}{" "}
-                        {language === "en" ? "KB" : "КБ"}
-                        {node.coverId === a.id ? t(" · Обложка") : ""}
-                      </span>
-                      <div>
-                        {isHtmlPreviewable(a.name) && (
-                          <button
-                            type="button"
-                            className="text-button"
-                            onClick={() => setPreview(a)}
-                          >
-                            {t("Превью")}
-                          </button>
-                        )}
-                        {a.mime.startsWith("image/") && (
-                          <button
-                            type="button"
-                            className="text-button"
-                            onClick={() => vm.actions.toggleCover(a.id)}
-                          >
-                            {node.coverId === a.id
-                              ? t("Убрать обложку")
-                              : t("На обложку")}
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          className="text-button danger-text"
-                          onClick={() => void vm.actions.removeAttachment(a.id)}
-                        >
-                          {t("Убрать")}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="const-drop-hint">
-                {t("Перетащите сюда файлы или вставьте картинку через Ctrl+V.")}
-              </p>
-            )}
-            <div className="const-file-actions">
-              <button type="button" onClick={() => void vm.actions.addFiles()}>
-                <Paperclip size={14} />
-                {t("Добавить файл")}
-              </button>
-              <button
-                type="button"
-                onClick={() => void vm.actions.pasteImage()}
-              >
-                {t("Вставить картинку")}
-              </button>
-            </div>
-          </div>
-          <div className="const-reader-section">
-            <h3>{t("Структура идеи")}</h3>
-            {node.parentId && (
-              <label className="const-parent-field">
-                {t("Родительский узел")}
-                <select
-                  value={node.parentId}
-                  onChange={(e) => vm.actions.changeParent(e.target.value)}
-                >
-                  {vm.parentOptions.map((n) => (
-                    <option key={n.id} value={n.id}>
-                      {n.title}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            <div className="const-structural-actions">
-              <button
-                type="button"
-                onClick={() => void vm.actions.addNode(node.id)}
-              >
-                <Plus size={14} />
-                {t("Добавить подсистему")}
-              </button>
-              <button type="button" onClick={() => vm.actions.enter(node.id)}>
-                {t("Войти в ветку")}
-                <ChevronRight size={14} />
-              </button>
-            </div>
-          </div>
-          <div className="const-reader-section">
-            <h3>
-              <Link2 size={15} />
-              {t("Связи")}
-            </h3>
-            {vm.selectedLinks.map((link) => {
-              const otherId =
-                  link.sourceId === node.id ? link.targetId : link.sourceId,
-                other = vm.allNodes.find((n) => n.id === otherId);
-              return (
-                <div className="const-link-row" key={link.id}>
-                  <button
-                    type="button"
-                    className="text-button"
-                    onClick={() => vm.actions.select(otherId)}
-                  >
-                    {other?.title || otherId}
-                  </button>
-                  <button
-                    type="button"
-                    className="icon-button"
-                    aria-label={t("Удалить связь")}
-                    onClick={() => void vm.actions.removeLink(link.id)}
-                  >
-                    <Unlink size={13} />
-                  </button>
-                </div>
-              );
-            })}
-            <button
-              type="button"
-              className={"quiet-button " + (vm.linkFrom ? "active" : "")}
-              onClick={() => vm.setLinkFrom(vm.linkFrom ? null : node.id)}
-            >
-              <Link2 size={14} />
-              {vm.linkFrom ? t("Отменить связь") : t("Связать с узлом")}
-            </button>
-          </div>
+          <NodeAttachments
+            vm={vm}
+            node={node}
+            onView={setViewer}
+            onPreview={setPreview}
+          />
+          <NodeStructure vm={vm} node={node} />
+          <NodeLinks vm={vm} node={node} />
           {node.parentId && (
             <div className="const-reader-delete">
               <button

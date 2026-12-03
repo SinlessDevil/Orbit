@@ -1,26 +1,30 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+// Constellations ViewModel: navigation state (space, scope, selection,
+// search, reading, linking) and the screen's actions. Loading and the save
+// queue live in useConstellationStore; derived screen data in
+// constellationSelectors. Views get one object and never write directly.
+import { useMemo, useState } from "react";
 import type {
   CameraView,
-  ConstellationCommand,
-  ConstellationSnapshot,
   ConstellationsClient,
-  IdeaNode,
   MapViewport,
   NodeColor,
   Position3,
 } from "../contracts";
-import { descendantIds, documentText } from "../domain/rules";
+import { descendantIds } from "../domain/rules";
 import type { AppInteractions } from "../../../app/presentation/interactions";
 import type { SaveCoordinator } from "../../../app/presentation/SaveCoordinator";
 import { createTranslator, type Language } from "../../../shared/i18n";
+import { openExternalLink } from "../../../app/presentation/externalLinks";
 import { useConstellationArchive } from "./useConstellationArchive";
-const empty: ConstellationSnapshot = {
-  spaces: [],
-  nodes: [],
-  links: [],
-  attachments: [],
-  lastSpaceId: null,
-};
+import { useConstellationStore } from "./useConstellationStore";
+import {
+  breadcrumbsOf,
+  openSpace,
+  scopeNodesOf,
+  scopeOf,
+  selectConstellationView,
+} from "./constellationSelectors";
+
 export function useConstellations(
   client: ConstellationsClient,
   active: boolean,
@@ -28,137 +32,41 @@ export function useConstellations(
   interactions: AppInteractions,
   saves: SaveCoordinator,
 ) {
-  const [data, setData] = useState<ConstellationSnapshot>(empty),
-    [loaded, setLoaded] = useState(false),
-    [error, setError] = useState(""),
-    [loadAttempt, setLoadAttempt] = useState(0),
-    [pending, setPending] = useState(0),
-    [spaceId, setSpaceId] = useState<string | null>(null),
+  const [spaceId, setSpaceId] = useState<string | null>(null),
     [selectedId, setSelectedId] = useState<string | null>(null),
     [scopeId, setScopeId] = useState<string | null>(null),
     [query, setQuery] = useState(""),
     [reading, setReading] = useState(false),
     [linkFrom, setLinkFrom] = useState<string | null>(null),
     [focus, setFocus] = useState<{ id: string; revision: number } | null>(null);
-  const queue = useRef(Promise.resolve()),
-    stateRef = useRef(data),
-    viewTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined),
-    pendingView = useRef<ConstellationCommand | null>(null),
-    alive = useRef(true);
-  stateRef.current = data;
-  const t = createTranslator(language);
-  useEffect(() => {
-    alive.current = true;
-    return () => {
-      alive.current = false;
-      clearTimeout(viewTimer.current);
-    };
-  }, []);
-  const enqueue = useCallback(
-    (
-      fn: () => Promise<ConstellationSnapshot | null>,
-    ): Promise<ConstellationSnapshot | null> => {
-      setPending((n) => n + 1);
-      const result = queue.current
-        .then(fn)
-        .then((s) => {
-          if (s && alive.current) {
-            stateRef.current = s;
-            setData(s);
-          }
-          return s;
-        })
-        .catch((e) => {
-          interactions.notify(e instanceof Error ? e.message : String(e));
-          return null;
-        })
-        .finally(() => {
-          if (alive.current) setPending((n) => n - 1);
-        });
-      queue.current = result.then(() => {});
-      return result;
-    },
-    [client, interactions.notify],
+  const store = useConstellationStore(
+    client,
+    active,
+    interactions,
+    saves,
+    (s) => setSpaceId(s.lastSpaceId),
   );
-  const execute = useCallback(
-    (c: ConstellationCommand) => enqueue(() => client.execute(c)),
-    [enqueue, client],
-  );
-  const executeRef = useRef(execute);
+  const { data, stateRef, enqueue, execute, flush, saveView } = store;
   const archive = useConstellationArchive(data.spaces, execute);
-  executeRef.current = execute;
-  const flush = useCallback(async () => {
-    clearTimeout(viewTimer.current);
-    if (pendingView.current) {
-      const c = pendingView.current;
-      pendingView.current = null;
-      await executeRef.current(c);
-    }
-    for (;;) {
-      const current = queue.current;
-      await current;
-      if (current === queue.current) return;
-    }
-  }, []);
-  useEffect(() => saves.register("constellations", flush), [saves, flush]);
-  useEffect(() => {
-    if (!active || loaded) return;
-    let cancelled = false;
-    client
-      .load()
-      .then((s) => {
-        if (!cancelled) {
-          setData(s);
-          stateRef.current = s;
-          setSpaceId(s.lastSpaceId);
-          setLoaded(true);
-          setError("");
-        }
-      })
-      .catch((e) => {
-        if (!cancelled) setError(String(e));
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [active, loaded, client, loadAttempt]);
-  const space =
-    data.spaces.find((s) => s.id === spaceId && !s.archived) ||
-    data.spaces.find((s) => !s.archived) ||
-    null;
+  const t = createTranslator(language);
+  const space = openSpace(data, spaceId);
   const allNodes = useMemo(
     () => data.nodes.filter((n) => n.spaceId === space?.id),
     [data.nodes, space?.id],
   );
-  const selected = allNodes.find((n) => n.id === selectedId) || null,
-    scope =
-      allNodes.find((n) => n.id === scopeId) ||
-      allNodes.find((n) => n.id === space?.rootId) ||
-      null;
-  const scopeNodes = useMemo(() => {
-    if (!scope) return [];
-    const ids = descendantIds(allNodes, scope.id);
-    return allNodes.filter((n) => ids.has(n.id));
-  }, [allNodes, scope]);
-  const breadcrumbs: IdeaNode[] = [];
-  let cursor = scope;
-  while (cursor) {
-    breadcrumbs.unshift(cursor);
-    cursor = allNodes.find((n) => n.id === cursor?.parentId) || null;
-  }
-  const searchResults = query.trim()
-    ? allNodes.filter((n) =>
-        (n.title + " " + documentText(n.document))
-          .toLocaleLowerCase()
-          .includes(query.trim().toLocaleLowerCase()),
-      )
-    : [];
-  const parentOptions = selected
-    ? allNodes.filter((n) => !descendantIds(allNodes, selected.id).has(n.id))
-    : [];
-  const selectedLinks = data.links.filter(
-    (l) => l.sourceId === selected?.id || l.targetId === selected?.id,
+  const scope = scopeOf(allNodes, scopeId, space);
+  const scopeNodes = useMemo(
+    () => scopeNodesOf(allNodes, scope),
+    [allNodes, scope],
   );
+  const breadcrumbs = breadcrumbsOf(allNodes, scope);
+  const view = selectConstellationView(
+    data,
+    { spaceId, selectedId, scopeId, query },
+    allNodes,
+    scopeNodes,
+  );
+  const { selected } = view;
   const select = (id: string) => {
     if (linkFrom) {
       if (id !== linkFrom)
@@ -273,17 +181,6 @@ export function useConstellations(
         setScopeId(parentId);
     }
   };
-  const saveView = (c: ConstellationCommand) => {
-    pendingView.current = c;
-    clearTimeout(viewTimer.current);
-    viewTimer.current = setTimeout(() => {
-      if (pendingView.current) {
-        const latest = pendingView.current;
-        pendingView.current = null;
-        void executeRef.current(latest);
-      }
-    }, 300);
-  };
   const setMode = async (mode: "map" | "space") => {
     if (space) {
       await flush();
@@ -307,26 +204,22 @@ export function useConstellations(
   };
   return {
     data,
-    loaded,
-    error,
-    pending,
+    loaded: store.loaded,
+    error: store.error,
+    pending: store.pending,
     space,
     allNodes,
     nodes: scopeNodes,
     selected,
     scope,
     breadcrumbs,
-    parentOptions,
-    links: data.links.filter(
-      (l) =>
-        scopeNodes.some((n) => n.id === l.sourceId) &&
-        scopeNodes.some((n) => n.id === l.targetId),
-    ),
-    selectedLinks,
-    attachments: data.attachments.filter((a) => a.nodeId === selected?.id),
+    parentOptions: view.parentOptions,
+    links: view.links,
+    selectedLinks: view.selectedLinks,
+    attachments: view.attachments,
     query,
     setQuery,
-    searchResults,
+    searchResults: view.searchResults,
     reading,
     setReading,
     linkFrom,
@@ -336,10 +229,7 @@ export function useConstellations(
     archivedSpaces: archive.archivedSpaces,
     setArchiveOpen: archive.setArchiveOpen,
     actions: {
-      retryLoad: () => {
-        setError("");
-        setLoadAttempt((n) => n + 1);
-      },
+      retryLoad: store.retryLoad,
       execute,
       select,
       enter,
@@ -420,10 +310,7 @@ export function useConstellations(
         client.openAttachment(id).catch((e) => interactions.notify(String(e))),
       requestLink: (initial: string) =>
         interactions.ask({ title: t("Ссылка"), label: t("Адрес"), initial }),
-      openExternal: (url: string) =>
-        window.workspace
-          .openExternal(url)
-          .catch((e) => interactions.notify(String(e))),
+      openExternal: (url: string) => openExternalLink(url, interactions.notify),
     },
   };
 }

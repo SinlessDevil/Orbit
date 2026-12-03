@@ -12,6 +12,7 @@ await build({
     "tests/tasks-domain.test.ts",
     "tests/i18n-coverage.test.ts",
     "tests/media.test.ts",
+    "tests/constellation-selectors.test.ts",
   ],
   outdir: "work/test-bundles",
   outExtension: { ".js": ".cjs" },
@@ -23,6 +24,7 @@ const result = spawnSync(
   process.execPath,
   [
     "--test",
+    "work/test-bundles/constellation-selectors.test.cjs",
     "work/test-bundles/media.test.cjs",
     "work/test-bundles/store.test.cjs",
     "work/test-bundles/i18n.test.cjs",

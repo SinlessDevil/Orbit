@@ -1,5 +1,7 @@
 # Ревью архитектуры — 2026-12-03
 
+**Статус:** пункты 1–5 и 9 выполнены в тот же день (ветка `feature/architecture-refactor`), пункт 6 оказался ошибкой ревью, пункт 7 исправлен сразу, пункт 8 отложен. Подробности — в разделе «Выполнено по рекомендациям» в конце.
+
 Сверка кода (`8a60386` + ветка `feature/orbit-followups`) с правилами `AGENTS.md`. Ниже рекомендации, а не выполненная работа. Код в рамках ревью не переписывался; исключение — разделы, которые и так менялись в этой ветке (они перечислены отдельно).
 
 Как проверялось:
@@ -41,3 +43,18 @@
 - `constellations.css`: 884 строки разделены на четыре части по ответственности (база, инспектор, пространство, карта).
 - `03-tasks-board.css`: панель инструментов вынесена в `03-tasks-toolbar.css` (ещё 2026-12-02).
 - Правило выбора миниатюры собрано в `thumbnailUrl()` вместо шести проверок `hasPreview` во View.
+
+## Выполнено по рекомендациям (2026-12-03)
+
+| # | Результат |
+| --- | --- |
+| 1 | `useConstellations.ts`: 430 → ~320 строк. Загрузка, очередь, flush и отложенное сохранение вида — `useConstellationStore.ts`; выборки — чистые функции `constellationSelectors.ts` с тестами `tests/constellation-selectors.test.ts`. Контракт `ConstellationsViewModel` не изменился |
+| 2 | `SpaceCanvas3D.tsx`: 526 → 251 строка; камера — `SpaceCamera.tsx`, узел — `SpacePlanet.tsx` |
+| 3 | `NodeInspector.tsx`: 350 → ~200 (секции — `NodeInspectorSections.tsx`); `ChecklistSection.tsx`: 331 → ~210 (перетаскивание и флажок — `ChecklistDnd.tsx`) |
+| 4 | `TasksService.ts`: 355 → 75 строк. Команды — типизированная таблица `TaskHandlers` в `application/commands/` (`boards`, `cards`, `checklists`); пропущенная команда — ошибка компиляции, каждый обработчик получает свой проверенный тип. Поведение подтверждено `tasks-invariants` |
+| 5 | `StoragePanel.tsx` больше не вызывает `window.workspace`: статистика, очистка, бэкап и восстановление — хук `useStorageActions`. Ссылки из обоих редакторов открываются через общий `openExternalLink` |
+| 6 | Ошибка ревью: цвета веток уже имеют один источник — `palette.ts`; CSS получает их через `--planet-color`, дублирования нет. Изменений не требуется |
+| 9 | Словарь: `src/shared/i18n.ts` 485 → 65 строк; английские тексты — `src/shared/translations/{common,tasks,constellations}.ts` по системе-владельцу. 375 записей совпадают с прежним словарём один в один |
+| 8 | Отложено: генерация PNG-превью для WebP имеет смысл только после замеров на больших файлах |
+
+Проверено: `npm run verify` (35 тестов) и все Electron-сценарии (`ui`, `tasks-view`, `language`, `quick-fixes`, `constellations`, `space-background`, `io`, `preview`, `compatibility`). Поведение и данные не менялись.

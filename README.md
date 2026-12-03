@@ -86,9 +86,9 @@ The application evolves as a **modular monolith**: one local program containing 
 | --- | --- | --- |
 | **Tasks** | All boards, lists, cards, checklists, labels, templates, archives, and task representations | Implemented in `src/features/tasks`: contract, domain, application service + repository port, SQLite infrastructure, ViewModel hooks/selectors and views |
 | **Constellations** | Idea spaces, hierarchical nodes, documents, links, attachments, positions and camera state | Implemented in `src/features/constellations` |
-| **App shell** | Welcome screen, board/mode selection, panels, messages, and interface settings | `src/renderer/main.tsx` (composition root), `AppSidebar.tsx`, `BrandMark.tsx`, `OrbitBackdrop.tsx`, `WindowTitleBar.tsx`, `WelcomeScreen.tsx`, `WelcomeOrbits.tsx`, `StoragePanel.tsx`, `i18n.tsx`; shared `src/app/presentation` (Panel, PromptDialog/usePrompt, Toast, SaveCoordinator, interactions, WorkspaceArchiveAction) |
+| **App shell** | Welcome screen, board/mode selection, panels, messages, and interface settings | `src/renderer/main.tsx` (composition root), `AppSidebar.tsx`, `BrandMark.tsx`, `OrbitBackdrop.tsx`, `WindowTitleBar.tsx`, `WelcomeScreen.tsx`, `WelcomeOrbits.tsx`, `StoragePanel.tsx`, `i18n.tsx`; shared `src/app/presentation` (Panel, PromptDialog/usePrompt, Toast, SaveCoordinator, interactions, WorkspaceArchiveAction, useStorageActions for the Settings storage part, externalLinks) |
 | **Storage / files** | Shared originals/previews, disk statistics, backups and restoration | File port/adapter and `storageMaintenance.ts` in `src/platform/files`; ZIP backup/restore staging in `src/platform/backup/main/backupArchive.ts`; the live database swap in `src/main/main.ts` |
-| **Localization** | RU/EN, date and unit formatting, system labels, and events | Implemented in `src/shared/i18n.ts`, `src/renderer/i18n.tsx`, and settings |
+| **Localization** | RU/EN, date and unit formatting, system labels, and events | Implemented in `src/shared/i18n.ts` (English parts in `src/shared/translations/`), `src/renderer/i18n.tsx`, and settings |
 
 Tasks is one system: a future calendar, table, or additional screen uses the same tasks and commands rather than creating independent card copies.
 
@@ -110,6 +110,8 @@ Tasks: Service -> Domain + repository port    Ideas: Service -> Domain + reposit
                                     |
                      SQLite repositories + shared file adapter
 ```
+
+The Constellations ViewModel is a facade over `useConstellationStore` (load, serialized save queue, debounced camera/viewport saves, flush) and pure `constellationSelectors` (open space, scope, breadcrumbs, search, parent options). The 3D view is split into `SpaceCanvas3D` (scene and links), `SpaceCamera`, `SpacePlanet` and `SpaceLabels`; the inspector into `NodeInspector` and `NodeInspectorSections`.
 
 Renderer does not import `fs`, SQLite, or main-process modules. Preload exposes specific methods through `window.workspace` and `window.constellations`, and a receive-only `window.htmlPreview.onEscape` (main forwards Escape from a focused preview frame via `before-input-event`), rather than an unrestricted `ipcRenderer`. Preload runs only in the main frame, so previews get no bridge. Main validates request data and checks that the sender is the main `room://app` window. The interface loads locally and needs no HTTP server.
 
@@ -134,7 +136,7 @@ MyWorkspace/
 │  │  └─ tasks/
 │  │     ├─ contracts.ts             typed command names + zod schemas (main validates, renderer type-checks)
 │  │     ├─ domain/                  ordering.ts (reorder/drop index), events.ts (versioned card events)
-│  │     ├─ application/             TasksService (command rules, no SQL), ports.ts (TasksRepository, clock)
+│  │     ├─ application/             TasksService (validation + transaction), commands/ (typed handler table: boards, cards, checklists; no SQL), ports.ts (TasksRepository, clock)
 │  │     ├─ presentation/            TasksContext, useTasksController, useCardEditor, board/card selectors, activityText
 │  │     ├─ infrastructure/          SqliteTasksRepository, migrations, readTasksSnapshot, createTasksService, file references
 │  │     └─ ui/                      Board (+ board/: Column, CardTile, NewCardForm, useBoardDnd), CardDialog + card-editor/, DescriptionEditor, TasksWorkspace, BoardNavigation, Templates/Archive panels
@@ -146,7 +148,8 @@ MyWorkspace/
 │  │  └─ localization/             language provider for independent modules
 │  ├─ shared/
 │  │  ├─ types.ts                   snapshot entities, DTOs, and Bridge
-│  │  └─ i18n.ts                    translations, locales, and system events
+│  │  ├─ i18n.ts                    locales, translator and system events; merges the English parts
+│  │  └─ translations/              English for each system: common, tasks, constellations
 │  └─ renderer/
 │     ├─ main.tsx                   App composition root: loading, mode, panels; composes Tasks and Ideas
 │     ├─ AppSidebar.tsx             brand, mode switch, system navigation slot, archive/settings
@@ -176,7 +179,7 @@ MyWorkspace/
 └─ out/                            packaged application and ZIP
 ```
 
-Tasks follows the same layering as Constellations: `TasksService` applies command rules through the `TasksRepository` port, `SqliteTasksRepository` holds the Tasks SQL, and `createTasksService` wires them onto the shared connection from `src/app/main/openWorkspaceDatabase.ts`. The shared `blobs` table is file storage used by both systems; main accesses it directly for cleanup and media. `App` (`src/renderer/main.tsx`) only composes: Tasks navigation lives in `useBoardNavigation`, the Tasks main area in `features/tasks/ui/TasksWorkspace.tsx`, and prompts/toasts in `src/app/presentation`.
+Tasks follows the same layering as Constellations: `TasksService` validates each command and runs its handler from `application/commands` (one typed table, one transaction) through the `TasksRepository` port, `SqliteTasksRepository` holds the Tasks SQL, and `createTasksService` wires them onto the shared connection from `src/app/main/openWorkspaceDatabase.ts`. The shared `blobs` table is file storage used by both systems; main accesses it directly for cleanup and media. `App` (`src/renderer/main.tsx`) only composes: Tasks navigation lives in `useBoardNavigation`, the Tasks main area in `features/tasks/ui/TasksWorkspace.tsx`, and prompts/toasts in `src/app/presentation`.
 
 Future feature changes should extract the relevant responsibility instead of expanding these files without boundaries. An application-wide refactor is separate work, not an effect of this documentation change.
 

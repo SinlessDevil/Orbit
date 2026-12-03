@@ -21,10 +21,8 @@ import { useDeleteTaskCard } from "../presentation/useDeleteTaskCard";
 import { useTranslator as useT } from "../../../platform/localization/presentation/LanguageProvider";
 import { useWorkspace } from "../presentation/TasksContext";
 import { DescriptionEditor } from "./DescriptionEditor";
-import {
-  ChecklistSection,
-  ChecklistsDragArea,
-} from "./card-editor/ChecklistSection";
+import { ChecklistSection } from "./card-editor/ChecklistSection";
+import { ChecklistsDragArea } from "./card-editor/ChecklistDnd";
 import { LabelPicker, CardLabelChips } from "./card-editor/LabelsSection";
 import {
   AttachmentsSection,
