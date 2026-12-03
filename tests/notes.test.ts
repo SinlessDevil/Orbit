@@ -53,7 +53,7 @@ const create = (
   return id;
 };
 
-test("Migration 2 → 3 keeps Tasks and Worlds; notes survive reopening", () => {
+test("Migration 2 → 4 keeps Tasks and Worlds; notes survive reopening", () => {
   const directory = path.resolve("work", "notes-migration-" + randomUUID());
   const first = openTasks(directory);
   const boards = first.apply("board.create", { title: "Keep tasks" }).boards;
@@ -71,7 +71,7 @@ test("Migration 2 → 3 keeps Tasks and Worlds; notes survive reopening", () => 
     randomUUID,
     () => new Date().toISOString(),
   );
-  assert.equal(first.db.prepare("PRAGMA user_version").get()?.user_version, 3);
+  assert.equal(first.db.prepare("PRAGMA user_version").get()?.user_version, 4);
   const id = create(notes, { title: "Shopping", document: doc("milk, eggs") });
   first.close();
   const again = open(directory);
@@ -217,5 +217,131 @@ test("Invalid commands are rejected, not ignored", () => {
   );
   const id = create(notes);
   assert.throws(() => notes.execute({ type: "note.create", id }), /уже есть/);
+  store.close();
+});
+
+const checklist = (items: [string, boolean][]) =>
+  JSON.stringify({
+    type: "doc",
+    content: [
+      {
+        type: "taskList",
+        content: items.map(([text, checked]) => ({
+          type: "taskItem",
+          attrs: { checked },
+          content: [{ type: "paragraph", content: [{ type: "text", text }] }],
+        })),
+      },
+    ],
+  });
+
+test("Migration 3 → 4 keeps notes; templates and history start empty", () => {
+  const directory = path.resolve("work", "notes-v3-" + randomUUID());
+  let { notes, store } = open(directory);
+  const id = create(notes, { title: "Keep me", document: doc("text") });
+  store.db.exec(
+    "ALTER TABLE n_notes DROP COLUMN isTemplate;DROP TABLE n_versions;PRAGMA user_version=3;",
+  );
+  store.close();
+  ({ notes, store } = open(directory));
+  assert.equal(store.db.prepare("PRAGMA user_version").get()?.user_version, 4);
+  const note = notes.load().notes.find((n) => n.id === id)!;
+  assert.equal(note.title, "Keep me");
+  assert.equal(note.isTemplate, false);
+  assert.deepEqual(notes.versions(id), []);
+  store.close();
+});
+
+test("Checklists: progress-ready plain text and validation", () => {
+  const { notes, store } = fixture();
+  const id = create(notes, {
+    title: "Pack",
+    document: checklist([
+      ["Passport", true],
+      ["Charger", false],
+    ]),
+  });
+  assert.equal(notes.load().notes[0].plainText, "☑ Passport\n☐ Charger");
+  assert.throws(() =>
+    notes.execute({
+      type: "note.update",
+      id,
+      document: JSON.stringify({
+        type: "doc",
+        content: [{ type: "noteLink", attrs: { kind: "x", id, title: "" } }],
+      }),
+    }),
+  );
+  store.close();
+});
+
+test("Templates: saved with labels and files, notes start unchecked", async () => {
+  const { notes, store } = fixture();
+  notes.execute({ type: "label.create", name: "Trips" });
+  const label = notes.load().labels[0];
+  const source = create(notes, {
+    title: "Trip",
+    document: checklist([["Tickets", true]]),
+  });
+  notes.execute({ type: "note.labels", id: source, labelIds: [label.id] });
+  await notes.importFiles(source, ["photo.png"]);
+  const templateId = randomUUID();
+  notes.execute({ type: "note.saveAsTemplate", id: source, templateId });
+  const template = notes.load().notes.find((n) => n.id === templateId)!;
+  assert.equal(template.isTemplate, true);
+  assert.deepEqual(template.labelIds, [label.id]);
+  assert.throws(
+    () => notes.execute({ type: "note.pin", id: templateId, pinned: true }),
+    /Шаблон/,
+  );
+  const fresh = randomUUID();
+  notes.execute({ type: "note.fromTemplate", templateId, id: fresh });
+  const state = notes.load(),
+    note = state.notes.find((n) => n.id === fresh)!;
+  assert.equal(note.isTemplate, false);
+  assert.equal(note.plainText, "☐ Tickets");
+  assert.ok(note.coverId);
+  assert.equal(state.attachments.filter((a) => a.noteId === fresh).length, 1);
+  assert.throws(() => notes.execute({ type: "template.delete", id: fresh }));
+  notes.execute({ type: "template.delete", id: templateId });
+  assert.deepEqual(noteReferences(store.db), [image.hash]);
+  store.close();
+});
+
+test("History keeps the text before edits and restores it", () => {
+  let now = Date.parse("2026-12-03T10:00:00.000Z");
+  const directory = path.resolve("work", "notes-history-" + randomUUID()),
+    store = openTasks(directory);
+  new SqliteWorldsRepository(store.db);
+  const notes = new NotesService(
+    new SqliteNotesRepository(store.db),
+    files,
+    randomUUID,
+    () => new Date(now).toISOString(),
+  );
+  const id = create(notes, { title: "Plan", document: doc("first") });
+  notes.execute({ type: "note.update", id, document: doc("second") });
+  now += 60_000;
+  notes.execute({ type: "note.update", id, document: doc("third") });
+  assert.deepEqual(
+    notes.versions(id).map((v) => v.document),
+    [doc("first")],
+    "edits within minutes make one version",
+  );
+  now += 11 * 60_000;
+  notes.execute({ type: "note.update", id, document: doc("fourth") });
+  const versions = notes.versions(id);
+  assert.deepEqual(
+    versions.map((v) => v.document),
+    [doc("third"), doc("first")],
+  );
+  notes.execute({
+    type: "note.restoreVersion",
+    id,
+    versionId: versions[1].id,
+  });
+  assert.equal(notes.load().notes[0].plainText, "first");
+  assert.equal(notes.versions(id)[0].document, doc("fourth"));
+  validateNotesBackup(store.db);
   store.close();
 });

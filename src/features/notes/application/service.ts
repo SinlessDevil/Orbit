@@ -1,93 +1,29 @@
 // Notes use cases: validates every command, applies its rules and runs it in
 // one transaction. Returns the new snapshot; invalid requests throw.
-import { z } from "zod";
+import type { NotesCommand, NotesSnapshot } from "../contracts";
+import { id, notesCommandSchema } from "./commandSchema";
 import {
-  NOTE_COLORS,
-  type NotesCommand,
-  type NotesSnapshot,
-} from "../contracts";
+  keepVersionBeforeEdit,
+  noteFromTemplate,
+  restoreVersion,
+  saveAsTemplate,
+  type CopyContext,
+} from "./templatesAndVersions";
+import {
+  exportMarkdown,
+  importMarkdown,
+  type MarkdownSource,
+} from "./markdownTransfer";
+import { z } from "zod";
 import type { FileStoragePort, NotesRepository } from "./ports";
 import {
   assertOneSection,
   isBlank,
   noteState,
-  plainTextOf,
   topPosition,
 } from "../domain/rules";
-import {
-  EMPTY_RICH_DOCUMENT,
-  richDocument,
-} from "../../../platform/text/document";
-
-const id = z.string().uuid(),
-  title = z.string().trim().max(200),
-  labelName = z
-    .string()
-    .trim()
-    .min(1, "Название метки не может быть пустым")
-    .max(60),
-  color = z.enum(NOTE_COLORS),
-  labelIds = z.array(id).max(50);
-const schemas = z.discriminatedUnion("type", [
-  z
-    .object({
-      type: z.literal("note.create"),
-      id,
-      title: title.optional(),
-      document: richDocument.optional(),
-      labelIds: labelIds.optional(),
-    })
-    .strict(),
-  z
-    .object({
-      type: z.literal("note.update"),
-      id,
-      title: title.optional(),
-      document: richDocument.optional(),
-      color: color.optional(),
-    })
-    .strict(),
-  z.object({ type: z.literal("note.pin"), id, pinned: z.boolean() }).strict(),
-  z.object({ type: z.literal("note.labels"), id, labelIds }).strict(),
-  z
-    .object({
-      type: z.literal("notes.reorder"),
-      ids: z.array(id).min(1).max(10000),
-    })
-    .strict(),
-  z
-    .object({ type: z.literal("note.archive"), id, archived: z.boolean() })
-    .strict(),
-  z.object({ type: z.literal("note.trash"), id }).strict(),
-  z.object({ type: z.literal("note.restore"), id }).strict(),
-  z.object({ type: z.literal("note.delete"), id }).strict(),
-  z.object({ type: z.literal("note.discard"), id }).strict(),
-  z.object({ type: z.literal("trash.empty") }).strict(),
-  z
-    .object({
-      type: z.literal("label.create"),
-      name: labelName,
-      color: color.optional(),
-    })
-    .strict(),
-  z
-    .object({
-      type: z.literal("label.update"),
-      id,
-      name: labelName.optional(),
-      color: color.optional(),
-    })
-    .strict(),
-  z.object({ type: z.literal("label.delete"), id }).strict(),
-  z.object({ type: z.literal("attachment.remove"), id }).strict(),
-  z
-    .object({
-      type: z.literal("attachment.cover"),
-      noteId: id,
-      attachmentId: id.nullable(),
-    })
-    .strict(),
-]);
+import { plainTextOf } from "../domain/document";
+import { EMPTY_RICH_DOCUMENT } from "../../../platform/text/document";
 
 export class NotesService {
   constructor(
@@ -100,7 +36,7 @@ export class NotesService {
     return this.repository.snapshot();
   }
   execute(input: unknown): NotesSnapshot {
-    const c = schemas.parse(input) as NotesCommand;
+    const c = notesCommandSchema.parse(input) as NotesCommand;
     this.repository.transaction(() => this.apply(c));
     return this.load();
   }
@@ -122,12 +58,15 @@ export class NotesService {
           color: "default",
           pinned: false,
           position: topPosition(
-            state.notes.filter((n) => noteState(n) === "active" && !n.pinned),
+            state.notes.filter(
+              (n) => !n.isTemplate && noteState(n) === "active" && !n.pinned,
+            ),
           ),
           labelIds: [],
           coverId: null,
           archivedAt: null,
           trashedAt: null,
+          isTemplate: false,
           createdAt: at,
           updatedAt: at,
         });
@@ -135,7 +74,12 @@ export class NotesService {
         return;
       }
       case "note.update": {
-        this.editable(c.id);
+        const note = this.editable(c.id);
+        if (
+          (c.title !== undefined && c.title !== note.title) ||
+          (c.document !== undefined && c.document !== note.document)
+        )
+          keepVersionBeforeEdit(this.copyContext(at), note);
         r.updateNote(c.id, {
           title: c.title,
           document: c.document,
@@ -147,7 +91,7 @@ export class NotesService {
         return;
       }
       case "note.pin": {
-        const note = this.editable(c.id);
+        const note = this.notTemplate(c.id);
         if (noteState(note) !== "active")
           throw new Error("Закрепить можно только активную заметку.");
         if (note.pinned === c.pinned) return;
@@ -175,7 +119,7 @@ export class NotesService {
         );
         return;
       case "note.archive": {
-        const note = this.editable(c.id);
+        const note = this.notTemplate(c.id);
         if (Boolean(note.archivedAt) === c.archived) return;
         r.updateNote(c.id, {
           archivedAt: c.archived ? at : null,
@@ -185,7 +129,7 @@ export class NotesService {
         return;
       }
       case "note.trash": {
-        const note = r.getNote(c.id);
+        const note = this.notTemplate(c.id, true);
         if (note.trashedAt) throw new Error("Заметка уже в корзине.");
         r.updateNote(c.id, { trashedAt: at, pinned: false });
         return;
@@ -223,6 +167,19 @@ export class NotesService {
             .notes.filter((n) => n.trashedAt)
             .map((n) => n.id),
         );
+        return;
+      case "note.saveAsTemplate":
+        saveAsTemplate(this.copyContext(at), c.id, c.templateId);
+        return;
+      case "note.fromTemplate":
+        noteFromTemplate(this.copyContext(at), c.templateId, c.id);
+        return;
+      case "template.delete":
+        if (!r.getNote(c.id).isTemplate) throw new Error("Шаблон не найден.");
+        r.deleteNotes([c.id]);
+        return;
+      case "note.restoreVersion":
+        restoreVersion(this.copyContext(at), this.editable(c.id), c.versionId);
         return;
       case "label.create": {
         const labels = r.snapshot().labels;
@@ -267,6 +224,52 @@ export class NotesService {
         return;
       }
     }
+  }
+  private copyContext(at: string): CopyContext {
+    return { repository: this.repository, createId: this.createId, at };
+  }
+  /** Pin, archive and trash apply to notes, not to templates. */
+  private notTemplate(noteId: string, inTrashToo = false) {
+    const note = inTrashToo
+      ? this.repository.getNote(noteId)
+      : this.editable(noteId);
+    if (note.isTemplate)
+      throw new Error(
+        "Шаблон нельзя закрепить, архивировать или удалить в корзину.",
+      );
+    return note;
+  }
+  /** File contents and attachment copies of a Markdown export. */
+  exportMarkdown() {
+    return exportMarkdown(this.repository.snapshot());
+  }
+  /** Imports Markdown files as notes; returns the snapshot and the count. */
+  async importMarkdown(
+    sources: MarkdownSource[],
+    findFile: (fileIndex: number, path: string) => string | null,
+  ) {
+    z.array(
+      z.object({ name: z.string().max(260), text: z.string().max(5_000_000) }),
+    )
+      .min(1)
+      .max(500, "Импортируйте не больше 500 файлов за раз.")
+      .parse(sources);
+    const count = await importMarkdown(
+      {
+        repository: this.repository,
+        files: this.files,
+        createId: this.createId,
+        now: this.now,
+      },
+      sources,
+      findFile,
+    );
+    return { snapshot: this.load(), count };
+  }
+  /** Saved earlier versions of a note, newest first. */
+  versions(noteId: string) {
+    this.repository.getNote(id.parse(noteId));
+    return this.repository.versions(noteId);
   }
   /** A note that may change: anything not in the trash. */
   private editable(noteId: string) {

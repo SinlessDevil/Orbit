@@ -1,7 +1,8 @@
 import { createTranslator, type Language } from "../../../shared/i18n";
-import { useEditor, EditorContent } from "@tiptap/react";
+import { useEditor, EditorContent, type Editor } from "@tiptap/react";
+import type { AnyExtension } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
-import { useEffect } from "react";
+import { useEffect, type ComponentType, type ReactNode } from "react";
 import {
   Bold,
   Italic,
@@ -15,6 +16,20 @@ import {
   Heading2,
 } from "lucide-react";
 
+/** A toolbar button a section adds for its own editor features. */
+export interface EditorAction {
+  icon: ComponentType<{ size?: number }>;
+  label: string;
+  isActive: (editor: Editor) => boolean;
+  run: (editor: Editor) => void;
+}
+
+/**
+ * Shared Tiptap editor (bold, italic, headings, lists, code, links, undo).
+ * A section may add node types (`extensions`, created once per session),
+ * toolbar buttons (`actions`) and an overlay that reads the live editor
+ * (`children`, e.g. a suggestion list).
+ */
 export function RichTextEditor({
   sessionKey,
   document,
@@ -23,6 +38,10 @@ export function RichTextEditor({
   onRequestLink,
   onOpenLink,
   label,
+  extensions = [],
+  actions: extraActions = [],
+  placeholder,
+  children,
 }: {
   sessionKey: string;
   document: string;
@@ -31,6 +50,10 @@ export function RichTextEditor({
   onRequestLink: (current: string) => Promise<string | null>;
   onOpenLink: (url: string) => void;
   label: string;
+  extensions?: AnyExtension[];
+  actions?: EditorAction[];
+  placeholder?: string;
+  children?: (editor: Editor) => ReactNode;
 }) {
   const translateText = createTranslator(language);
   const editor = useEditor(
@@ -45,15 +68,16 @@ export function RichTextEditor({
             protocols: ["https", "http", "mailto"],
           },
         }),
+        ...extensions,
       ],
       content: JSON.parse(document),
       shouldRerenderOnTransaction: true,
       editorProps: {
         attributes: {
           "aria-label": label,
-          "data-placeholder": translateText(
-            "Добавьте описание, мысли или план\u2026",
-          ),
+          "data-placeholder":
+            placeholder ??
+            translateText("Добавьте описание, мысли или план\u2026"),
         },
         handleClickOn: (_view, _pos, node, _nodePos, event) => {
           const target = (event.target as HTMLElement).closest("a");
@@ -78,13 +102,13 @@ export function RichTextEditor({
           ...editor.options.editorProps,
           attributes: {
             "aria-label": label,
-            "data-placeholder": createTranslator(language)(
-              "Добавьте описание, мысли или план…",
-            ),
+            "data-placeholder":
+              placeholder ??
+              createTranslator(language)("Добавьте описание, мысли или план…"),
           },
         },
       });
-  }, [editor, language, label]);
+  }, [editor, language, label, placeholder]);
   if (!editor) return null;
   const actions = [
     {
@@ -129,6 +153,12 @@ export function RichTextEditor({
       active: editor.isActive("codeBlock"),
       run: () => editor.chain().focus().toggleCodeBlock().run(),
     },
+    ...extraActions.map((a) => ({
+      icon: a.icon,
+      label: a.label,
+      active: a.isActive(editor),
+      run: () => a.run(editor),
+    })),
   ];
   return (
     <div className="rich-editor">
@@ -201,6 +231,7 @@ export function RichTextEditor({
         </button>
       </div>
       <EditorContent editor={editor} />
+      {children?.(editor)}
     </div>
   );
 }

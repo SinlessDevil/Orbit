@@ -14,6 +14,9 @@ export function exposeNotes() {
       ),
     pasteImage: (id) => ipcRenderer.invoke("notes:paste", id),
     openAttachment: (id) => ipcRenderer.invoke("notes:open", id),
+    versions: (id) => ipcRenderer.invoke("notes:versions", id),
+    exportMarkdown: () => ipcRenderer.invoke("notes:export-markdown"),
+    importMarkdown: () => ipcRenderer.invoke("notes:import-markdown"),
   };
   contextBridge.exposeInMainWorld("notes", Object.freeze(api));
 }

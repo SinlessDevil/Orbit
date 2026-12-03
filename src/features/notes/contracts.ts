@@ -27,8 +27,18 @@ export interface Note {
   archivedAt: string | null;
   /** Set while the note is in the trash; it keeps archivedAt for restore. */
   trashedAt: string | null;
+  /** A template is a preset for new notes; it never shows among notes. */
+  isTemplate: boolean;
   createdAt: string;
   updatedAt: string;
+}
+/** An earlier state of a note's title and text, kept for restoring. */
+export interface NoteVersion {
+  id: string;
+  noteId: string;
+  title: string;
+  document: string;
+  createdAt: string;
 }
 export interface NoteLabel {
   id: string;
@@ -79,11 +89,36 @@ export type NotesCommand =
   /** Removes a note only if it is still blank (a new note closed unused). */
   | { type: "note.discard"; id: string }
   | { type: "trash.empty" }
+  /** Copies a note (text, color, labels, files) into a new template. */
+  | { type: "note.saveAsTemplate"; id: string; templateId: string }
+  /** A new note from a template; its checklist starts unchecked. */
+  | { type: "note.fromTemplate"; templateId: string; id: string }
+  | { type: "template.delete"; id: string }
+  /** Puts an earlier version back; the current text becomes a version too. */
+  | { type: "note.restoreVersion"; id: string; versionId: string }
   | { type: "label.create"; name: string; color?: NoteColor }
   | { type: "label.update"; id: string; name?: string; color?: NoteColor }
   | { type: "label.delete"; id: string }
   | { type: "attachment.remove"; id: string }
   | { type: "attachment.cover"; noteId: string; attachmentId: string | null };
+/** A task card or world star a note can link to (kind "card" or "star"). */
+export interface ExternalLinkTarget {
+  kind: "card" | "star";
+  id: string;
+  title: string;
+  /** Where it lives: board / list, or world name. */
+  context: string;
+  done?: boolean;
+  archived?: boolean;
+}
+/**
+ * What the app shell gives Notes for links to other sections. Notes never
+ * read Tasks or Worlds data directly; they only store the target's id.
+ */
+export interface NotesLinkPort {
+  targets(): ExternalLinkTarget[];
+  open(kind: "card" | "star", id: string): void;
+}
 export interface NotesClient {
   load(): Promise<NotesSnapshot>;
   execute(command: NotesCommand): Promise<NotesSnapshot>;
@@ -91,6 +126,12 @@ export interface NotesClient {
   dropFiles(noteId: string, files: File[]): Promise<NotesSnapshot>;
   pasteImage(noteId: string): Promise<NotesSnapshot | null>;
   openAttachment(id: string): Promise<void>;
+  /** Saved earlier versions of a note, newest first. */
+  versions(noteId: string): Promise<NoteVersion[]>;
+  /** Writes notes as Markdown into a folder the user picks; null if cancelled. */
+  exportMarkdown(): Promise<{ folder: string; count: number } | null>;
+  /** Imports Markdown files the user picks; null if cancelled. */
+  importMarkdown(): Promise<{ snapshot: NotesSnapshot; count: number } | null>;
 }
 declare global {
   interface Window {

@@ -3,7 +3,7 @@
 // the Tasks tables only.
 import type { DatabaseSync } from "node:sqlite";
 
-export const LATEST_SUPPORTED_SCHEMA = 3;
+export const LATEST_SUPPORTED_SCHEMA = 4;
 
 export function migrateTasksSchema(db: DatabaseSync) {
   const version = (

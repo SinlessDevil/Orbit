@@ -1,7 +1,9 @@
-// Notes navigation in the shared sidebar: views (all, archive, trash) and
+// Notes navigation in the shared sidebar: views (all, archive, trash,
+// templates) and
 // labels with counters and a small menu each.
 import {
   Archive,
+  LayoutTemplate,
   MoreHorizontal,
   NotebookPen,
   Plus,
@@ -85,6 +87,13 @@ export function NotesSidebar() {
             label={t("Корзина")}
             count={views.trash}
             onClick={() => vm.setView({ kind: "trash" })}
+          />
+          <NavItem
+            selected={is({ kind: "templates" })}
+            icon={<LayoutTemplate size={15} />}
+            label={t("Шаблоны")}
+            count={views.templates}
+            onClick={() => vm.setView({ kind: "templates" })}
           />
         </div>
         <div className="nav-section">

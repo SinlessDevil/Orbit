@@ -1,23 +1,16 @@
 // One note in the grid or list: cover, title, text preview with search
 // highlights, labels and quick actions for its current state.
-import {
-  Archive,
-  ArchiveRestore,
-  Paperclip,
-  Pin,
-  PinOff,
-  RotateCcw,
-  Trash2,
-  X,
-} from "lucide-react";
+import { Paperclip } from "lucide-react";
 import type { CSSProperties, HTMLAttributes } from "react";
 import type { Note } from "../contracts";
 import { useNotesModel } from "../presentation/NotesProvider";
 import {
   highlightParts,
   labelsOf,
+  noteProgress,
   previewText,
 } from "../presentation/noteSelectors";
+import { NoteCardActions } from "./NoteCardActions";
 import { noteState } from "../domain/rules";
 import {
   useLanguage,
@@ -54,11 +47,8 @@ export function NoteCard({
     files = vm.attachmentsOf(note.id),
     cover = files.find((a) => a.id === note.coverId),
     coverUrl = cover && thumbnailUrl(cover.hash, cover),
-    preview = previewText(note);
-  const stop = (action: () => void) => (e: { stopPropagation(): void }) => {
-    e.stopPropagation();
-    action();
-  };
+    preview = previewText(note),
+    progress = noteProgress(note);
   return (
     <article
       className={
@@ -100,6 +90,25 @@ export function NoteCard({
           !note.title &&
           !coverUrl && <p className="note-card-empty">{t("Пустая заметка")}</p>
         )}
+        {progress.total > 0 && (
+          <div
+            className={
+              "note-progress" +
+              (progress.done === progress.total ? " is-complete" : "")
+            }
+            role="img"
+            aria-label={t("Выполнено {done} из {total}", progress)}
+          >
+            <span>
+              <i
+                style={{
+                  width: (progress.done / progress.total) * 100 + "%",
+                }}
+              />
+            </span>
+            {progress.done}/{progress.total}
+          </div>
+        )}
         <div className="note-card-meta">
           {labelsOf(note, vm.data.labels).map((l) => (
             <span className={"note-chip tint-" + l.color} key={l.id}>
@@ -117,66 +126,7 @@ export function NoteCard({
           </time>
         </div>
       </div>
-      <div className="note-card-actions">
-        {state === "active" && (
-          <button
-            type="button"
-            className="icon-button"
-            aria-label={note.pinned ? t("Открепить") : t("Закрепить")}
-            aria-pressed={note.pinned}
-            onClick={stop(() => vm.actions.togglePin(note.id, !note.pinned))}
-          >
-            {note.pinned ? <PinOff size={15} /> : <Pin size={15} />}
-          </button>
-        )}
-        {state !== "trashed" && (
-          <button
-            type="button"
-            className="icon-button"
-            aria-label={
-              state === "archived" ? t("Вернуть из архива") : t("В архив")
-            }
-            onClick={stop(() =>
-              vm.actions.archive(note.id, state !== "archived"),
-            )}
-          >
-            {state === "archived" ? (
-              <ArchiveRestore size={15} />
-            ) : (
-              <Archive size={15} />
-            )}
-          </button>
-        )}
-        {state === "trashed" ? (
-          <>
-            <button
-              type="button"
-              className="icon-button"
-              aria-label={t("Восстановить")}
-              onClick={stop(() => vm.actions.restore(note.id))}
-            >
-              <RotateCcw size={15} />
-            </button>
-            <button
-              type="button"
-              className="icon-button danger"
-              aria-label={t("Удалить навсегда")}
-              onClick={stop(() => void vm.actions.deleteForever(note.id))}
-            >
-              <X size={15} />
-            </button>
-          </>
-        ) : (
-          <button
-            type="button"
-            className="icon-button"
-            aria-label={t("В корзину")}
-            onClick={stop(() => void vm.actions.trash(note.id))}
-          >
-            <Trash2 size={15} />
-          </button>
-        )}
-      </div>
+      <NoteCardActions note={note} />
     </article>
   );
 }

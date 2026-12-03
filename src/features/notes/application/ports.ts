@@ -2,6 +2,7 @@ import type {
   Note,
   NoteAttachment,
   NoteLabel,
+  NoteVersion,
   NotesSnapshot,
 } from "../contracts";
 import type { ImportedFile } from "../../../platform/files/contracts";
@@ -43,4 +44,8 @@ export interface NotesRepository {
   deleteLabel(id: string): void;
   addAttachment(noteId: string, file: ImportedFile, id: string): void;
   removeAttachment(id: string): void;
+  copyAttachments(fromId: string, toId: string, newId: () => string): void;
+  versions(noteId: string): NoteVersion[];
+  getVersion(id: string): NoteVersion;
+  addVersion(version: NoteVersion, keep: number): void;
 }

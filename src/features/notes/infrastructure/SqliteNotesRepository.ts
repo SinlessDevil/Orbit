@@ -1,42 +1,31 @@
 // SQLite persistence of the Notes system (tables n_*) in the shared workspace
-// database. Applies schema 2 → 3; attachments reuse the shared blobs table.
+// database. Migrations and backup checks live in notesSchema.ts; attachments
+// reuse the shared blobs table.
 import type { DatabaseSync, SQLInputValue } from "node:sqlite";
-import { z } from "zod";
-import {
-  NOTE_COLORS,
-  type Note,
-  type NoteAttachment,
-  type NoteLabel,
-  type NotesSnapshot,
+import type {
+  Note,
+  NoteAttachment,
+  NoteLabel,
+  NoteVersion,
+  NotesSnapshot,
 } from "../contracts";
 import type { ImportedFile, NotesRepository } from "../application/ports";
-import { richDocument } from "../../../platform/text/document";
+import { migrateNotesSchema, rows } from "./notesSchema";
 
-export const NOTES_SCHEMA = 3;
-type NoteRow = Omit<Note, "pinned" | "labelIds"> & { pinned: number };
+export {
+  noteReferences,
+  validateNotesBackup,
+  NOTES_SCHEMA,
+} from "./notesSchema";
+type NoteRow = Omit<Note, "pinned" | "labelIds" | "isTemplate"> & {
+  pinned: number;
+  isTemplate: number;
+};
 type AttachmentRow = Omit<NoteAttachment, "hasPreview"> & {
   hasPreview: number;
 };
-function rows<T>(db: DatabaseSync, sql: string, ...args: SQLInputValue[]): T[] {
-  return db.prepare(sql).all(...args) as unknown as T[];
-}
-function schemaVersion(db: DatabaseSync) {
-  return Number(db.prepare("PRAGMA user_version").get()?.user_version);
-}
-
-/** Creates the Notes tables on a schema-2 database. */
-export function migrateNotesSchema(db: DatabaseSync) {
-  const version = schemaVersion(db);
-  if (version === 2)
-    db.exec(`BEGIN IMMEDIATE;
-CREATE TABLE n_notes(id TEXT PRIMARY KEY,title TEXT NOT NULL,document TEXT NOT NULL,plainText TEXT NOT NULL,color TEXT NOT NULL,pinned INTEGER NOT NULL DEFAULT 0,position REAL NOT NULL,coverId TEXT,archivedAt TEXT,trashedAt TEXT,createdAt TEXT NOT NULL,updatedAt TEXT NOT NULL);
-CREATE TABLE n_labels(id TEXT PRIMARY KEY,name TEXT NOT NULL,color TEXT NOT NULL,position REAL NOT NULL);
-CREATE TABLE n_note_labels(noteId TEXT NOT NULL REFERENCES n_notes(id) ON DELETE CASCADE,labelId TEXT NOT NULL REFERENCES n_labels(id) ON DELETE CASCADE,PRIMARY KEY(noteId,labelId));
-CREATE TABLE n_attachments(id TEXT PRIMARY KEY,noteId TEXT NOT NULL REFERENCES n_notes(id) ON DELETE CASCADE,blobHash TEXT NOT NULL REFERENCES blobs(hash),name TEXT NOT NULL,createdAt TEXT NOT NULL,UNIQUE(noteId,blobHash));
-CREATE INDEX n_note_labels_label ON n_note_labels(labelId);CREATE INDEX n_attachments_note ON n_attachments(noteId);
-PRAGMA user_version=3;COMMIT;`);
-  else if (version !== NOTES_SCHEMA)
-    throw new Error("Резервная копия повреждена или имеет другую версию.");
+function fromRow(n: NoteRow, labelIds: string[]): Note {
+  return { ...n, pinned: !!n.pinned, isTemplate: !!n.isTemplate, labelIds };
 }
 
 export class SqliteNotesRepository implements NotesRepository {
@@ -66,11 +55,7 @@ export class SqliteNotesRepository implements NotesRepository {
       notes: rows<NoteRow>(
         this.db,
         "SELECT * FROM n_notes ORDER BY position,updatedAt DESC",
-      ).map((n) => ({
-        ...n,
-        pinned: !!n.pinned,
-        labelIds: labelsOf.get(n.id) || [],
-      })),
+      ).map((n) => fromRow(n, labelsOf.get(n.id) || [])),
       labels: rows<NoteLabel>(
         this.db,
         "SELECT * FROM n_labels ORDER BY position",
@@ -88,15 +73,14 @@ export class SqliteNotesRepository implements NotesRepository {
       id,
     )[0];
     if (!row) throw new Error("Заметка не найдена.");
-    return {
-      ...row,
-      pinned: !!row.pinned,
-      labelIds: rows<{ labelId: string }>(
+    return fromRow(
+      row,
+      rows<{ labelId: string }>(
         this.db,
         "SELECT nl.labelId FROM n_note_labels nl JOIN n_labels l ON l.id=nl.labelId WHERE nl.noteId=? ORDER BY l.position",
         id,
       ).map((l) => l.labelId),
-    };
+    );
   }
   getLabel(id: string): NoteLabel {
     const label = rows<NoteLabel>(
@@ -132,7 +116,7 @@ export class SqliteNotesRepository implements NotesRepository {
   }
   insertNote(n: Note) {
     this.run(
-      "INSERT INTO n_notes VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+      "INSERT INTO n_notes(id,title,document,plainText,color,pinned,position,coverId,archivedAt,trashedAt,createdAt,updatedAt,isTemplate) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
       n.id,
       n.title,
       n.document,
@@ -145,6 +129,7 @@ export class SqliteNotesRepository implements NotesRepository {
       n.trashedAt,
       n.createdAt,
       n.updatedAt,
+      Number(n.isTemplate),
     );
   }
   updateNote(id: string, patch: Parameters<NotesRepository["updateNote"]>[1]) {
@@ -213,50 +198,58 @@ export class SqliteNotesRepository implements NotesRepository {
     this.run("UPDATE n_notes SET coverId=NULL WHERE coverId=?", id);
     this.run("DELETE FROM n_attachments WHERE id=?", id);
   }
-}
-
-/** File hashes the Notes keep alive (active, archived and trashed notes). */
-export function noteReferences(db: DatabaseSync): string[] {
-  return schemaVersion(db) < NOTES_SCHEMA
-    ? []
-    : rows<{ hash: string }>(
-        db,
-        "SELECT DISTINCT blobHash AS hash FROM n_attachments",
-      ).map((r) => r.hash);
-}
-
-/** Rejects a backup whose Notes tables are unreadable or inconsistent. */
-export function validateNotesBackup(db: DatabaseSync) {
-  if (schemaVersion(db) < NOTES_SCHEMA) return;
-  for (const table of ["n_notes", "n_labels", "n_note_labels", "n_attachments"])
-    db.prepare("SELECT * FROM " + table + " LIMIT 1").all();
-  const colors = new Set<string>(NOTE_COLORS),
-    title = z.string().max(200),
-    stamp = z.string().min(1).nullable();
-  const attachments = new Map(
-    rows<{ id: string; noteId: string; mime: string }>(
-      db,
-      "SELECT a.id,a.noteId,b.mime FROM n_attachments a JOIN blobs b ON b.hash=a.blobHash",
-    ).map((a) => [a.id, a]),
-  );
-  for (const n of rows<NoteRow>(db, "SELECT * FROM n_notes"))
-    if (
-      !title.safeParse(n.title).success ||
-      !richDocument.safeParse(n.document).success ||
-      typeof n.plainText !== "string" ||
-      !colors.has(n.color) ||
-      !Number.isFinite(n.position) ||
-      !stamp.safeParse(n.archivedAt).success ||
-      !stamp.safeParse(n.trashedAt).success ||
-      (n.coverId &&
-        (attachments.get(n.coverId)?.noteId !== n.id ||
-          !attachments.get(n.coverId)?.mime.startsWith("image/")))
-    )
-      throw new Error("Повреждено содержимое заметки.");
-  for (const l of rows<NoteLabel>(db, "SELECT * FROM n_labels"))
-    if (
-      !z.string().trim().min(1).max(60).safeParse(l.name).success ||
-      !colors.has(l.color)
-    )
-      throw new Error("Повреждена метка заметок.");
+  /** Gives a note the same files as another one (no file is copied). */
+  copyAttachments(fromId: string, toId: string, newId: () => string) {
+    const cover = this.getNote(fromId).coverId;
+    for (const a of rows<{ id: string; blobHash: string; name: string }>(
+      this.db,
+      "SELECT id,blobHash,name FROM n_attachments WHERE noteId=? ORDER BY createdAt",
+      fromId,
+    )) {
+      const id = newId();
+      this.run(
+        "INSERT INTO n_attachments VALUES(?,?,?,?,?)",
+        id,
+        toId,
+        a.blobHash,
+        a.name,
+        new Date().toISOString(),
+      );
+      if (a.id === cover)
+        this.run("UPDATE n_notes SET coverId=? WHERE id=?", id, toId);
+    }
+  }
+  versions(noteId: string): NoteVersion[] {
+    return rows<NoteVersion>(
+      this.db,
+      "SELECT * FROM n_versions WHERE noteId=? ORDER BY createdAt DESC",
+      noteId,
+    );
+  }
+  getVersion(id: string): NoteVersion {
+    const v = rows<NoteVersion>(
+      this.db,
+      "SELECT * FROM n_versions WHERE id=?",
+      id,
+    )[0];
+    if (!v) throw new Error("Версия не найдена.");
+    return v;
+  }
+  /** Saves a version and keeps only the newest `keep` of the note. */
+  addVersion(v: NoteVersion, keep: number) {
+    this.run(
+      "INSERT INTO n_versions VALUES(?,?,?,?,?)",
+      v.id,
+      v.noteId,
+      v.title,
+      v.document,
+      v.createdAt,
+    );
+    this.run(
+      "DELETE FROM n_versions WHERE noteId=? AND id NOT IN (SELECT id FROM n_versions WHERE noteId=? ORDER BY createdAt DESC LIMIT ?)",
+      v.noteId,
+      v.noteId,
+      keep,
+    );
+  }
 }

@@ -8,5 +8,8 @@ export function createNotesClient(bridge: NotesClient): NotesClient {
     dropFiles: (id, files) => bridge.dropFiles(id, files),
     pasteImage: (id) => bridge.pasteImage(id),
     openAttachment: (id) => bridge.openAttachment(id),
+    versions: (id) => bridge.versions(id),
+    exportMarkdown: () => bridge.exportMarkdown(),
+    importMarkdown: () => bridge.importMarkdown(),
   };
 }

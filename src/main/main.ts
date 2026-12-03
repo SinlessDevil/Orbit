@@ -130,7 +130,13 @@ async function restore(archive: string) {
 
 function registerIpc() {
   registerWorldIpc(guard.handle, () => modules.worlds, window, t);
-  registerNotesIpc(guard.handle, () => modules.notes, window, t);
+  registerNotesIpc(
+    guard.handle,
+    () => modules.notes,
+    window,
+    t,
+    (hash) => path.join(DATA, "attachments", hash),
+  );
   registerTasksIpc({
     register: guard.handle,
     tasks: () => tasks,
@@ -188,12 +194,16 @@ function registerProtocols() {
   });
 }
 
-/** Keeps a raw SQLite copy before a schema migration (1 → 2, 2 → 3). */
+/** Keeps a raw SQLite copy before a schema migration (1 → 2 → 3 → 4). */
 async function backupBeforeMigration(existed: boolean, database: DatabaseSync) {
   const version = Number(
     database.prepare("PRAGMA user_version").get()?.user_version,
   );
-  const name = { 1: "before-constellations-", 2: "before-notes-" }[version];
+  const name = {
+    1: "before-constellations-",
+    2: "before-notes-",
+    3: "before-note-history-",
+  }[version];
   if (!existed || !name) return;
   const backups = path.join(DATA, "backups");
   await fsp.mkdir(backups, { recursive: true });
@@ -220,7 +230,7 @@ if (!app.requestSingleInstanceLock()) {
     .whenReady()
     .then(async () => {
       const existed = fs.existsSync(path.join(DATA, "workspace.sqlite"));
-      // Tasks migrations run first; Worlds migrate 1 → 2, Notes 2 → 3.
+      // Tasks migrations run first; Worlds migrate 1 → 2, Notes 2 → 3 → 4.
       db = openWorkspaceDatabase(DATA);
       tasks = createTasksService(db);
       await backupBeforeMigration(existed, db);

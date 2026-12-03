@@ -1,24 +1,29 @@
 // Notes main area: location bar, toolbar (search, layout, new note), quick
 // capture, the note sections and the open note editor.
 import {
+  Download,
   LayoutGrid,
   List,
+  MoreHorizontal,
   NotebookPen,
-  Plus,
   Search,
   Trash2,
+  Upload,
   X,
 } from "lucide-react";
+import { Popover } from "../../../app/presentation/Popover";
 import { WorkspaceTopbar } from "../../../app/presentation/WorkspaceTopbar";
 import { SectionLoading } from "../../../app/presentation/SectionLoading";
 import { useNotesModel } from "../presentation/NotesProvider";
 import { useTranslator } from "../../../platform/localization/presentation/LanguageProvider";
 import { NoteGrid } from "./NoteGrid";
+import { NewNoteMenu } from "./NewNoteMenu";
 import { NoteCapture } from "./NoteCapture";
 import { NoteEditor } from "./NoteEditor";
 import { NotesEmpty } from "./NotesEmpty";
 import "./notes.css";
 import "./notes-editor.css";
+import "./notes-features.css";
 
 export function NotesWorkspace() {
   const vm = useNotesModel(),
@@ -29,9 +34,11 @@ export function NotesWorkspace() {
       ? t("Архив заметок")
       : view.kind === "trash"
         ? t("Корзина")
-        : view.kind === "label"
-          ? vm.label?.name || ""
-          : t("Все заметки");
+        : view.kind === "templates"
+          ? t("Шаблоны")
+          : view.kind === "label"
+            ? vm.label?.name || ""
+            : t("Все заметки");
   const live = view.kind === "all" || view.kind === "label";
   return (
     <>
@@ -78,6 +85,26 @@ export function NotesWorkspace() {
                   <List size={15} />
                 </button>
               </div>
+              <Popover
+                className="notes-more"
+                ariaLabel={t("Меню заметок")}
+                label={<MoreHorizontal size={18} />}
+              >
+                <button
+                  type="button"
+                  onClick={() => void vm.actions.exportMarkdown()}
+                >
+                  <Download size={15} />
+                  {t("Экспорт в Markdown")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void vm.actions.importMarkdown()}
+                >
+                  <Upload size={15} />
+                  {t("Импорт из Markdown")}
+                </button>
+              </Popover>
               {view.kind === "trash" ? (
                 <button
                   type="button"
@@ -89,14 +116,7 @@ export function NotesWorkspace() {
                   {t("Очистить корзину")}
                 </button>
               ) : (
-                <button
-                  type="button"
-                  className="primary"
-                  onClick={() => void vm.actions.createAndOpen()}
-                >
-                  <Plus size={16} />
-                  {t("Новая заметка")}
-                </button>
+                <NewNoteMenu />
               )}
             </div>
           </div>
@@ -120,6 +140,13 @@ export function NotesWorkspace() {
                 </button>
               )}
             </label>
+            {view.kind === "templates" && (
+              <span className="notes-hint">
+                {t(
+                  "Шаблоны — заготовки для новых заметок. Сохраните любую заметку как шаблон кнопкой в её окне.",
+                )}
+              </span>
+            )}
             {view.kind === "trash" && (
               <span className="notes-hint">
                 {t(

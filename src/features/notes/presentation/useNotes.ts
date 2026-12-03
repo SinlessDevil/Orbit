@@ -1,7 +1,13 @@
 // Notes ViewModel: the open view, search and layout, the open note and the
 // commands the views call. Views never talk to the bridge directly.
 import { useMemo, useState } from "react";
-import type { NoteColor, NotesClient, NotesCommand } from "../contracts";
+import type {
+  NoteColor,
+  NotesClient,
+  NotesCommand,
+  NotesLinkPort,
+} from "../contracts";
+import { useNoteLibrary } from "./useNoteLibrary";
 import type { AppInteractions } from "../../../app/presentation/interactions";
 import type { SaveCoordinator } from "../../../app/presentation/SaveCoordinator";
 import { createTranslator, type Language } from "../../../shared/i18n";
@@ -37,6 +43,7 @@ export function useNotes(
   language: Language,
   interactions: AppInteractions,
   saves: SaveCoordinator,
+  links: NotesLinkPort | null = null,
 ) {
   const store = useNotesStore(client, active, interactions, saves),
     t = createTranslator(language),
@@ -82,6 +89,21 @@ export function useNotes(
     });
     return s ? id : null;
   };
+  const library = useNoteLibrary({
+    client,
+    run,
+    enqueue: store.enqueue,
+    flush: store.flush,
+    open: setOpenId,
+    showNotes: () => {
+      if (currentView.kind !== "all" && currentView.kind !== "label")
+        setViewState({ kind: "all" });
+    },
+    labelId: label?.id ?? null,
+    links,
+    interactions,
+    t,
+  });
   return {
     data,
     loaded: store.loaded,
@@ -103,10 +125,11 @@ export function useNotes(
       setQuery("");
     },
     actions: {
+      ...library,
       retryLoad: store.retryLoad,
       /** New empty note, opened in the editor. */
       createAndOpen: async () => {
-        if (currentView.kind === "archive" || currentView.kind === "trash")
+        if (currentView.kind !== "all" && currentView.kind !== "label")
           setViewState({ kind: "all" });
         const id = await create();
         if (id) setOpenId(id);

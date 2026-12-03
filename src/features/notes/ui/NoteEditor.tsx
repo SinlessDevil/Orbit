@@ -1,18 +1,9 @@
-// Note editor dialog: title, rich text, labels, color, files and lifecycle
-// actions. Text edits are local drafts saved by the ViewModel after a pause;
-// a note in the trash opens read-only with Restore.
-import { useState } from "react";
-import {
-  Archive,
-  ArchiveRestore,
-  NotebookPen,
-  Paperclip,
-  Pin,
-  PinOff,
-  RotateCcw,
-  Trash2,
-  X,
-} from "lucide-react";
+// Note editor dialog: toolbar, title, rich text (checklists and links),
+// labels, files, backlinks and the optional version history. Text edits are
+// local drafts saved by the ViewModel after a pause; a note in the trash opens
+// read-only with Restore.
+import { useEffect, useState } from "react";
+import { RotateCcw } from "lucide-react";
 import type { Note } from "../contracts";
 import { useNotesModel } from "../presentation/NotesProvider";
 import { labelsOf } from "../presentation/noteSelectors";
@@ -22,14 +13,13 @@ import {
   useTranslator,
 } from "../../../platform/localization/presentation/LanguageProvider";
 import { formatTimestamp } from "../../../platform/localization/format";
-import { RichTextEditor } from "../../../platform/editor/ui/RichTextEditor";
 import { useDialogLayer } from "../../../app/presentation/useDialogLayer";
 import { useMotionClose } from "../../../app/presentation/useMotionClose";
-import {
-  NoteAttachments,
-  NoteColorPicker,
-  NoteLabelPicker,
-} from "./NoteEditorSections";
+import { NoteAttachments } from "./NoteEditorSections";
+import { NoteEditorToolbar } from "./NoteEditorToolbar";
+import { NoteTextEditor } from "./NoteTextEditor";
+import { NoteHistory } from "./NoteHistory";
+import { NoteBacklinks } from "./NoteBacklinks";
 
 export function NoteEditor({ note }: { note: Note }) {
   const vm = useNotesModel(),
@@ -37,7 +27,13 @@ export function NoteEditor({ note }: { note: Note }) {
     language = useLanguage(),
     state = noteState(note),
     readOnly = state === "trashed",
-    [title, setTitle] = useState(note.title);
+    [title, setTitle] = useState(note.title),
+    [historyOpen, setHistoryOpen] = useState(false),
+    [revision, setRevision] = useState(0);
+  // A restored version replaces the title too; follow the snapshot then.
+  useEffect(() => {
+    if (revision) setTitle(note.title);
+  }, [revision]);
   const motion = useMotionClose(() => void vm.actions.close());
   const layer = useDialogLayer(motion.close);
   const files = (e: { dataTransfer: DataTransfer }) =>
@@ -81,82 +77,12 @@ export function NoteEditor({ note }: { note: Note }) {
           }
         }}
       >
-        <header className="note-dialog-header">
-          <div className="note-breadcrumb">
-            <NotebookPen size={15} />
-            <span>{t("Заметки")}</span>
-            {state !== "active" && (
-              <span className="chip">
-                {state === "archived" ? t("В архиве") : t("В корзине")}
-              </span>
-            )}
-          </div>
-          <div className="note-dialog-tools">
-            {!readOnly && (
-              <>
-                {state === "active" && (
-                  <button
-                    type="button"
-                    className="icon-button"
-                    aria-label={note.pinned ? t("Открепить") : t("Закрепить")}
-                    aria-pressed={note.pinned}
-                    title={note.pinned ? t("Открепить") : t("Закрепить")}
-                    onClick={() => vm.actions.togglePin(note.id, !note.pinned)}
-                  >
-                    {note.pinned ? <PinOff size={16} /> : <Pin size={16} />}
-                  </button>
-                )}
-                <NoteColorPicker note={note} />
-                <NoteLabelPicker note={note} />
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={t("Добавить вложения")}
-                  title={t("Добавить вложения")}
-                  onClick={() => vm.actions.addFiles(note.id)}
-                >
-                  <Paperclip size={16} />
-                </button>
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={
-                    state === "archived" ? t("Вернуть из архива") : t("В архив")
-                  }
-                  title={
-                    state === "archived" ? t("Вернуть из архива") : t("В архив")
-                  }
-                  onClick={() =>
-                    vm.actions.archive(note.id, state !== "archived")
-                  }
-                >
-                  {state === "archived" ? (
-                    <ArchiveRestore size={16} />
-                  ) : (
-                    <Archive size={16} />
-                  )}
-                </button>
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={t("В корзину")}
-                  title={t("В корзину")}
-                  onClick={() => void vm.actions.trash(note.id)}
-                >
-                  <Trash2 size={16} />
-                </button>
-              </>
-            )}
-            <button
-              type="button"
-              className="icon-button"
-              aria-label={t("Закрыть заметку")}
-              onClick={motion.close}
-            >
-              <X size={18} />
-            </button>
-          </div>
-        </header>
+        <NoteEditorToolbar
+          note={note}
+          historyOpen={historyOpen}
+          onHistory={() => setHistoryOpen((v) => !v)}
+          onClose={motion.close}
+        />
         {readOnly && (
           <div className="note-trash-banner">
             <span>
@@ -175,46 +101,45 @@ export function NoteEditor({ note }: { note: Note }) {
             </button>
           </div>
         )}
-        <div className="note-dialog-body">
-          <input
-            className="note-title-input"
-            aria-label={t("Название заметки")}
-            placeholder={t("Название")}
-            value={title}
-            readOnly={readOnly}
-            maxLength={200}
-            onChange={(e) => {
-              setTitle(e.target.value);
-              vm.actions.editTitle(note.id, e.target.value);
-            }}
-          />
-          {readOnly ? (
-            <div className="note-readonly-text">
-              {note.plainText || t("Пустая заметка")}
-            </div>
-          ) : (
-            <RichTextEditor
-              sessionKey={note.id}
-              document={note.document}
-              language={language}
-              label={t("Текст заметки")}
-              onChange={(document) =>
-                vm.actions.editDocument(note.id, document)
-              }
-              onRequestLink={vm.actions.requestLink}
-              onOpenLink={vm.actions.openExternal}
+        <div className="note-dialog-main">
+          <div className="note-dialog-body">
+            <input
+              className="note-title-input"
+              aria-label={t("Название заметки")}
+              placeholder={t("Название")}
+              value={title}
+              readOnly={readOnly}
+              maxLength={200}
+              onChange={(e) => {
+                setTitle(e.target.value);
+                vm.actions.editTitle(note.id, e.target.value);
+              }}
+            />
+            {readOnly ? (
+              <div className="note-readonly-text">
+                {note.plainText || t("Пустая заметка")}
+              </div>
+            ) : (
+              <NoteTextEditor note={note} revision={revision} />
+            )}
+            {labelsOf(note, vm.data.labels).length > 0 && (
+              <div className="note-card-meta note-dialog-labels">
+                {labelsOf(note, vm.data.labels).map((l) => (
+                  <span className={"note-chip tint-" + l.color} key={l.id}>
+                    {l.name}
+                  </span>
+                ))}
+              </div>
+            )}
+            <NoteAttachments note={note} readOnly={readOnly} />
+            <NoteBacklinks note={note} />
+          </div>
+          {historyOpen && (
+            <NoteHistory
+              note={note}
+              onRestored={() => setRevision((r) => r + 1)}
             />
           )}
-          {labelsOf(note, vm.data.labels).length > 0 && (
-            <div className="note-card-meta note-dialog-labels">
-              {labelsOf(note, vm.data.labels).map((l) => (
-                <span className={"note-chip tint-" + l.color} key={l.id}>
-                  {l.name}
-                </span>
-              ))}
-            </div>
-          )}
-          <NoteAttachments note={note} readOnly={readOnly} />
         </div>
         <footer className="note-dialog-footer">
           {t("Создана {created} · изменена {updated}", {

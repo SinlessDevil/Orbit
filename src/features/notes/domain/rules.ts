@@ -13,6 +13,7 @@ export function noteState(note: Pick<Note, "archivedAt" | "trashedAt">) {
 
 /** Notes that are ordered together: same state and, when active, same pin. */
 export function sectionOf(note: Note) {
+  if (note.isTemplate) return "templates";
   const state = noteState(note);
   return state === "active" ? (note.pinned ? "pinned" : "others") : state;
 }
@@ -53,42 +54,18 @@ export function assertOneSection(ids: readonly string[], notes: Note[]) {
     throw new Error("Порядок меняется только внутри одного раздела.");
 }
 
-const BLOCKS = new Set([
-  "paragraph",
-  "heading",
-  "codeBlock",
-  "listItem",
-  "blockquote",
-  "horizontalRule",
-]);
-/**
- * Plain text of a Tiptap document for previews and search: one line per
- * paragraph, heading or list item, spaces inside a line collapsed. "" if the
- * document is unreadable.
- */
-export function plainTextOf(document: string) {
-  type Node = { type?: string; text?: string; content?: Node[] };
-  const lines: string[] = [];
-  let line = "";
-  const visit = (n: Node) => {
-    if (n.type === "text") line += n.text || "";
-    else if (n.type === "hardBreak") line += "\n";
-    const block = n.type !== undefined && BLOCKS.has(n.type);
-    if (block && line) lines.push(line);
-    if (block) line = "";
-    for (const c of n.content || []) visit(c);
-    if (block && line) lines.push(line);
-    if (block) line = "";
-  };
-  try {
-    visit(JSON.parse(document) as Node);
-  } catch {
-    return "";
-  }
-  if (line) lines.push(line);
-  return lines
-    .flatMap((l) => l.split("\n"))
-    .map((l) => l.replace(/\s+/g, " ").trim())
-    .filter(Boolean)
-    .join("\n");
+/** Versions are kept at most this often while a note is being edited. */
+export const VERSION_INTERVAL_MINUTES = 10;
+/** Earlier versions kept per note; older ones are dropped. */
+export const VERSIONS_PER_NOTE = 50;
+/** True when an edit should first save the current text as a version. */
+export function needsVersion(
+  lastVersionAt: string | null,
+  now: string,
+  minutes = VERSION_INTERVAL_MINUTES,
+) {
+  return (
+    !lastVersionAt ||
+    Date.parse(now) - Date.parse(lastVersionAt) >= minutes * 60_000
+  );
 }

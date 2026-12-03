@@ -6,7 +6,10 @@ import {
   type SaveCoordinator,
 } from "./SaveCoordinator";
 import { WorldsProvider } from "../../features/worlds/presentation/WorldsProvider";
-import { NotesProvider } from "../../features/notes/presentation/NotesProvider";
+import {
+  LinkedNotesProvider,
+  type SectionNavigation,
+} from "./LinkedNotesProvider";
 import type { Language } from "../../shared/i18n";
 export function ApplicationProviders({
   language,
@@ -14,6 +17,7 @@ export function ApplicationProviders({
   saves,
   worldsActive,
   notesActive,
+  navigation,
   resetVersion,
   children,
 }: {
@@ -22,6 +26,7 @@ export function ApplicationProviders({
   saves: SaveCoordinator;
   worldsActive: boolean;
   notesActive: boolean;
+  navigation: SectionNavigation;
   resetVersion: number;
   children: ReactNode;
 }) {
@@ -30,9 +35,13 @@ export function ApplicationProviders({
       <InteractionProvider value={interactions}>
         <SaveCoordinatorProvider value={saves}>
           <WorldsProvider active={worldsActive} key={resetVersion}>
-            <NotesProvider active={notesActive} key={resetVersion}>
+            <LinkedNotesProvider
+              active={notesActive}
+              navigation={navigation}
+              key={resetVersion}
+            >
               {children}
-            </NotesProvider>
+            </LinkedNotesProvider>
           </WorldsProvider>
         </SaveCoordinatorProvider>
       </InteractionProvider>

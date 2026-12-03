@@ -109,4 +109,91 @@ export const notesEnglish: Record<string, string> = {
     "This image doesn't belong to the note.",
   "Повреждено содержимое заметки.": "A note in the backup is damaged.",
   "Повреждена метка заметок.": "A notes label in the backup is damaged.",
+  // Templates.
+  "Новая заметка из шаблона": "New note from a template",
+  "Из шаблона": "From a template",
+  "Мои шаблоны": "My templates",
+  "Все шаблоны": "All templates",
+  "Сохранить как шаблон": "Save as template",
+  "Создать заметку из шаблона": "Create a note from this template",
+  "Удалить шаблон": "Delete template",
+  "Удалить шаблон?": "Delete the template?",
+  "Заметки, созданные из него, останутся.":
+    "Notes created from it stay as they are.",
+  "Шаблон сохранён. Он в разделе «Шаблоны».":
+    "Template saved. Find it under Templates.",
+  "Шаблоны — заготовки для новых заметок. Сохраните любую заметку как шаблон кнопкой в её окне.":
+    "Templates are presets for new notes. Save any note as a template from its window.",
+  "Своих шаблонов пока нет": "No templates of your own yet",
+  "Откройте заметку и нажмите «Сохранить как шаблон». Готовые заготовки есть в меню у кнопки «Новая заметка».":
+    "Open a note and choose “Save as template”. Ready-made presets are in the menu next to “New note”.",
+  "Выполнено {done} из {total}": "{done} of {total} done",
+  // Built-in templates (names, hints and starting text).
+  "План с прогрессом": "Plan with progress",
+  "Список дел с галочками": "A list of things to tick off",
+  "Цель и шаги; прогресс виден на карточке":
+    "Goal and steps; progress shows on the card",
+  "Суть, как играется, риски и проверка":
+    "Core idea, how it plays, risks and testing",
+  "Что получилось, что улучшить, следующие шаги":
+    "What went well, what to improve, next steps",
+  "Даты, жильё и что взять с собой": "Dates, stay and what to pack",
+  План: "Plan",
+  Цель: "Goal",
+  Шаги: "Steps",
+  "Шаг 1": "Step 1",
+  "Шаг 2": "Step 2",
+  "Шаг 3": "Step 3",
+  "Идея механики": "Game mechanic idea",
+  Суть: "Core idea",
+  "Как играется": "How it plays",
+  "Почему интересно": "Why it's fun",
+  Риски: "Risks",
+  Проверка: "Testing",
+  Прототип: "Prototype",
+  "Тест с игроками": "Playtest",
+  Ретро: "Retro",
+  "Что получилось": "What went well",
+  "Что улучшить": "What to improve",
+  "Следующие шаги": "Next steps",
+  Поездка: "Trip",
+  "Даты и билеты": "Dates and tickets",
+  Жильё: "Stay",
+  "Взять с собой": "To pack",
+  Паспорт: "Passport",
+  Зарядка: "Charger",
+  Аптечка: "First-aid kit",
+  // Links, history.
+  "Ссылка на заметку, задачу или звезду": "Link to a note, task or star",
+  "Пишите здесь. [[ — ссылка на заметку, задачу или звезду":
+    "Write here. Type [[ to link a note, task or star",
+  "Объект удалён или недоступен": "Deleted or unavailable",
+  "Ссылаются сюда": "Linked from",
+  "История версий": "Version history",
+  "Вернуть эту версию": "Restore this version",
+  "Пока пусто. Версии сохраняются сами, пока вы редактируете заметку, — не чаще раза в 10 минут.":
+    "Nothing yet. Versions are saved automatically while you edit, at most every 10 minutes.",
+  // Markdown export and import.
+  "Меню заметок": "Notes menu",
+  "Экспорт в Markdown": "Export to Markdown",
+  "Импорт из Markdown": "Import from Markdown",
+  "Папка для экспорта заметок": "Folder for the notes export",
+  "Импорт заметок из Markdown": "Import notes from Markdown",
+  "Экспортировано заметок: {count}. Папка: {folder}":
+    "Exported {count} notes to {folder}",
+  "Импортировано заметок: {count}.": "Imported {count} notes.",
+  "Файл слишком большой (больше 5 МБ) или недоступен.":
+    "A file is larger than 5 MB or can't be read.",
+  "Некорректный путь в экспорте.": "Invalid path in the export.",
+  "Импортируйте не больше 500 файлов за раз.":
+    "Import at most 500 files at a time.",
+  // Errors from templates and history.
+  "Это уже шаблон.": "This is already a template.",
+  "Шаблон не найден.": "Template not found.",
+  "Шаблон нельзя закрепить, архивировать или удалить в корзину.":
+    "A template can't be pinned, archived or moved to the trash.",
+  "Версия не найдена.": "Version not found.",
+  "Эта версия принадлежит другой заметке.":
+    "This version belongs to another note.",
+  "Повреждена история заметки.": "A note's history in the backup is damaged.",
 };
