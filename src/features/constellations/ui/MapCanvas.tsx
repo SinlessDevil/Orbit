@@ -15,7 +15,7 @@ import type { ConstellationsViewModel } from "../presentation/useConstellations"
 import type { IdeaNode, IdeaAttachment } from "../contracts";
 import { planetColors } from "./palette";
 import { documentText } from "../domain/rules";
-import { mediaUrl } from "../../../platform/files/presentation/media";
+import { thumbnailUrl } from "../../../platform/files/presentation/media";
 import { useTranslator } from "../../../platform/localization/presentation/LanguageProvider";
 type StarNode = Node<
   { idea: IdeaNode; cover?: IdeaAttachment; root: boolean },
@@ -23,6 +23,7 @@ type StarNode = Node<
 >;
 const Star = memo(function Star({ data, selected }: NodeProps<StarNode>) {
   const zoom = useViewport().zoom;
+  const cover = data.cover && thumbnailUrl(data.cover.hash, data.cover);
   return (
     <div
       className={"const-map-star " + (selected ? "selected" : "")}
@@ -35,9 +36,7 @@ const Star = memo(function Star({ data, selected }: NodeProps<StarNode>) {
       <Handle type="target" position={Position.Left} />
       <span className={"const-map-orb " + (data.root ? "root" : "")} />
       <strong>{data.idea.title}</strong>
-      {zoom > 0.75 && data.cover?.hasPreview && (
-        <img src={mediaUrl(data.cover.hash)} alt="" draggable={false} />
-      )}
+      {zoom > 0.75 && cover && <img src={cover} alt="" draggable={false} />}
       {zoom > 1.1 && documentText(data.idea.document) && (
         <span>{documentText(data.idea.document).slice(0, 100)}</span>
       )}

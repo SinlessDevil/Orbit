@@ -19,7 +19,10 @@ import {
   useLanguage,
   useTranslator,
 } from "../../../platform/localization/presentation/LanguageProvider";
-import { mediaUrl } from "../../../platform/files/presentation/media";
+import {
+  mediaUrl,
+  thumbnailUrl,
+} from "../../../platform/files/presentation/media";
 import { isHtmlPreviewable } from "../../../platform/preview/contracts";
 import { HtmlPreviewDialog } from "../../../platform/preview/ui/HtmlPreviewDialog";
 import { planetColors } from "./palette";
@@ -161,9 +164,9 @@ export function NodeInspector({ vm }: { vm: ConstellationsViewModel }) {
                             : void vm.actions.openAttachment(a.id)
                       }
                     >
-                      {a.hasPreview ? (
+                      {thumbnailUrl(a.hash, a) ? (
                         <img
-                          src={mediaUrl(a.hash)}
+                          src={thumbnailUrl(a.hash, a)!}
                           alt={a.name}
                           loading="lazy"
                         />

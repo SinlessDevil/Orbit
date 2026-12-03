@@ -4,7 +4,10 @@ import type { Attachment } from "../../../../shared/types";
 import type { CardEditor } from "../../presentation/useCardEditor";
 import { useTranslator as useT } from "../../../../platform/localization/presentation/LanguageProvider";
 import { formatBytes as bytes } from "../../../../platform/localization/format";
-import { mediaUrl as media } from "../../../../platform/files/presentation/media";
+import {
+  mediaUrl as media,
+  thumbnailUrl,
+} from "../../../../platform/files/presentation/media";
 import { useWorkspace } from "../../presentation/TasksContext";
 import { useState } from "react";
 import { isHtmlPreviewable } from "../../../../platform/preview/contracts";
@@ -52,8 +55,12 @@ export function AttachmentsSection({
                       : editor.openAttachment(a.id)
                 }
               >
-                {a.hasPreview ? (
-                  <img src={media(a.blobHash)} loading="lazy" alt={a.name} />
+                {thumbnailUrl(a.blobHash, a) ? (
+                  <img
+                    src={thumbnailUrl(a.blobHash, a)!}
+                    loading="lazy"
+                    alt={a.name}
+                  />
                 ) : a.mime.startsWith("image/") ? (
                   <Image size={28} />
                 ) : (

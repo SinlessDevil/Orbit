@@ -2,6 +2,7 @@
 // Purely presentational; nothing here reads or writes idea data.
 import { useMemo } from "react";
 import * as THREE from "three";
+import { Line } from "@react-three/drei";
 import { spaceColors } from "./palette";
 
 const textures = new Map<string, THREE.Texture>();
@@ -72,6 +73,8 @@ export interface SceneEdge {
   from: THREE.Vector3;
   to: THREE.Vector3;
   color: string;
+  /** 1 for the highlighted branch (or when nothing is selected), less to dim. */
+  strength: number;
 }
 
 const CURVE_SEGMENTS = 14,
@@ -99,8 +102,9 @@ function curvePoints(from: THREE.Vector3, to: THREE.Vector3) {
   );
 }
 
-/** Links: colored by parent, additive, softly transparent, gently curved
- *  (sampled in one geometry, so all links stay a single draw call). */
+/** Links: colored by parent, gently curved, drawn as a thin bright core
+ *  over a wide faint halo (screen-space widths, one draw call per pass).
+ *  Dimmed edges are darkened, which reads as fainter with additive blending. */
 export function GlowLines({
   edges,
   dashed = false,
@@ -108,49 +112,43 @@ export function GlowLines({
   edges: SceneEdge[];
   dashed?: boolean;
 }) {
-  const geometry = useMemo(() => {
-    const positions: number[] = [],
-      colors: number[] = [],
+  const { points, colors } = useMemo(() => {
+    const points: THREE.Vector3[] = [],
+      colors: [number, number, number][] = [],
       c = new THREE.Color();
     for (const e of edges) {
-      const points = curvePoints(e.from, e.to);
-      c.set(e.color);
-      for (let i = 0; i < points.length - 1; i++) {
-        positions.push(...points[i].toArray(), ...points[i + 1].toArray());
-        colors.push(c.r, c.g, c.b, c.r, c.g, c.b);
+      const curve = curvePoints(e.from, e.to);
+      c.set(e.color).multiplyScalar(e.strength);
+      for (let i = 0; i < curve.length - 1; i++) {
+        points.push(curve[i], curve[i + 1]);
+        colors.push([c.r, c.g, c.b], [c.r, c.g, c.b]);
       }
     }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-    g.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
-    return g;
+    return { points, colors };
   }, [edges]);
+  if (!points.length) return null;
+  const common = {
+    points,
+    vertexColors: colors,
+    segments: true,
+    transparent: true,
+    depthWrite: false,
+    toneMapped: false,
+    blending: THREE.AdditiveBlending,
+    raycast: () => {},
+  };
   return (
-    <lineSegments
-      geometry={geometry}
-      raycast={() => {}}
-      onUpdate={(l) => dashed && l.computeLineDistances()}
-    >
-      {dashed ? (
-        <lineDashedMaterial
-          vertexColors
-          transparent
-          opacity={0.55}
-          dashSize={0.18}
-          gapSize={0.14}
-          depthWrite={false}
-          blending={THREE.AdditiveBlending}
-        />
-      ) : (
-        <lineBasicMaterial
-          vertexColors
-          transparent
-          opacity={0.42}
-          depthWrite={false}
-          blending={THREE.AdditiveBlending}
-        />
-      )}
-    </lineSegments>
+    <>
+      {!dashed && <Line {...common} lineWidth={7} opacity={0.12} />}
+      <Line
+        {...common}
+        lineWidth={dashed ? 1.2 : 1.7}
+        opacity={dashed ? 0.55 : 0.85}
+        dashed={dashed}
+        dashSize={0.18}
+        gapSize={0.14}
+      />
+    </>
   );
 }
 

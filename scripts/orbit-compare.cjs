@@ -66,25 +66,10 @@ const VIEWPORT = { width: 1584, height: 890 };
     // Real photos as covers (the reference shows real miniature images):
     // the local Welcome preview images, copied in as card attachments.
     const photos = path.join(root, "src", "renderer", "assets", "orbit");
-    // Converted to PNG in the renderer: Electron's nativeImage makes no
-    // preview for WebP attachments.
+    // WebP as is: also checks that WebP covers show without a PNG preview.
     const photo = async (name) => {
-      const webp = fs.readFileSync(path.join(photos, name + ".webp"));
-      const dataUrl = await page.evaluate(
-        async (src) => {
-          const img = new Image();
-          img.src = src;
-          await img.decode();
-          const c = document.createElement("canvas");
-          c.width = img.naturalWidth;
-          c.height = img.naturalHeight;
-          c.getContext("2d").drawImage(img, 0, 0);
-          return c.toDataURL("image/png");
-        },
-        "data:image/webp;base64," + webp.toString("base64"),
-      );
-      const file = path.join(dataDir, name + ".png");
-      fs.writeFileSync(file, Buffer.from(dataUrl.split(",")[1], "base64"));
+      const file = path.join(dataDir, name + ".webp");
+      fs.copyFileSync(path.join(photos, name + ".webp"), file);
       return file;
     };
     const description = {

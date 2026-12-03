@@ -18,6 +18,9 @@ import { useConstellationsModel } from "../presentation/ConstellationsProvider";
 import { useTranslator } from "../../../platform/localization/presentation/LanguageProvider";
 import { NodeInspector } from "./NodeInspector";
 import "./constellations.css";
+import "./constellations-inspector.css";
+import "./constellations-space.css";
+import "./constellations-map.css";
 const Space = lazy(() =>
   import("./SpaceCanvas3D").then((m) => ({ default: m.SpaceCanvas3D })),
 );

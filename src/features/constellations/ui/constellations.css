@@ -57,7 +57,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 19px 23px 12px;
+  padding: 26px 32px 14px 36px;
 }
 .const-heading {
   display: flex;
@@ -66,7 +66,9 @@
   min-width: 0;
 }
 .const-heading h1 {
-  font-size: 23px;
+  font-size: 32px;
+  font-weight: 650;
+  letter-spacing: -0.5px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -78,40 +80,57 @@
   gap: 9px;
 }
 .const-toolbar-actions > button {
-  font-size: 12px;
+  font-size: 14px;
+  min-height: 40px;
+  border-radius: 10px;
 }
+/* Primary in violet: same layers as the mint Primary Button material. */
 .const-toolbar .primary {
-  background: var(--space-violet-10);
+  background:
+    radial-gradient(80% 120% at 30% 0, var(--frost-05), transparent 70%)
+      padding-box,
+    linear-gradient(180deg, var(--space-violet-11), var(--space-violet-09))
+      padding-box,
+    linear-gradient(180deg, var(--space-violet-13), var(--space-violet-08))
+      border-box;
   color: var(--space-violet-01);
-  border-color: var(--space-violet-10);
+  border: 1px solid transparent;
+  padding: 8px 18px;
+  box-shadow:
+    inset 0 1px 0 var(--frost-06),
+    0 2px 4px var(--overlay-07),
+    0 8px 24px var(--space-tint-07),
+    0 0 30px var(--glow-02);
 }
 .const-mode-switch {
   display: flex;
   gap: 2px;
-  background: var(--space-blue-03);
-  border: 1px solid var(--space-blue-07);
-  border-radius: 7px;
-  padding: 2px;
+  background: var(--mat-control-bg);
+  border: 1px solid transparent;
+  box-shadow: var(--mat-control-shadow);
+  border-radius: 10px;
+  padding: 3px;
 }
 .const-mode-switch button {
-  font-size: 11px;
-  min-height: 26px;
+  font-size: 13px;
+  min-height: 32px;
   background: transparent;
   border: 0;
-  padding: 4px 8px;
-  color: var(--space-blue-15);
+  padding: 4px 11px;
+  color: var(--space-blue-16);
 }
 .const-mode-switch button[aria-pressed="true"] {
-  background: var(--space-violet-03);
+  background: linear-gradient(180deg, var(--frost-04), var(--frost-02));
+  box-shadow: inset 0 1px 0 var(--frost-04);
   color: var(--space-violet-12);
 }
 .const-map-toolbar {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 0 23px 13px;
-  border-bottom: 1px solid var(--space-blue-06);
-  min-height: 47px;
+  padding: 0 32px 14px 36px;
+  border-bottom: 1px solid var(--frost-03);
+  min-height: 52px;
 }
 .const-breadcrumbs {
   display: flex;
@@ -131,8 +150,8 @@
   background: transparent;
   color: var(--space-blue-16);
   min-height: 27px;
-  padding: 3px 4px;
-  font-size: 11px;
+  padding: 3px 5px;
+  font-size: 13px;
   max-width: 180px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -144,24 +163,28 @@
 }
 .const-search-wrap {
   position: relative;
-  width: 195px;
+  width: 250px;
   flex-shrink: 0;
 }
 .const-search {
   display: flex;
   align-items: center;
-  gap: 7px;
-  background: var(--space-blue-03);
-  border: 1px solid var(--space-blue-07);
-  border-radius: 6px;
-  padding: 0 8px;
+  gap: 8px;
+  background: var(--mat-control-bg);
+  border: 1px solid transparent;
+  box-shadow: var(--mat-control-shadow);
+  border-radius: 10px;
+  padding: 0 11px;
   color: var(--space-blue-13);
-  height: 31px;
+  height: 38px;
+}
+.const-search:focus-within {
+  border-color: var(--space-violet-06);
 }
 .const-search input {
   width: 100%;
   padding: 5px 0;
-  font-size: 11px;
+  font-size: 14px;
   border: 0;
   background: transparent;
 }
@@ -179,10 +202,11 @@
   display: flex;
   flex-direction: column;
   padding: 6px;
-  background: var(--space-blue-05);
-  border: 1px solid var(--space-blue-08);
-  border-radius: 7px;
-  box-shadow: 0 10px 30px var(--space-overlay-01);
+  background: var(--mat-panel-bg);
+  border: 1px solid transparent;
+  border-radius: 12px;
+  box-shadow: var(--mat-panel-shadow);
+  backdrop-filter: var(--glass-blur);
 }
 .const-search-results button {
   font-size: 12px;
@@ -198,13 +222,15 @@
   padding: 10px;
 }
 .const-outline-toggle {
-  font-size: 11px;
-  padding: 5px 8px;
-  min-height: 30px;
+  font-size: 13px;
+  padding: 5px 12px;
+  min-height: 38px;
+  border-radius: 10px;
   white-space: nowrap;
-  background: var(--space-blue-03);
-  border-color: var(--space-blue-07);
-  color: var(--space-blue-16);
+  background: var(--mat-control-bg);
+  border-color: transparent;
+  box-shadow: var(--mat-control-shadow);
+  color: var(--space-blue-18);
 }
 .const-outline-toggle > span {
   color: var(--space-blue-12);
@@ -247,15 +273,17 @@
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 3px;
-  border-radius: 8px;
-  background: var(--space-tint-01);
-  border: 1px solid var(--space-blue-08);
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--mat-control-bg);
+  border: 1px solid transparent;
+  box-shadow: var(--mat-control-shadow);
+  backdrop-filter: var(--glass-blur);
   z-index: 10;
 }
 .const-camera-controls button {
-  font-size: 11px;
-  min-height: 28px;
+  font-size: 13px;
+  min-height: 34px;
   background: transparent;
   border: 0;
   color: var(--space-blue-18);
@@ -292,51 +320,6 @@
   background: var(--space-violet-04);
   border-color: var(--space-violet-06);
 }
-.const-planet-label {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  max-width: 190px;
-  min-width: 80px;
-  min-height: 25px;
-  padding: 5px 8px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--space-blue-19);
-  text-align: center;
-  text-shadow: 0 2px 6px var(--space-blue-01);
-  font-size: 12px;
-  box-shadow: none;
-  white-space: normal;
-}
-.const-planet-label strong {
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-.const-planet-label > span {
-  font-size: 10px;
-  line-height: 1.5;
-  color: var(--space-blue-15);
-  max-width: 175px;
-  overflow-wrap: anywhere;
-}
-.const-planet-label > img {
-  width: 116px;
-  height: 70px;
-  object-fit: cover;
-  border-radius: 7px;
-  border: 1px solid var(--space-tint-06);
-  box-shadow: 0 6px 22px var(--space-overlay-01);
-}
-.const-planet-label:hover,
-.const-planet-label.selected {
-  background: var(--space-tint-04);
-  border-color: var(--space-blue-09);
-  backdrop-filter: blur(6px);
-}
 .const-node-outline {
   position: absolute;
   right: 13px;
@@ -345,10 +328,12 @@
   width: 220px;
   max-height: 70%;
   overflow: auto;
-  background: var(--space-tint-02);
-  border: 1px solid var(--space-blue-08);
-  border-radius: 8px;
-  padding: 5px;
+  background: var(--mat-panel-bg);
+  border: 1px solid transparent;
+  border-radius: 12px;
+  box-shadow: var(--mat-panel-shadow);
+  backdrop-filter: var(--glass-blur);
+  padding: 6px;
 }
 .const-node-outline > button {
   display: flex;
@@ -371,514 +356,4 @@
 }
 .const-node-outline > button:hover {
   background: var(--space-blue-07);
-}
-.const-inspector {
-  min-width: 0;
-  border-left: 1px solid var(--space-blue-07);
-  background: var(--space-blue-03);
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  z-index: 20;
-}
-.const-inspector > header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--space-blue-06);
-  min-height: 50px;
-}
-.const-inspector > header > span {
-  font-size: 9px;
-  letter-spacing: 1px;
-  color: var(--space-blue-15);
-}
-.const-inspector > header > div {
-  display: flex;
-  gap: 4px;
-}
-.const-reader-content {
-  overflow: auto;
-  padding: 16px 17px 22px;
-  flex: 1;
-  min-height: 0;
-}
-.const-title-field {
-  display: block;
-  margin-bottom: 11px;
-}
-.const-title-field textarea {
-  font-size: 22px;
-  line-height: 1.4;
-  font-weight: 500;
-  letter-spacing: -0.3px;
-  width: 100%;
-  background: transparent;
-  border: 0;
-  padding: 0;
-  resize: vertical;
-  min-height: 64px;
-}
-.const-color-choices {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 17px;
-}
-.const-color-choices button {
-  width: 14px;
-  height: 14px;
-  min-height: 14px;
-  min-width: 14px;
-  border: 0;
-  border-radius: 50%;
-  padding: 0;
-  opacity: 0.65;
-}
-.const-color-choices button[aria-pressed="true"] {
-  outline: 1px solid var(--space-blue-19);
-  outline-offset: 3px;
-  opacity: 1;
-}
-.const-color-choices > span {
-  margin-left: 5px;
-  font-size: 9px;
-  color: var(--space-blue-12);
-}
-.const-inspector .rich-editor {
-  margin: 0;
-  border-color: var(--space-blue-07);
-  background: var(--space-blue-03);
-}
-.const-inspector .editor-toolbar {
-  background: var(--space-blue-05);
-  border-color: var(--space-blue-07);
-  padding: 4px;
-}
-.const-inspector .editor-toolbar .icon-button {
-  width: 25px;
-  min-height: 25px;
-}
-.const-inspector .tiptap {
-  min-height: 210px;
-  font-size: 13px;
-  padding: 13px;
-  line-height: 1.85;
-  color: var(--space-blue-18);
-}
-.const-reader-section {
-  margin-top: 24px;
-}
-.const-reader-section h3 {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--space-blue-17);
-  font-size: 11px;
-  font-weight: 500;
-  margin-bottom: 11px;
-}
-.const-reader-section h3 > span {
-  margin-left: auto;
-  color: var(--space-blue-12);
-}
-.const-drop-hint {
-  border: 1px dashed var(--space-blue-08);
-  border-radius: 6px;
-  padding: 13px;
-  color: var(--space-blue-12);
-  font-size: 10px;
-  line-height: 1.7;
-}
-.const-file-actions {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  margin-top: 10px;
-}
-.const-file-actions button,
-.const-structural-actions button {
-  font-size: 10px;
-  background: var(--space-blue-06);
-  border-color: var(--space-blue-08);
-  min-height: 28px;
-  padding: 5px 8px;
-}
-.const-attachments {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.const-attachment {
-  display: flex;
-  gap: 11px;
-  align-items: center;
-  min-width: 0;
-}
-.const-attachment-image {
-  width: 82px;
-  height: 62px;
-  flex-shrink: 0;
-  border-color: var(--space-blue-08);
-  background: var(--space-blue-03);
-  padding: 0;
-  overflow: hidden;
-  color: var(--space-blue-14);
-}
-.const-attachment-image img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.const-attachment > div {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-.const-attachment strong {
-  font-size: 11px;
-  font-weight: 500;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.const-attachment > div > span {
-  font-size: 9px;
-  color: var(--space-blue-14);
-}
-.const-attachment .text-button {
-  font-size: 9px;
-  min-height: 20px;
-}
-.const-attachment > div > div {
-  display: flex;
-  gap: 8px;
-}
-.const-parent-field {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  font-size: 10px;
-  color: var(--space-blue-14);
-  margin-bottom: 10px;
-}
-.const-parent-field select {
-  width: 100%;
-  font-size: 11px;
-  background: var(--space-blue-04);
-  border-color: var(--space-blue-08);
-  padding: 7px;
-}
-.const-structural-actions {
-  display: flex;
-  gap: 7px;
-  flex-wrap: wrap;
-}
-.const-reader-section > .quiet-button {
-  font-size: 10px;
-  min-height: 29px;
-  background: var(--space-blue-05);
-  border-color: var(--space-blue-08);
-  color: var(--space-blue-17);
-}
-.const-link-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 6px;
-}
-.const-link-row > .text-button {
-  font-size: 11px;
-  text-align: left;
-  color: var(--space-violet-08);
-}
-.const-reader-delete {
-  margin-top: 23px;
-  padding-top: 13px;
-  border-top: 1px solid var(--space-blue-07);
-}
-.const-reader-delete .text-button {
-  font-size: 10px;
-}
-.const-inspector.reading {
-  border-left: 0;
-}
-.const-inspector.reading > header {
-  padding-left: max(24px, calc((100% - 730px) / 2));
-  padding-right: max(24px, calc((100% - 730px) / 2));
-}
-.const-inspector.reading .const-reader-content {
-  padding: 28px max(24px, calc((100% - 730px) / 2)) 50px;
-}
-.const-inspector.reading .tiptap {
-  min-height: 360px;
-  font-size: 16px;
-  line-height: 1.9;
-}
-.const-inspector.reading .const-title-field textarea {
-  font-size: 30px;
-  min-height: 90px;
-}
-.const-empty {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  text-align: center;
-  background:
-    radial-gradient(ellipse at 50% 40%, var(--space-tint-05), transparent 65%),
-    var(--space-blue-02);
-  padding: 40px;
-}
-.const-empty-orbit {
-  display: grid;
-  place-items: center;
-  width: 88px;
-  height: 88px;
-  border: 1px solid var(--space-violet-05);
-  border-radius: 25px;
-  background: var(--space-violet-02);
-  color: var(--space-violet-09);
-  margin-bottom: 30px;
-  box-shadow: 0 0 85px var(--space-tint-07);
-}
-.const-empty .eyebrow {
-  color: var(--space-violet-07);
-  letter-spacing: 1.6px;
-}
-.const-empty h1 {
-  font-weight: 500;
-  font-size: 28px;
-  letter-spacing: -0.8px;
-  margin-top: 14px;
-  color: var(--space-violet-12);
-}
-.const-empty p {
-  max-width: 450px;
-  font-size: 13px;
-  line-height: 1.85;
-  color: var(--space-blue-14);
-  margin: 17px 0 26px;
-}
-.const-empty > .primary {
-  background: var(--space-violet-10);
-  color: var(--space-violet-01);
-  border-color: var(--space-violet-10);
-  padding: 10px 16px;
-}
-.const-loading,
-.const-3d-error {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 11px;
-  flex: 1;
-  height: 100%;
-  color: var(--space-blue-15);
-  font-size: 13px;
-  background: var(--space-blue-02);
-}
-.const-map-star {
-  width: 174px;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 9px;
-  cursor: grab;
-  color: var(--space-blue-19);
-}
-.const-map-orb {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: var(--planet-color);
-  box-shadow:
-    0 0 13px var(--planet-color),
-    0 0 0 10px color-mix(in srgb, var(--planet-color) 8%, transparent);
-}
-.const-map-orb.root {
-  width: 48px;
-  height: 48px;
-}
-.const-map-star.selected .const-map-orb {
-  outline: 1px solid var(--planet-color);
-  outline-offset: 9px;
-}
-.const-map-star > strong {
-  font-weight: 500;
-  font-size: 13px;
-  overflow-wrap: anywhere;
-  text-shadow: 0 2px 5px var(--space-blue-01);
-}
-.const-map-star > span:last-child {
-  font-size: 11px;
-  color: var(--space-blue-15);
-  line-height: 1.65;
-  overflow-wrap: anywhere;
-}
-.const-map-star > img {
-  width: 120px;
-  max-height: 80px;
-  object-fit: cover;
-  border-radius: 6px;
-  border: 1px solid var(--space-blue-10);
-}
-.const-map-star .react-flow__handle {
-  width: 8px;
-  height: 8px;
-  background: var(--space-blue-14);
-  border-color: var(--space-blue-18);
-  opacity: 0.45;
-}
-.const-map-star:hover .react-flow__handle {
-  opacity: 1;
-}
-.const-map-canvas .react-flow {
-  background:
-    radial-gradient(ellipse at center, var(--space-tint-03), transparent 70%),
-    radial-gradient(circle, var(--space-tint-08) 0 1px, transparent 1px);
-  background-color: var(--space-blue-02);
-  background-size:
-    auto,
-    137px 149px;
-}
-.const-map-canvas .react-flow__controls {
-  bottom: 30px;
-  background: var(--space-blue-05);
-  border: 1px solid var(--space-blue-09);
-  box-shadow: none;
-  border-radius: 6px;
-  overflow: hidden;
-}
-.const-map-canvas .react-flow__controls button {
-  border: 0;
-  border-radius: 0;
-  background: var(--space-blue-05);
-  color: var(--space-blue-18);
-  fill: var(--space-blue-18);
-}
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-@media (max-width: 1150px) {
-  .const-stage.has-reader {
-    grid-template-columns: minmax(0, 1fr) 335px;
-  }
-  .const-heading h1 {
-    max-width: 240px;
-    font-size: 21px;
-  }
-  .const-toolbar {
-    padding-left: 18px;
-    padding-right: 18px;
-  }
-  .const-map-toolbar {
-    padding-left: 18px;
-    padding-right: 18px;
-    flex-wrap: wrap;
-    gap: 7px;
-  }
-  .const-breadcrumbs {
-    flex-basis: 100%;
-  }
-  .const-reader-content {
-    padding: 14px;
-  }
-  .const-toolbar-actions {
-    gap: 6px;
-  }
-  .const-outline-toggle {
-    font-size: 10px;
-  }
-  .const-search-wrap {
-    flex: 1;
-    min-width: 160px;
-  }
-  .const-navigation-hint {
-    font-size: 9px;
-  }
-}
-
-.const-label-layer {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  overflow: hidden;
-}
-.const-projected-label {
-  position: absolute;
-  left: 0;
-  top: 0;
-  pointer-events: auto;
-}
-.const-projected-label[data-detailed="false"] .const-planet-label > span,
-.const-projected-label[data-detailed="false"] .const-planet-label > img {
-  display: none;
-}
-
-.const-projected-label {
-  display: none;
-}
-.const-floating-image {
-  position: absolute;
-  left: 0;
-  top: 0;
-  pointer-events: auto;
-  transform-origin: center;
-}
-.const-floating-image img {
-  display: block;
-  max-width: 92px;
-  max-height: 92px;
-  object-fit: contain;
-  border-radius: 10px;
-  cursor: pointer;
-  filter: drop-shadow(0 6px 14px var(--space-overlay-01));
-  transition: filter 140ms ease;
-}
-.const-floating-image.cover img {
-  max-width: 128px;
-  max-height: 128px;
-}
-.const-floating-image img:hover {
-  filter: drop-shadow(0 0 14px var(--space-violet-09));
-}
-.const-planet-label strong {
-  text-shadow:
-    0 0 8px var(--space-overlay-01),
-    0 1px 2px var(--space-overlay-01);
-}
-.const-planet-label.hub strong {
-  font-size: 14px;
-  font-weight: 650;
-  color: var(--space-violet-13);
-}
-/* Orbit: titles read as compact glass pills; the selected/hovered card
-   around them keeps its existing style. */
-.const-planet-label strong {
-  padding: 3px 10px;
-  border-radius: 999px;
-  border: 1px solid var(--space-blue-07);
-  background: var(--space-tint-01);
-}
-.const-planet-label:hover strong,
-.const-planet-label.selected strong {
-  border-color: transparent;
-  background: transparent;
-}
-.const-planet-label.hub strong {
-  padding: 4px 13px;
-  border-color: var(--space-violet-05);
-  box-shadow: 0 0 16px var(--space-tint-07);
 }

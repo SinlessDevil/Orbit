@@ -5,7 +5,9 @@ import { BrandMark } from "./BrandMark";
 export function WindowTitleBar({ title }: { title: string }) {
   return (
     <header className="window-titlebar">
-      <BrandMark size={14} />
+      <span className="titlebar-mark">
+        <BrandMark size={14} />
+      </span>
       <span>{title}</span>
     </header>
   );

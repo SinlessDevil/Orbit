@@ -76,7 +76,7 @@ In **3D**, drag the background to orbit, use the right mouse button to pan, and 
 
 The reader supports formatted text, links (Ctrl+click to open externally), image/file import, native file drop, clipboard images, covers, and a full reading view. Images live in shared local storage; they are not embedded as base64 in text. **Map** is an optional flat view of the same X/Y positions; dragging there preserves Z.
 
-The scene shows glowing stars sized by role (main star, hub with children, leaf), colored nebulae around the cluster, dashed extra links, and the node's image attachments floating around it (up to 8, cover first; click one to select its node). The distant stars and nebulae form a spherical sky that follows camera translation, so zooming and panning cannot expose background boundaries. Visual effects live in `src/features/constellations/ui/SpaceEffects.tsx` and `SpaceBackground.tsx` and use additive sprites, not post-processing. The 3D scene renders on demand, during interaction and short camera flights. It does not run a permanent star animation or simulation while idle. The WebGL module loads when the 3D view is used. Unsupported graphics can fall back to the map. Data is local; no external image, font, server, AI or network API is required. The interface font is Inter, bundled from `@fontsource-variable/inter` (SIL OFL 1.1) into `dist`, with Segoe UI as the fallback.
+The scene shows glowing stars sized by role (main star, hub with children, leaf), colored nebulae around the cluster, dashed extra links, and the node's image attachments floating around it (up to 8, cover first; click one to select its node). The distant stars and nebulae form a spherical sky that follows camera translation, so zooming and panning cannot expose background boundaries. Visual effects live in `src/features/constellations/ui/SpaceEffects.tsx` and `SpaceBackground.tsx` and use additive sprites and screen-space lines (a thin core over a faint halo), not post-processing. Selecting a node keeps its branch (ancestors and children) bright and dims other links. Labels and floating images are an HTML layer projected from node positions (`SpaceLabels.tsx`); colliding leaf labels are hidden until there is room, while root, hubs and the selection always stay. Styles are split into `constellations.css` (tokens, toolbar, stage), `-inspector`, `-space` and `-map` parts. The 3D scene renders on demand, during interaction and short camera flights. It does not run a permanent star animation or simulation while idle. The WebGL module loads when the 3D view is used. Unsupported graphics can fall back to the map. Data is local; no external image, font, server, AI or network API is required. The interface font is Inter, bundled from `@fontsource-variable/inter` (SIL OFL 1.1) into `dist`, with Segoe UI as the fallback.
 
 ## Functional systems
 
@@ -122,6 +122,7 @@ MyWorkspace/
 ├─ .github/workflows/verify.yml    CI: build + unit tests on Windows
 ├─ README.md                       architecture and project workflow
 ├─ docs/FEATURES.md                 feature status
+├─ docs/ARCHITECTURE-REVIEW.ru.md  architecture review with prioritized recommendations (2026-12-03)
 ├─ src/
 │  ├─ main/
 │  │  ├─ main.ts                    main composition root: paths, database, modules, protocols, IPC, window, restore swap
@@ -279,7 +280,7 @@ All working data lives in `A:\MyWorkspace\data`:
 
 Importing copies the file into storage: moving its source does not break the attachment. Identical file contents share one original. Archived cards, templates, and archived idea spaces retain their references; cleanup does not remove their attachments. A registry in the main composition root aggregates references from both systems.
 
-The first version limits one attachment to 100 MB. For images below 25 MB, the app attempts to create a lightweight preview; originals remain unchanged. Text is stored in SQLite, not browser localStorage. Schema version 2 adds the idea tables without changing Tasks records. Before upgrading an existing version-1 database, startup saves a `backups/before-constellations-*.sqlite` copy. ZIP format 2 contains both systems and shared blobs; restore also accepts format-1/schema-1 backups and migrates them. Restoring an older Tasks-only backup replaces the current ideas too; the automatic before-restore ZIP preserves the previous complete state.
+The first version limits one attachment to 100 MB. For images below 25 MB, the app attempts to create a lightweight preview; originals remain unchanged. Electron cannot decode WebP for previews, so WebP and GIF thumbnails show the original directly; the choice is one rule, `thumbnailUrl()` in `src/platform/files/presentation/media.ts`. Text is stored in SQLite, not browser localStorage. Schema version 2 adds the idea tables without changing Tasks records. Before upgrading an existing version-1 database, startup saves a `backups/before-constellations-*.sqlite` copy. ZIP format 2 contains both systems and shared blobs; restore also accepts format-1/schema-1 backups and migrates them. Restoring an older Tasks-only backup replaces the current ideas too; the automatic before-restore ZIP preserves the previous complete state.
 
 Settings show the size of the **data directory**. Application files, source code, `node_modules`, installation caches, and test data under `work` are not included. Backups saved to another selected location are counted separately as well.
 
@@ -354,7 +355,7 @@ Everything an AI agent (Claude Code, Codex, ...) can use when working on this re
 | `node scripts/orbit-compare.cjs <name>` | Welcome and a reference-like Tasks board at the Orbit reference size, side-by-side `compare-*.png` |
 | `node scripts/ui-screens.cjs <name>` | Screenshots of Welcome, board, card and 3D into `work/screens/<name>` |
 | `node scripts/space-demo.cjs <name>` | Populated idea space screenshots |
-| `powershell -File scripts/make-icon.ps1` | Regenerates `assets/app.ico` (Orbit mark, 16–256 px) |
+| `powershell -File scripts/make-icon.ps1` | Regenerates `assets/app.ico` (Orbit logo tile: dark green surface, bevel, glow and atom; 16–256 px, drawn 4x and scaled down) |
 
 ### Built-in Claude Code commands worth using
 

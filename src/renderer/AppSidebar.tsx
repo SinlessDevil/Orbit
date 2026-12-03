@@ -31,7 +31,7 @@ export function AppSidebar({
       <SidebarOrbit />
       <button type="button" className="brand" onClick={onHome}>
         <span className="brand-mark">
-          <BrandMark size={34} />
+          <BrandMark size={36} />
         </span>
         <span>{translateText("Моё пространство")}</span>
       </button>

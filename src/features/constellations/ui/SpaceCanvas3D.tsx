@@ -23,19 +23,21 @@ import type {
   IdeaNode,
   Position3,
 } from "../contracts";
-import { documentText } from "../domain/rules";
-import { mediaUrl } from "../../../platform/files/presentation/media";
 import { useTranslator } from "../../../platform/localization/presentation/LanguageProvider";
 import { planetColors, spaceColors } from "./palette";
 import { SpaceBackground } from "./SpaceBackground";
+import {
+  galleryItems,
+  ProjectedLabels,
+  SpaceLabelLayer,
+  vector,
+} from "./SpaceLabels";
 import {
   ClusterNebula,
   GlowLines,
   GlowSprite,
   type SceneEdge,
 } from "./SpaceEffects";
-const vector = (p: Position3) =>
-  new THREE.Vector3(p.x / 50, -p.y / 50, p.z / 50);
 interface Props {
   nodes: IdeaNode[];
   links: IdeaLink[];
@@ -51,35 +53,6 @@ interface Props {
   onFallback: () => void;
 }
 type CameraAction = { type: "fit" | "in" | "out"; revision: number };
-const MAX_GALLERY = 8;
-/** Image attachments of each node, placed around it in space (golden-angle spiral). */
-function galleryItems(nodes: IdeaNode[], attachments: IdeaAttachment[]) {
-  const hubs = new Set(nodes.map((n) => n.parentId).filter(Boolean));
-  return nodes.flatMap((n) => {
-    const images = attachments
-      .filter((a) => a.nodeId === n.id && a.hasPreview)
-      .sort((a, b) => Number(b.id === n.coverId) - Number(a.id === n.coverId))
-      .slice(0, MAX_GALLERY);
-    const base = !n.parentId ? 1.9 : hubs.has(n.id) ? 1.5 : 1.15;
-    return images.map((a, i) => {
-      const angle = i * 2.39996 + n.id.charCodeAt(0),
-        radius = base + 0.32 * Math.sqrt(i);
-      return {
-        id: a.id,
-        nodeId: n.id,
-        hash: a.hash,
-        name: a.name,
-        cover: a.id === n.coverId,
-        offset: new THREE.Vector3(
-          Math.cos(angle) * radius,
-          Math.sin(angle) * radius,
-          ((i % 3) - 1) * 0.25,
-        ),
-      };
-    });
-  });
-}
-type GalleryItem = ReturnType<typeof galleryItems>[number];
 export function SpaceCanvas3D(props: Props) {
   const t = useTranslator(),
     [action, setAction] = useState<CameraAction>({ type: "fit", revision: 0 }),
@@ -107,63 +80,22 @@ export function SpaceCanvas3D(props: Props) {
           <Scene {...props} action={action} />
           <ProjectedLabels
             nodes={props.nodes}
+            selectedId={props.selectedId}
             labels={labels}
             gallery={gallery}
             images={images}
           />
         </Canvas>
       </SpaceError>
-      <div className="const-label-layer">
-        {gallery.map((g) => (
-          <div
-            key={g.id}
-            ref={(el) => {
-              if (el) images.current.set(g.id, el);
-              else images.current.delete(g.id);
-            }}
-            className={"const-floating-image" + (g.cover ? " cover" : "")}
-          >
-            <img
-              src={mediaUrl(g.hash)}
-              alt={g.name}
-              title={g.name}
-              draggable={false}
-              onClick={() => props.onSelect(g.nodeId)}
-            />
-          </div>
-        ))}
-        {props.nodes.map((n) => {
-          const hub =
-            !n.parentId || props.nodes.some((c) => c.parentId === n.id);
-          return (
-            <div
-              key={n.id}
-              ref={(el) => {
-                if (el) labels.current.set(n.id, el);
-                else labels.current.delete(n.id);
-              }}
-              className="const-projected-label"
-            >
-              <button
-                type="button"
-                className={
-                  "const-planet-label " +
-                  (hub ? "hub " : "") +
-                  (n.id === props.selectedId ? "selected" : "")
-                }
-                aria-label={t("Открыть узел ") + n.title}
-                onClick={() => props.onSelect(n.id)}
-                onDoubleClick={() => props.onEnter(n.id)}
-              >
-                <strong>{n.title}</strong>
-                {n.id === props.selectedId && documentText(n.document) && (
-                  <span>{documentText(n.document).slice(0, 105)}</span>
-                )}
-              </button>
-            </div>
-          );
-        })}
-      </div>
+      <SpaceLabelLayer
+        nodes={props.nodes}
+        gallery={gallery}
+        selectedId={props.selectedId}
+        labels={labels}
+        images={images}
+        onSelect={props.onSelect}
+        onEnter={props.onEnter}
+      />
       <div className="const-camera-controls">
         <button
           type="button"
@@ -226,10 +158,26 @@ function Scene(props: Props & { action: CameraAction }) {
     controls = useRef<ComponentRef<typeof OrbitControls>>(null);
   const { hierarchy, extra, hubs, cluster } = useMemo(() => {
     const byId = new Map(props.nodes.map((n) => [n.id, n]));
+    // Selected branch: the node, its ancestors up to the root and its children.
+    const lit = new Set<string>();
+    for (
+      let n = props.selectedId ? byId.get(props.selectedId) : undefined;
+      n;
+      n = n.parentId ? byId.get(n.parentId) : undefined
+    )
+      lit.add(n.id);
+    const selected = props.selectedId;
     const edge = (a: IdeaNode, b: IdeaNode): SceneEdge => ({
       from: vector(a.position),
       to: vector(b.position),
       color: planetColors[a.color],
+      strength:
+        !selected ||
+        (lit.has(a.id) && lit.has(b.id)) ||
+        a.id === selected ||
+        b.id === selected
+          ? 1
+          : 0.32,
     });
     const hierarchy: SceneEdge[] = [],
       extra: SceneEdge[] = [];
@@ -253,7 +201,7 @@ function Scene(props: Props & { action: CameraAction }) {
       radius: box.isEmpty() ? 6 : box.getSize(new THREE.Vector3()).length() / 2,
     };
     return { hierarchy, extra, hubs, cluster };
-  }, [props.nodes, props.links]);
+  }, [props.nodes, props.links, props.selectedId]);
   return (
     <>
       <ClusterNebula center={cluster.center} radius={cluster.radius} />
@@ -575,71 +523,4 @@ function Planet({
       )}
     </group>
   );
-}
-function ProjectedLabels({
-  nodes,
-  labels,
-  gallery,
-  images,
-}: {
-  nodes: IdeaNode[];
-  labels: React.RefObject<Map<string, HTMLDivElement>>;
-  gallery: GalleryItem[];
-  images: React.RefObject<Map<string, HTMLDivElement>>;
-}) {
-  const { camera, size } = useThree();
-  const point = new THREE.Vector3(),
-    direction = new THREE.Vector3(),
-    delta = new THREE.Vector3();
-  useFrame(() => {
-    camera.getWorldDirection(direction);
-    for (const n of nodes) {
-      const el = labels.current.get(n.id);
-      if (!el) continue;
-      const p = vector(n.position);
-      p.y -= n.parentId ? 0.68 : 1.02;
-      delta.copy(p).sub(camera.position);
-      point.copy(p).project(camera);
-      const visible =
-        delta.dot(direction) > 0 &&
-        Math.abs(point.x) < 1.3 &&
-        Math.abs(point.y) < 1.3;
-      el.style.display = visible ? "block" : "none";
-      el.style.transform =
-        "translate(" +
-        ((point.x + 1) * size.width) / 2 +
-        "px," +
-        ((-point.y + 1) * size.height) / 2 +
-        "px) translateX(-50%)";
-      el.dataset.detailed = String(delta.length() < 20);
-    }
-    const byId = new Map(nodes.map((n) => [n.id, n]));
-    for (const g of gallery) {
-      const el = images.current.get(g.id),
-        n = byId.get(g.nodeId);
-      if (!el || !n) continue;
-      const p = vector(n.position).add(g.offset);
-      delta.copy(p).sub(camera.position);
-      point.copy(p).project(camera);
-      const distance = delta.length(),
-        visible =
-          delta.dot(direction) > 0 &&
-          distance < 90 &&
-          Math.abs(point.x) < 1.2 &&
-          Math.abs(point.y) < 1.2;
-      el.style.display = visible ? "block" : "none";
-      if (!visible) continue;
-      const scale = Math.min(1.1, Math.max(0.22, 9 / distance));
-      el.style.transform =
-        "translate(" +
-        ((point.x + 1) * size.width) / 2 +
-        "px," +
-        ((-point.y + 1) * size.height) / 2 +
-        "px) translate(-50%,-50%) scale(" +
-        scale.toFixed(3) +
-        ")";
-      el.style.zIndex = String(1000 - Math.round(distance * 5));
-    }
-  });
-  return null;
 }

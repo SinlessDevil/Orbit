@@ -11,7 +11,7 @@ My Workspace is a local Windows application with separate Tasks and Constellatio
 | Task content | Rich text, checklists, labels, due dates, independent completion, personal notes/activity | Model tests and Electron scenarios |
 | Templates | Copy text/checklists/labels/attachments; reset task completion | Model and UI checks |
 | Idea spaces | Multiple spaces, favorites, archive and restoration; shared Archive button in the sidebar footer and the same side-panel layout as Tasks | Model and packaged UI checks |
-| Constellations | Real WebGL 3D scene with nebulae, glowing stars and floating image attachments; orbit/pan/zoom, fly to selection, draggable spheres with persisted XYZ | Packaged Electron test projects a node through the saved camera and drags the actual sphere |
+| Constellations | Real WebGL 3D scene with nebulae, glowing stars, branch-colored glowing links (selected branch highlighted), glass label pills with leaf-label decluttering and floating image attachments; orbit/pan/zoom, fly to selection, draggable spheres with persisted XYZ | Packaged Electron test projects a node through the saved camera and drags the actual sphere |
 | Idea structure | Main star, child nodes, nested subsystems, parent changes, additional links, subtree deletion | Cycle/cross-space/root-protection/deletion tests; UI branch navigation |
 | Navigation | Search titles/text, node list, branch breadcrumbs, optional flat map | Electron scenarios |
 | Reading | Shared formatted editor, side reader and expanded reading view | Text persistence and UI scenarios |

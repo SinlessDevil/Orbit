@@ -75,7 +75,7 @@ Write `AGENTS.md` and `README.md` in English. Chat responses and user-facing rep
 
 ## Recipe: adding or changing a Tasks command
 
-Until Tasks is extracted into `src/features/tasks`, a command goes through these places, in this order:
+A Tasks command goes through these places, in this order:
 
 1. Input schema in `src/features/tasks/contracts.ts`; pure rules in `domain/`; the use case in `TasksService.execute()` (`application/TasksService.ts`, no SQL); new persistence needs as a method on the `TasksRepository` port implemented in `infrastructure/SqliteTasksRepository.ts`. Card history entries are typed `CardEvent`s, never concatenated text. Reject invalid state with an error, never a silent no-op.
 2. Invariant test in `tests/tasks-invariants.test.ts` via `tests/helpers/openTasks.ts` (one test per rule, isolated `work/` directory); pure rules in `tests/tasks-domain.test.ts`.

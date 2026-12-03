@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import type { Card } from "../../../../shared/types";
 import { useTranslator as useT } from "../../../../platform/localization/presentation/LanguageProvider";
-import { mediaUrl as media } from "../../../../platform/files/presentation/media";
+import { thumbnailUrl } from "../../../../platform/files/presentation/media";
 import { formatShortDate as shortDate } from "../../../../platform/localization/format";
 import { useWorkspace } from "../../presentation/TasksContext";
 import { cardSummary } from "../../presentation/cardSelectors";
@@ -100,22 +100,20 @@ export function CardFace({
   const translateText = useT();
   const { data, act } = useWorkspace();
   const summary = cardSummary(data, card, new Date());
+  const thumb =
+    summary.cover && thumbnailUrl(summary.cover.blobHash, summary.cover);
   return (
     <>
-      {summary.cover?.hasPreview && (
+      {thumb && (
         <img
           className="task-thumb"
-          src={media(summary.cover.blobHash)}
+          src={thumb}
           alt=""
           loading="lazy"
           draggable={false}
         />
       )}
-      <div
-        className={
-          "task-card-content" + (summary.cover?.hasPreview ? " has-thumb" : "")
-        }
-      >
+      <div className={"task-card-content" + (thumb ? " has-thumb" : "")}>
         <div className="task-title-row">
           <CompletionToggle
             done={card.done}
@@ -139,9 +137,7 @@ export function CardFace({
             </button>
           )}
         </div>
-        {(summary.hasIndicators ||
-          summary.labels.length > 0 ||
-          summary.cover?.hasPreview) && (
+        {(summary.hasIndicators || summary.labels.length > 0 || thumb) && (
           <div className="task-indicators">
             {summary.hasDescription && (
               <span

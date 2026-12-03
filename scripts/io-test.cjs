@@ -44,7 +44,9 @@ fs.writeFileSync(fixture, image);
       for (const item of original) {
         const content = {};
         for (const t of item.types) content[t] = await item.getType(t);
-        globalThis.__previousClipboard.push(new ClipboardItem(content));
+        // Items with no data types cannot be rebuilt; nothing to restore.
+        if (item.types.length)
+          globalThis.__previousClipboard.push(new ClipboardItem(content));
       }
       await clipboard.write([
         new ClipboardItem({

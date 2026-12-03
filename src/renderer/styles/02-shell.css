@@ -12,8 +12,20 @@
   user-select: none;
   -webkit-app-region: drag;
 }
-.window-titlebar .brand-orbit {
-  color: var(--green-15);
+/* Small logo tile in the title strip, same material as the sidebar brand. */
+.titlebar-mark {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: var(--mat-logo-bg);
+  box-shadow: inset 0 1px 0 var(--frost-04);
+  color: var(--green-14);
+}
+.titlebar-mark .brand-orbit {
+  filter: none;
 }
 .loading-screen,
 .startup-error {
