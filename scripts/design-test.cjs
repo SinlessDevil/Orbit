@@ -81,6 +81,46 @@ async function hashChanges(id, before, timeout = 15000) {
     assert.equal(doc.title, "Экран входа");
     await page.screenshot({ path: path.join(shots, "1-editor.png") });
 
+    // The editor shows Orbit colors, the app language and trimmed menus.
+    const editorFrame = page
+      .frames()
+      .find((f) => f.url().startsWith("room-design://editor"));
+    const panel = await editorFrame.evaluate(() =>
+      getComputedStyle(document.documentElement)
+        .getPropertyValue("--color-panel")
+        .trim(),
+    );
+    assert.equal(panel, "#1a1f29");
+    const menuItems = async (name) => {
+      await editorFrame
+        .getByRole("menuitem", { name, exact: true })
+        .first()
+        .click();
+      await page.waitForTimeout(300);
+      const items = await editorFrame.evaluate(() =>
+        [...document.querySelectorAll("[role=menuitem]")].map((m) =>
+          m.textContent.trim(),
+        ),
+      );
+      await page.keyboard.press("Escape");
+      return items.join(" | ");
+    };
+    const file = await menuItems("Файл");
+    assert.match(file, /Сохранить/);
+    assert.doesNotMatch(file, /Новый дизайн|Открыть|Новая вкладка/);
+    assert.doesNotMatch(await menuItems("Вид"), /чат AI|Тема|Язык/);
+    await page.keyboard.press("Control+Comma");
+    const sections = await editorFrame
+      .locator("[data-test-id^=settings-section-]")
+      .evaluateAll((els) => els.map((e) => e.getAttribute("data-test-id")));
+    assert.deepEqual(sections, [
+      "settings-section-general",
+      "settings-section-editor",
+      "settings-section-fonts",
+    ]);
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
+
     // 2. Drawing autosaves shortly after the edit.
     await drawRectangle();
     doc = await hashChanges(doc.id, doc.fileHash);

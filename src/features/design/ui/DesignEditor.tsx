@@ -12,7 +12,10 @@ import type { DesignDocument } from "../contracts";
 import { useDesignModel } from "../presentation/DesignProvider";
 import { useDesignEditor } from "../presentation/useDesignEditor";
 import { DesignHistory } from "./DesignHistory";
-import { useTranslator } from "../../../platform/localization/presentation/LanguageProvider";
+import {
+  useLanguage,
+  useTranslator,
+} from "../../../platform/localization/presentation/LanguageProvider";
 
 export function DesignEditor({ document: doc }: { document: DesignDocument }) {
   const vm = useDesignModel(),
@@ -22,6 +25,7 @@ export function DesignEditor({ document: doc }: { document: DesignDocument }) {
     client: vm.client,
     enqueue: vm.enqueue,
     setEditorFlush: vm.setEditorFlush,
+    language: useLanguage(),
   });
   const [historyOpen, setHistoryOpen] = useState(false);
   return (

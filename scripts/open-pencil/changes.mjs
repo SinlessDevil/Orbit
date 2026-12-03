@@ -3,11 +3,79 @@
 // a missing anchor stops the build (the pinned version changed). Applying
 // twice changes nothing. With VITE_MYWORKSPACE=1 the editor runs inside the
 // Design section: MyWorkspace keeps the files, so OpenPencil's own home, tabs,
-// sharing, AI, update and survey prompts are hidden.
+// sharing, AI, update and survey prompts are hidden, the menus keep only what
+// works for one embedded, offline document, and the colors follow Orbit.
 import fs from "node:fs";
 import path from "node:path";
 
 const IMPORT = "import { IS_MYWORKSPACE } from '@/constants'\n";
+
+function write(root, rel, content) {
+  fs.writeFileSync(path.join(root, rel), content);
+}
+
+/** Menu entries (and their shortcuts and palette commands) MyWorkspace hides:
+ *  other documents and tabs, cloud and versions, split views, theme and
+ *  language (MyWorkspace sets them), AI, icons from the internet, links to
+ *  the OpenPencil site, update and diagnostics. */
+const HIDDEN_MENU_IDS = [
+  "new",
+  "new-board",
+  "new-tab",
+  "open",
+  "open-url",
+  "open-recent",
+  "save-as",
+  "save-to",
+  "save-version",
+  "version-history",
+  "autosave",
+  "close",
+  "previous-tab",
+  "next-tab",
+  "view-split-right",
+  "view-split-down",
+  "view-multiplayer-cursors",
+  "theme",
+  "language",
+  "toggle-ai",
+  "profiler",
+  "dev-tools",
+  "insert-icon",
+  "help-docs",
+  "help-whats-new",
+  "open-tour",
+  "report-problem",
+  "diagnostics",
+  "help-community",
+  "help-github",
+  "support-openpencil",
+  "check-updates",
+];
+
+/** Orbit colors (src/renderer/styles/00-tokens.css) for the editor's dark
+ *  theme; the accent comes from the custom accent color below. */
+const ORBIT_THEME = `/* MyWorkspace: Orbit colors for the dark theme (token names from the app). */
+html[data-theme='dark'] {
+  --color-panel: #1a1f29; /* gray-04 */
+  --color-panel-secondary: #121722; /* gray-03 */
+  --color-panel-field: #222834; /* gray-05 */
+  --color-panel-field-hover: #2a3140; /* gray-06 */
+  --color-canvas: #0d121b; /* gray-02 */
+  --color-border: #2a3140; /* gray-06 */
+  --color-hover: #222834; /* gray-05 */
+  --color-surface: #e2e5ea; /* gray-16 */
+  --color-muted: #9aa3b2; /* gray-13 */
+  --color-input: #121722; /* gray-03 */
+  --color-success: #5fd3aa; /* green-12 */
+  --color-error: #efa8ab; /* red-04 */
+  --color-checkerboard: #2a3140; /* gray-06 */
+  --color-checkerboard-muted: #343c4c; /* gray-07 */
+  --color-ruler-bg: rgb(18, 23, 34); /* gray-03 */
+  --color-ruler-tick: rgb(93, 102, 118); /* gray-09 */
+  --color-ruler-text: rgb(128, 138, 153); /* gray-12 */
+}
+`;
 
 function edit(root, rel, pairs) {
   const file = path.join(root, rel);
@@ -112,6 +180,163 @@ export function applyChanges(root) {
     [
       '        <TabsTrigger value="ai" data-test-id="properties-tab-ai" :class="tabStyles.trigger()">',
       '        <TabsTrigger\n          v-if="!IS_MYWORKSPACE"\n          value="ai"\n          data-test-id="properties-tab-ai"\n          :class="tabStyles.trigger()"\n        >',
+    ],
+  ]);
+  // Orbit colors; the theme file is MyWorkspace's own.
+  write(root, "src/myworkspace-theme.css", ORBIT_THEME);
+  edit(root, "src/app.css", [
+    [
+      "@import '../packages/theme/src/tokens.css';\n",
+      "@import '../packages/theme/src/tokens.css';\n@import './myworkspace-theme.css';\n",
+    ],
+  ]);
+  // Orbit mint as the accent: selection on the canvas, focus and buttons.
+  edit(root, "src/app/shell/accent/palette.ts", [
+    [
+      "import type { AccentPreference, AccentPreset } from './schema'\n",
+      "import type { AccentPreference, AccentPreset } from './schema'\n" +
+        IMPORT,
+    ],
+    [
+      "export const DEFAULT_ACCENT: Readonly<AccentPreference> = { kind: 'preset', preset: 'blue' }",
+      "export const DEFAULT_ACCENT: Readonly<AccentPreference> = IS_MYWORKSPACE\n" +
+        "  ? { kind: 'custom', color: '#5FD3AA' }\n" +
+        "  : { kind: 'preset', preset: 'blue' }",
+    ],
+  ]);
+  // The interface language comes from MyWorkspace (?lang=ru|en).
+  edit(root, "packages/vue/src/i18n/locale.ts", [
+    [
+      "if (saved && AVAILABLE_LOCALES.includes(saved)) {\n  localeSetting.set(saved)\n}",
+      "if (saved && AVAILABLE_LOCALES.includes(saved)) {\n  localeSetting.set(saved)\n}\n\n" +
+        "// MyWorkspace: the embedding app passes its interface language as ?lang=.\n" +
+        "const given =\n" +
+        "  typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('lang')\n" +
+        "if (given && AVAILABLE_LOCALES.includes(given as Locale)) {\n" +
+        "  localeSetting.set(given as Locale)\n}",
+    ],
+  ]);
+  // Menus, their shortcuts and the command palette share one schema.
+  edit(root, "src/app/shell/menu/schema/index.ts", [
+    [
+      "import { VIEW_MENU } from './view'\n",
+      "import { VIEW_MENU } from './view'\n" + IMPORT,
+    ],
+    [
+      "export const APP_MENU_SCHEMA = [\n  FILE_MENU,",
+      "const MYWORKSPACE_HIDDEN = new Set<string>(" +
+        JSON.stringify(HIDDEN_MENU_IDS) +
+        ")\n\n" +
+        "/** Drops hidden entries and the separators they leave at the edges or doubled. */\n" +
+        "function withoutHidden(entries: AppMenuEntry[]): AppMenuEntry[] {\n" +
+        "  const kept = entries\n" +
+        "    .filter((e) => !('id' in e) || !MYWORKSPACE_HIDDEN.has(e.id))\n" +
+        "    .map((e) => ('sub' in e && e.sub ? { ...e, sub: withoutHidden(e.sub) } : e))\n" +
+        "  return kept.filter((e, i) => {\n" +
+        "    if (!('type' in e) || e.type !== 'separator') return true\n" +
+        "    const prev = kept[i - 1]\n" +
+        "    return i > 0 && i < kept.length - 1 && !(prev && 'type' in prev && prev.type === 'separator')\n" +
+        "  })\n}\n\n" +
+        "const ALL_MENUS = [\n  FILE_MENU,",
+    ],
+    [
+      "  HELP_MENU\n] satisfies AppMenuGroupSchema[]\n",
+      "  HELP_MENU\n] satisfies AppMenuGroupSchema[]\n\n" +
+        "export const APP_MENU_SCHEMA: AppMenuGroupSchema[] = IS_MYWORKSPACE\n" +
+        "  ? ALL_MENUS.map((menu) => ({ ...menu, items: withoutHidden(menu.items) }))\n" +
+        "  : ALL_MENUS\n",
+    ],
+    [
+      "import type { AppMenuActionItem, AppMenuGroupSchema } from './types'\n",
+      "import type { AppMenuActionItem, AppMenuEntry, AppMenuGroupSchema } from './types'\n",
+    ],
+  ]);
+  // The icon picker loads icons from the internet: hidden from the toolbar.
+  edit(root, "src/app/editor/toolbar/layout.ts", [
+    [
+      "import { EDITOR_TOOLS, type EditorToolDef, type Tool } from '@open-pencil/core'\n",
+      "import { EDITOR_TOOLS, type EditorToolDef, type Tool } from '@open-pencil/core'\n\n" +
+        IMPORT,
+    ],
+    [
+      "const HIDDEN_BY_DEFAULT: readonly ToolbarEntry[] = ['STICKY', 'SHAPE_WITH_TEXT', 'CONNECTOR']",
+      "const HIDDEN_BY_DEFAULT: readonly ToolbarEntry[] = [\n  'STICKY',\n  'SHAPE_WITH_TEXT',\n  'CONNECTOR',\n  ...(IS_MYWORKSPACE ? (['insert-icon'] as const) : [])\n]",
+    ],
+  ]);
+  // Shortcuts of hidden menu entries are left out instead of failing.
+  edit(root, "src/app/shell/keyboard/registry.ts", [
+    [
+      "import { appMenuShortcut } from '@/app/shell/menu/shortcut'\n",
+      "import { appMenuShortcut } from '@/app/shell/menu/shortcut'\n" + IMPORT,
+    ],
+    [
+      "    if (!shortcut) throw new Error(`Menu item '${id}' has no shortcut`)",
+      "    // MyWorkspace hides some entries; their keys are dropped below.\n" +
+        "    if (!shortcut && IS_MYWORKSPACE) return ''\n" +
+        "    if (!shortcut) throw new Error(`Menu item '${id}' has no shortcut`)",
+    ],
+    [
+      "  return [\n    {\n      id: 'copy-properties',",
+      "  const shortcuts: EditorShortcut[] = [\n    {\n      id: 'copy-properties',",
+    ],
+    [
+      "    { id: 'close-comment-card', keys: 'Escape', run: () => useComments().closeCard() }\n  ]\n}",
+      "    { id: 'close-comment-card', keys: 'Escape', run: () => useComments().closeCard() }\n  ]\n" +
+        "  return shortcuts.filter((shortcut) => shortcut.keys !== '')\n}",
+    ],
+  ]);
+  // Settings keep General, Editor and Fonts; AI, storage, notifications,
+  // privacy and diagnostics belong to the standalone app.
+  edit(root, "src/components/settings/SettingsDialog.vue", [
+    ['<script setup lang="ts">\n', '<script setup lang="ts">\n' + IMPORT],
+    [
+      "const groups = computed<{ label: string; sections: SectionItem[] }[]>(() => [",
+      "const allGroups = computed<{ label: string; sections: SectionItem[] }[]>(() => [",
+    ],
+    [
+      "\nconst sections = computed(() => groups.value.flatMap",
+      "\n/** MyWorkspace shows only the settings that apply to an embedded editor. */\n" +
+        "const MYWORKSPACE_SECTIONS: SettingsSection[] = ['general', 'editor', 'fonts']\n" +
+        "const groups = computed(() =>\n" +
+        "  IS_MYWORKSPACE\n" +
+        "    ? allGroups.value\n" +
+        "        .map((group) => ({\n" +
+        "          ...group,\n" +
+        "          sections: group.sections.filter((s) => MYWORKSPACE_SECTIONS.includes(s.value))\n" +
+        "        }))\n" +
+        "        .filter((group) => group.sections.length > 0)\n" +
+        "    : allGroups.value\n" +
+        ")\n" +
+        "\nconst sections = computed(() => groups.value.flatMap",
+    ],
+  ]);
+  // General: language and theme come from MyWorkspace; no shared-room name,
+  // updates, stored API keys or donation prompt.
+  edit(root, "src/components/settings/general/GeneralSettingsPanel.vue", [
+    ['<script setup lang="ts">\n', '<script setup lang="ts">\n' + IMPORT],
+    [
+      "    <SettingsSection>\n      <template #title>{{ menu.language }}</template>",
+      '    <SettingsSection v-if="!IS_MYWORKSPACE">\n      <template #title>{{ menu.language }}</template>',
+    ],
+    [
+      '        <SettingsRow\n          as="label"\n          :label="menu.theme"',
+      '        <SettingsRow\n          v-if="!IS_MYWORKSPACE"\n          as="label"\n          :label="menu.theme"',
+    ],
+    [
+      "    <CollaborationNameSection />",
+      '    <CollaborationNameSection v-if="!IS_MYWORKSPACE" />',
+    ],
+    [
+      "    <UpdatesSettingsSection />",
+      '    <UpdatesSettingsSection v-if="!IS_MYWORKSPACE" />',
+    ],
+    [
+      "    <CredentialSettingsSection />",
+      '    <CredentialSettingsSection v-if="!IS_MYWORKSPACE" />',
+    ],
+    [
+      "    <SupportSettingsSection />",
+      '    <SupportSettingsSection v-if="!IS_MYWORKSPACE" />',
     ],
   ]);
 }

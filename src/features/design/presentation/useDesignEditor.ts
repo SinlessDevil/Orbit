@@ -22,8 +22,11 @@ export function useDesignEditor({
   client,
   enqueue,
   setEditorFlush,
+  language,
 }: {
   document: DesignDocument;
+  /** The app's interface language, shown by the editor too. */
+  language: "ru" | "en";
   client: DesignClient;
   enqueue: (
     fn: () => Promise<DesignSnapshot | null>,
@@ -76,7 +79,7 @@ export function useDesignEditor({
     edited.current = false;
     setUnsaved(false);
     setStatus("loading");
-    iframe.src = designEditorUrl(location.origin);
+    iframe.src = designEditorUrl(location.origin, language);
     current
       .connect()
       .then(() => client.file(id))
