@@ -122,3 +122,73 @@ export function applyTiles(ed) {
     ],
   ]);
 }
+
+/** A design opened with many images asks for more previews in its first frames than the
+ *  decoder takes at once (64); the rest were dropped, and the tiles that asked never asked
+ *  again, so their images stayed empty until a zoom asked for another size. */
+export function applyPreviewQueue(ed) {
+  ed.change(
+    "image previews over the decode limit wait instead of being dropped",
+  );
+  ed.edit("packages/core/src/canvas/images/previews.ts", [
+    [
+      "  private readonly pending = new Map<string, PreviewJob>()\n",
+      "  private readonly pending = new Map<string, PreviewJob>()\n" +
+        "  /** MyWorkspace: requests over MAX_PENDING, newest last, decoded as places free up. */\n" +
+        "  private readonly deferred = new Map<string, { hash: string; edge: number }>()\n",
+    ],
+    [
+      "    this.pending.clear()\n    this.queue = []\n",
+      "    this.pending.clear()\n    this.deferred.clear()\n    this.queue = []\n",
+    ],
+    [
+      "      this.queue.push(job)\n      this.drain()\n    }\n",
+      "      this.queue.push(job)\n      this.drain()\n" +
+        "    } else if (!this.entries.has(key) && !this.pending.has(key)) {\n" +
+        "      this.deferred.delete(key)\n" +
+        "      this.deferred.set(key, { hash, edge })\n" +
+        "      if (this.deferred.size > MAX_DEFERRED) this.deferred.delete(this.deferred.keys().next().value!)\n" +
+        "    }\n",
+    ],
+    [
+      "        this.pending.delete(job.key)\n",
+      "        this.pending.delete(job.key)\n        this.promoteDeferred()\n",
+    ],
+    [
+      "  destroy() {\n",
+      "  /** MyWorkspace: queues the newest waiting requests into the places decoding freed. */\n" +
+        "  private promoteDeferred() {\n" +
+        "    const graph = this.graph\n" +
+        "    if (!graph) return\n" +
+        "    const waiting = [...this.deferred]\n" +
+        "    while (waiting.length > 0 && this.pending.size < MAX_PENDING) {\n" +
+        "      const [key, { hash, edge }] = waiting.pop()!\n" +
+        "      this.deferred.delete(key)\n" +
+        "      const source = graph.images.get(hash)\n" +
+        "      if (!source || this.entries.has(key) || this.pending.has(key)) continue\n" +
+        "      const job = { key, hash, source, edge }\n" +
+        "      this.pending.set(key, job)\n" +
+        "      this.queue.push(job)\n" +
+        "    }\n" +
+        "  }\n\n" +
+        "  destroy() {\n",
+    ],
+    [
+      "const MAX_PENDING = 64\n",
+      "const MAX_PENDING = 64\nconst MAX_DEFERRED = 2048\n",
+    ],
+  ]);
+  ed.edit("packages/core/tests/canvas/images/previews.test.ts", [
+    [
+      "  expect(calls).toBe(64)\n  expect(cache.bytes).toBeLessThanOrEqual(10)\n",
+      "  // MyWorkspace: the requests over the limit decode as places free up.\n" +
+        "  expect(calls).toBeGreaterThan(64)\n" +
+        "  const decoded = calls\n" +
+        "  expect(cache.bytes).toBeLessThanOrEqual(10)\n",
+    ],
+    [
+      "  cache.get(graph, '63', 128)\n  expect(calls).toBe(64)\n",
+      "  cache.get(graph, '63', 128)\n  expect(calls).toBe(decoded)\n",
+    ],
+  ]);
+}
