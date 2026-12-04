@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { DesignClient, DesignSnapshot } from "../contracts";
 import type { AppInteractions } from "../../../app/presentation/interactions";
 import type { SaveCoordinator } from "../../../app/presentation/SaveCoordinator";
+import { useAgentChanges } from "../../../app/presentation/useAgentChanges";
 
 const empty: DesignSnapshot = { documents: [] };
 
@@ -61,6 +62,10 @@ export function useDesignStore(
     }
   }, []);
   useEffect(() => saves.register("design", flush), [saves, flush]);
+  // An agent changed the list of designs: reload it after the queued writes.
+  useAgentChanges("design", () => {
+    if (loaded) void enqueue(() => client.load());
+  });
   useEffect(() => {
     if (!active || loaded) return;
     let cancelled = false;

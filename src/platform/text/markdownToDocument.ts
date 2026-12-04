@@ -1,6 +1,6 @@
 // Markdown → serialized Tiptap document (agents write Markdown): paragraphs,
 // # headings, - / 1. lists (nested by indent), > quotes, ``` code, ---
-// rules, and **bold**, *italic*, ~~strike~~, `code`, [text](https://link).
+// rules (lines of a paragraph stay lines), and **bold**, *italic*, ~~strike~~, `code`, [text](https://link).
 // With `tasks`, "- [ ] item" / "- [x] item" lists become checklists (notes);
 // with `link`, [[...]] becomes a link node when the resolver knows it.
 // Anything else stays text. The documents' validators check the result
@@ -63,8 +63,13 @@ function inline(text: string, o: MarkdownOptions, marks: Mark[] = []): Node[] {
   return out.filter((n) => n.text !== "");
 }
 
+/** A paragraph; its lines stay lines (a hard break between them, as notes keep them). */
 function paragraph(text: string, o: MarkdownOptions): Node {
-  const content = inline(text, o);
+  const content = text
+    .split("\n")
+    .flatMap((line, i): Node[] =>
+      i ? [{ type: "hardBreak" }, ...inline(line, o)] : inline(line, o),
+    );
   return content.length
     ? { type: "paragraph", content }
     : { type: "paragraph" };
@@ -175,7 +180,7 @@ function blocks(markdown: string, o: MarkdownOptions): Node[] {
       !LIST_ITEM.test(lines[i])
     )
       text.push(lines[i++].trim());
-    out.push(paragraph(text.join(" "), o));
+    out.push(paragraph(text.join("\n"), o));
   }
   return out;
 }

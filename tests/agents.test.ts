@@ -251,6 +251,12 @@ test("Markdown becomes a valid description and reads back the same", () => {
   const document = markdownToDocument(markdown);
   assert.equal(linkedDocument.safeParse(document).success, true);
   assert.equal(documentToMarkdown(document).trim(), markdown);
+  const lines = markdownToDocument("10300 $\n7065 грн");
+  assert.deepEqual(
+    JSON.parse(lines).content[0].content.map((n: { type: string }) => n.type),
+    ["text", "hardBreak", "text"],
+    "lines of a paragraph stay lines",
+  );
   assert.equal(
     linkedDocument.safeParse(markdownToDocument("")).success,
     true,
@@ -530,5 +536,38 @@ test("Agent tools: notes with checklists, labels and links; a world from a tree"
     assert.equal(worlds.load().spaces[0].archived, true);
   } finally {
     store.close();
+  }
+});
+
+test("design_import accepts only an existing .fig by absolute path", async () => {
+  const { designWriteTools } =
+    await import("../src/features/design/infrastructure/agentWriteTools");
+  const imported: string[] = [];
+  const fake = {
+    importFiles: async (paths: string[]) => void imported.push(...paths),
+    execute: () => ({ documents: [] }),
+  } as never;
+  const tool = designWriteTools(() => fake).find(
+    (t) => t.name === "design_import",
+  )!;
+  const run = (input: object) =>
+    tool.run(tool.input.parse(input)) as Promise<unknown>;
+  await assert.rejects(run({ path: "relative/board.fig" }), /абсолютный путь/);
+  await assert.rejects(
+    run({ path: path.resolve("work", "board.png") }),
+    /абсолютный путь/,
+  );
+  await assert.rejects(
+    run({ path: path.resolve("work", "missing-" + randomUUID() + ".fig") }),
+    /не найден/,
+  );
+  const file = path.resolve("work", "agent-" + randomUUID() + ".fig");
+  fs.writeFileSync(file, "fig");
+  try {
+    const result = (await run({ path: file })) as { designId: string };
+    assert.deepEqual(imported, [file]);
+    assert.ok(result.designId);
+  } finally {
+    fs.rmSync(file, { force: true });
   }
 });
