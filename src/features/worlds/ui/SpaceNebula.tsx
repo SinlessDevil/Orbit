@@ -134,6 +134,8 @@ function useBakedNebula() {
         gl.setRenderTarget(target);
         gl.render(scene, camera);
         gl.setRenderTarget(previous);
+        // Marks the canvas once the sky is painted (scenarios wait for it).
+        gl.domElement.dataset.sky = "ready";
         invalidate();
       })
       .catch((e: unknown) => console.error("Nebula", e))

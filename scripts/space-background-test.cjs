@@ -43,6 +43,10 @@ fs.mkdirSync(out, { recursive: true });
       await page.getByRole("button", { name: "Миры", exact: true }).click();
       const canvas = page.locator('[data-testid="space-3d"] canvas');
       await canvas.waitFor();
+      // The nebula shader compiles in the background; sample after it is baked.
+      await page
+        .locator('[data-testid="space-3d"] canvas[data-sky="ready"]')
+        .waitFor({ timeout: 30000 });
       await page.waitForTimeout(800);
       const png = await canvas.screenshot({
         path: path.join(out, name + ".png"),

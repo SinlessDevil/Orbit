@@ -155,6 +155,8 @@
   left: 0;
   top: 0;
   pointer-events: auto;
+  /* Scaled by distance from its top edge, which stays under the star. */
+  transform-origin: 50% 0;
 }
 .world-projected-label[data-detailed="false"] .world-planet-label > span,
 .world-projected-label[data-detailed="false"] .world-planet-label > img {
@@ -190,11 +192,9 @@
 }
 /* Orbit labels: glass pills. Hubs carry their branch color in the edge and
    a leading glowing dot (--planet-color is set per label); leaves stay
-   neutral and smaller. Colliding labels are hidden by SpaceLabels.tsx. */
-.world-projected-label[data-hidden="true"] {
-  visibility: hidden;
-}
-/* Labels stay above floating images (their z-index is at most 1000). */
+   neutral and smaller. Every label stays under its star (SpaceLabels.tsx). */
+/* Labels stay above floating images (their z-index is at most 1000);
+   SpaceLabels.tsx raises nearer labels and the selected one. */
 .world-projected-label {
   z-index: 2000;
 }

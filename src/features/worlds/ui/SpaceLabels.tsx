@@ -1,9 +1,9 @@
 // HTML layer over the 3D space: node labels and floating images, projected
-// from node positions every rendered frame. Labels never overlap: when two
-// collide, the more important one keeps its place (selected, root, hub, then
-// nearer to the camera): an important label moves below or above its star,
-// a colliding leaf label is hidden until there is room again. View only:
-// nothing here reads or writes idea data beyond the props it is given.
+// from node positions every rendered frame. Every label is shown, always in
+// the same place right under its star (no jumping to avoid others), smaller
+// the farther its star is; where labels overlap, the one nearer to the
+// camera is drawn on top, and the selected star's label above all. View only: nothing here reads or writes
+// idea data beyond the props it is given.
 import { useMemo, useRef, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
@@ -128,18 +128,6 @@ export function SpaceLabelLayer({
   );
 }
 
-interface Placed {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
-const overlaps = (a: Placed, b: Placed, gap: number) =>
-  a.x < b.x + b.w + gap &&
-  b.x < a.x + a.w + gap &&
-  a.y < b.y + b.h + gap &&
-  b.y < a.y + a.h + gap;
-
 /** Projects labels and images onto the canvas each rendered frame. */
 export function ProjectedLabels({
   nodes,
@@ -160,24 +148,9 @@ export function ProjectedLabels({
     delta = useRef(new THREE.Vector3()).current,
     scratch = useRef(new THREE.Vector3()).current;
   // Derived once per data change, not per frame (no garbage while animating).
-  const parents = useMemo(
-      () => new Set(nodes.map((n) => n.parentId).filter(Boolean)),
-      [nodes],
-    ),
-    byId = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
+  const byId = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
   useFrame(() => {
     camera.getWorldDirection(direction);
-    const candidates: {
-      el: HTMLDivElement;
-      x: number;
-      y: number;
-      w: number;
-      h: number;
-      rank: number;
-      distance: number;
-    }[] = [];
-    const offscreen: HTMLDivElement[] = [];
-    // Pass 1: project and measure (reads only, one layout per frame).
     for (const n of nodes) {
       const el = labels.current.get(n.id);
       if (!el) continue;
@@ -189,50 +162,29 @@ export function ProjectedLabels({
         delta.dot(direction) > 0 &&
         Math.abs(point.x) < 1.3 &&
         Math.abs(point.y) < 1.3;
-      if (!visible) {
-        offscreen.push(el);
-        continue;
-      }
-      const w = el.offsetWidth || 24 + n.title.length * 7,
-        h = el.offsetHeight || 28;
-      candidates.push({
-        el,
-        x: ((point.x + 1) * size.width) / 2,
-        y: ((-point.y + 1) * size.height) / 2,
-        w,
-        h,
-        rank:
-          n.id === selectedId ? 0 : !n.parentId ? 1 : parents.has(n.id) ? 2 : 3,
-        distance: delta.length(),
-      });
-    }
-    for (const el of offscreen) el.style.display = "none";
-    // Pass 2: place the most important labels first, hide colliding ones.
-    candidates.sort((a, b) => a.rank - b.rank || a.distance - b.distance);
-    const placed: Placed[] = [];
-    for (const c of candidates) {
-      // Root, hubs and the selection always stay: on a collision they move
-      // below, then above their star. Only leaf labels give way entirely.
-      const offsets = c.rank <= 2 ? [0, c.h + 6, -2 * c.h - 30] : [0];
-      let dy: number | null = null;
-      for (const o of offsets) {
-        const box = { x: c.x - c.w / 2, y: c.y + o, w: c.w, h: c.h };
-        if (!placed.some((p) => overlaps(box, p, 4))) {
-          dy = o;
-          placed.push(box);
-          break;
-        }
-      }
-      const free = dy !== null || c.rank <= 2;
-      if (dy === null && c.rank <= 2) {
-        dy = 0;
-        placed.push({ x: c.x - c.w / 2, y: c.y, w: c.w, h: c.h });
-      }
-      c.el.style.display = "block";
-      c.el.dataset.hidden = String(!free);
-      c.el.dataset.detailed = String(c.distance < 20);
-      c.el.style.transform =
-        "translate(" + c.x + "px," + (c.y + (dy ?? 0)) + "px) translateX(-50%)";
+      el.style.display = visible ? "block" : "none";
+      if (!visible) continue;
+      const distance = delta.length();
+      el.dataset.detailed = String(distance < 20);
+      // Nearer labels on top; the selected one above every other label.
+      el.style.zIndex = String(
+        n.id === selectedId
+          ? 4000
+          : 2000 + Math.max(0, 1000 - Math.round(distance * 5)),
+      );
+      // Depth: a farther star's label is smaller (never moved or hidden).
+      const scale = Math.min(
+        1,
+        Math.max(n.parentId ? 0.55 : 0.75, 22 / distance),
+      );
+      el.style.transform =
+        "translate(" +
+        ((point.x + 1) * size.width) / 2 +
+        "px," +
+        ((-point.y + 1) * size.height) / 2 +
+        "px) translateX(-50%) scale(" +
+        scale.toFixed(3) +
+        ")";
     }
     for (const g of gallery) {
       const el = images.current.get(g.id),
