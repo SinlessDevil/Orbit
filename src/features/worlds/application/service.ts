@@ -109,7 +109,41 @@ export class WorldsService {
   }
   execute(input: unknown): WorldSnapshot {
     const c = schemas.parse(input) as WorldCommand;
-    this.repository.transaction(() => {
+    this.repository.transaction(() => this.apply(c));
+    return this.load();
+  }
+  /**
+   * Several commands as one transaction (an agent's plan): all or none.
+   * `run` applies one command and returns the ids it minted (a new world:
+   * its id, then its main star's); `read` sees the state so far.
+   */
+  batch<T>(
+    work: (run: (input: unknown) => string[], read: () => WorldSnapshot) => T,
+  ): T {
+    return this.repository.transaction(() =>
+      work(
+        (input) => {
+          const minted: string[] = [];
+          this.minted = minted;
+          try {
+            this.apply(schemas.parse(input) as WorldCommand);
+          } finally {
+            this.minted = null;
+          }
+          return minted;
+        },
+        () => this.repository.snapshot(),
+      ),
+    );
+  }
+  private minted: string[] | null = null;
+  private newId() {
+    const id = this.createId();
+    this.minted?.push(id);
+    return id;
+  }
+  private apply(c: WorldCommand) {
+    {
       const state = this.repository.snapshot();
       if (c.type === "archive.purge" || c.type === "data.clear") {
         this.repository.deleteSpaces(
@@ -121,8 +155,8 @@ export class WorldsService {
       }
       if (c.type === "space.create") {
         const at = this.now(),
-          spaceId = this.createId(),
-          rootId = this.createId();
+          spaceId = this.newId(),
+          rootId = this.newId();
         const space: IdeaSpace = {
           id: spaceId,
           title: c.title,
@@ -157,7 +191,7 @@ export class WorldsService {
           throw new Error("Узлы должны принадлежать одному миру.");
         const at = this.now();
         this.repository.insertNode({
-          id: this.createId(),
+          id: this.newId(),
           spaceId: space.id,
           parentId: parent.id,
           title: c.title,
@@ -216,8 +250,7 @@ export class WorldsService {
           return;
       }
       this.repository.apply(c);
-    });
-    return this.load();
+    }
   }
   async importFiles(nodeId: string, paths: readonly string[]) {
     id.parse(nodeId);

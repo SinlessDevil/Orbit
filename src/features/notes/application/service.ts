@@ -35,6 +35,14 @@ export class NotesService {
   load(): NotesSnapshot {
     return this.repository.snapshot();
   }
+  /** Several commands as one transaction (an agent's batch): all or none. */
+  executeAll(inputs: readonly unknown[]): NotesSnapshot {
+    const commands = inputs.map(
+      (input) => notesCommandSchema.parse(input) as NotesCommand,
+    );
+    this.repository.transaction(() => commands.forEach((c) => this.apply(c)));
+    return this.load();
+  }
   execute(input: unknown): NotesSnapshot {
     const c = notesCommandSchema.parse(input) as NotesCommand;
     this.repository.transaction(() => this.apply(c));

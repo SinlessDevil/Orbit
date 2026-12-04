@@ -10,6 +10,8 @@ import {
   tasksSummary,
 } from "../../features/tasks/infrastructure/agentTools";
 import { tasksWriteTools } from "../../features/tasks/infrastructure/agentWriteTools";
+import { notesWriteTools } from "../../features/notes/infrastructure/agentWriteTools";
+import { worldsWriteTools } from "../../features/worlds/infrastructure/agentWriteTools";
 import {
   worldsAgentTools,
   worldsSummary,
@@ -62,7 +64,9 @@ export function createAgentAccess(deps: {
     ...tasksAgentTools(deps.tasks),
     ...tasksWriteTools(deps.tasks),
     ...worldsAgentTools(() => deps.modules().worlds),
+    ...worldsWriteTools(() => deps.modules().worlds),
     ...notesAgentTools(() => deps.modules().notes),
+    ...notesWriteTools(() => deps.modules().notes),
     ...designAgentTools(() => deps.modules().design),
   ];
   const server = createAgentServer({

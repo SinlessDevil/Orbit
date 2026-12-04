@@ -389,3 +389,146 @@ test("Agent plans: a board from a plan, cards, edits and archive", async () => {
     store.close();
   }
 });
+
+test("Agent tools: notes with checklists, labels and links; a world from a tree", async () => {
+  const { NotesService } =
+    await import("../src/features/notes/application/service");
+  const { SqliteNotesRepository } =
+    await import("../src/features/notes/infrastructure/SqliteNotesRepository");
+  const { notesWriteTools } =
+    await import("../src/features/notes/infrastructure/agentWriteTools");
+  const { worldsWriteTools } =
+    await import("../src/features/worlds/infrastructure/agentWriteTools");
+  const { agentManifest } =
+    await import("../src/platform/agents/main/agentServer");
+  const store = openTasks(path.resolve("work", "agent-write-" + randomUUID()));
+  try {
+    new SqliteWorldsRepository(store.db);
+    const notes = new NotesService(
+      new SqliteNotesRepository(store.db),
+      files,
+      randomUUID,
+      () => new Date().toISOString(),
+    );
+    const worlds = new WorldsService(
+      new SqliteWorldsRepository(store.db),
+      files,
+      randomUUID,
+      () => new Date().toISOString(),
+    );
+    const tools = [
+      ...notesWriteTools(() => notes),
+      ...worldsWriteTools(() => worlds),
+    ];
+    // Every tool's input becomes a JSON schema (the star tree is recursive).
+    assert.ok(
+      agentManifest(tools).every((t) => t.inputSchema.type === "object"),
+    );
+    const run = async (name: string, input: object) => {
+      const tool = tools.find((t) => t.name === name)!;
+      return (await tool.run(tool.input.parse(input))) as never;
+    };
+
+    const made = (await run("notes_create", {
+      notes: [
+        {
+          title: "Покупки",
+          text: "- [ ] Молоко\n- [x] Хлеб",
+          labels: ["Дом"],
+          color: "amber",
+          pinned: true,
+        },
+        {
+          title: "План",
+          text: "См. [[Покупки]] и [[Нет такой]]",
+          labels: ["дом"],
+        },
+      ],
+    })) as { notes: string[] };
+    let s = notes.load();
+    assert.equal(s.labels.length, 1, "one label for both spellings");
+    const shopping = s.notes.find((n) => n.id === made.notes[0])!;
+    assert.equal(shopping.pinned, true);
+    assert.equal(shopping.color, "amber");
+    assert.match(shopping.plainText, /☐ Молоко/);
+    assert.match(shopping.plainText, /☑ Хлеб/);
+    const plan = JSON.parse(
+      s.notes.find((n) => n.id === made.notes[1])!.document,
+    );
+    const inline = plan.content[0].content;
+    assert.equal(inline[1].type, "noteLink");
+    assert.equal(inline[1].attrs.id, made.notes[0]);
+    assert.match(inline.at(-1).text, /\[\[Нет такой\]\]/);
+    await assert.rejects(
+      run("notes_create", {
+        notes: [{ title: "ok" }, { title: "x".repeat(300) }],
+      }),
+    );
+    assert.equal(notes.load().notes.length, 2, "a failed batch adds nothing");
+    await run("notes_update", {
+      noteId: made.notes[1],
+      labels: [],
+      text: "Новый текст",
+    });
+    await run("notes_archive", { noteId: made.notes[1] });
+    s = notes.load();
+    assert.ok(s.notes.find((n) => n.id === made.notes[1])!.archivedAt);
+
+    const world = (await run("worlds_create", {
+      title: "Tank Arena",
+      text: "Суть: **танки**.",
+      stars: [
+        {
+          title: "Бой",
+          color: "violet",
+          children: [{ title: "Стены" }, { title: "База" }],
+        },
+        { title: "Риски", color: "rose", children: [{ title: "Баланс" }] },
+      ],
+      links: [{ from: "Баланс", to: "Стены", label: "зависит от" }],
+    })) as { worldId: string; rootId: string; stars: number };
+    assert.equal(world.stars, 5);
+    const w = worlds.load();
+    const nodes = w.nodes.filter((n) => n.spaceId === world.worldId);
+    assert.equal(nodes.length, 6);
+    const wall = nodes.find((n) => n.title === "Стены")!;
+    assert.equal(wall.color, "violet", "leaves take the branch color");
+    assert.equal(w.links[0].label, "зависит от");
+    assert.ok(
+      nodes
+        .filter((n) => n.parentId)
+        .every((n) => n.position.x || n.position.y || n.position.z),
+      "the stars were laid out",
+    );
+    await assert.rejects(
+      run("worlds_create", {
+        title: "Bad",
+        stars: [{ title: "A" }],
+        links: [{ from: "A", to: "Missing" }],
+      }),
+    );
+    assert.equal(
+      worlds.load().spaces.length,
+      1,
+      "a failed world leaves nothing",
+    );
+    await run("worlds_add_stars", {
+      parentId: wall.id,
+      stars: [{ title: "Кирпич" }],
+    });
+    await run("worlds_update_star", {
+      starId: nodes.find((n) => n.title === "База")!.id,
+      parentId: nodes.find((n) => n.title === "Риски")!.id,
+      text: "Потеря базы — поражение.",
+    });
+    const after = worlds.load().nodes;
+    assert.equal(
+      after.find((n) => n.title === "База")!.parentId,
+      nodes.find((n) => n.title === "Риски")!.id,
+    );
+    await run("worlds_update", { worldId: world.worldId, archived: true });
+    assert.equal(worlds.load().spaces[0].archived, true);
+  } finally {
+    store.close();
+  }
+});

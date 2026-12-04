@@ -6,6 +6,7 @@ import type { TasksService } from "./TasksService";
 import type { TasksCommandName } from "../contracts";
 import { LABEL_COLORS, type Snapshot } from "../model";
 import { markdownToDocument } from "../../../platform/text/markdownToDocument";
+import { explicitLink } from "../../../platform/links/markdownLinks";
 
 export type LabelColor = (typeof LABEL_COLORS)[number];
 export interface ChecklistPlan {
@@ -74,7 +75,9 @@ function addCard(
   const id = run("card.create", { listId, title: plan.title })[0];
   const patch: Record<string, unknown> = {};
   if (plan.description?.trim())
-    patch.description = markdownToDocument(plan.description);
+    patch.description = markdownToDocument(plan.description, {
+      link: explicitLink,
+    });
   if (plan.done) patch.done = true;
   if (plan.due) patch.due = plan.due;
   if (Object.keys(patch).length) run("card.update", { id, ...patch });
@@ -200,7 +203,9 @@ export function changeCard(
     const patch: Record<string, unknown> = {};
     if (change.title !== undefined) patch.title = change.title;
     if (change.description !== undefined)
-      patch.description = markdownToDocument(change.description);
+      patch.description = markdownToDocument(change.description, {
+        link: explicitLink,
+      });
     if (change.done !== undefined) patch.done = change.done;
     if (change.due !== undefined) patch.due = change.due;
     if (Object.keys(patch).length) run("card.update", { id: cardId, ...patch });

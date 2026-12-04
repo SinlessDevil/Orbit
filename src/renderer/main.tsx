@@ -25,6 +25,7 @@ import { ArchivePanel, TemplatesPanel } from "../features/tasks/ui/Panels";
 import { createTranslator } from "../shared/i18n";
 import { AppSidebar, type WorkspaceMode } from "./AppSidebar";
 import { StoragePanel } from "./StoragePanel";
+import { useAgentChanges } from "../app/presentation/useAgentChanges";
 import { OrbitBackdrop } from "./OrbitBackdrop";
 import { WelcomeScreen } from "./WelcomeScreen";
 import { WindowTitleBar } from "./WindowTitleBar";
@@ -71,13 +72,7 @@ function App() {
     [saves],
   );
   // An agent (MCP) changed Tasks: show the new state, the open board stays.
-  useEffect(
-    () =>
-      window.shell.onDataChanged((section) => {
-        if (section === "tasks") void tasks.reload();
-      }),
-    [tasks.reload],
-  );
+  useAgentChanges("tasks", () => void tasks.reload());
   useEffect(() => {
     document.documentElement.lang = data?.settings.language || "ru";
     document.title = translateText("Моё рабочее место");

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { NotesClient, NotesCommand, NotesSnapshot } from "../contracts";
 import type { AppInteractions } from "../../../app/presentation/interactions";
 import type { SaveCoordinator } from "../../../app/presentation/SaveCoordinator";
+import { useAgentChanges } from "../../../app/presentation/useAgentChanges";
 
 const empty: NotesSnapshot = { notes: [], labels: [], attachments: [] };
 const DRAFT_SAVE_DELAY = 400;
@@ -90,6 +91,10 @@ export function useNotesStore(
     }
   }, [sendDrafts]);
   useEffect(() => saves.register("notes", flush), [saves, flush]);
+  // An agent changed notes: reload after the queued writes.
+  useAgentChanges("notes", () => {
+    if (loaded) void enqueue(() => client.load());
+  });
   useEffect(() => {
     if (!active || loaded) return;
     let cancelled = false;

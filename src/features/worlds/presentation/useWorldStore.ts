@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { WorldCommand, WorldSnapshot, WorldsClient } from "../contracts";
 import type { AppInteractions } from "../../../app/presentation/interactions";
 import type { SaveCoordinator } from "../../../app/presentation/SaveCoordinator";
+import { useAgentChanges } from "../../../app/presentation/useAgentChanges";
 
 const empty: WorldSnapshot = {
   spaces: [],
@@ -91,6 +92,10 @@ export function useWorldStore(
     }
   }, []);
   useEffect(() => saves.register("worlds", flush), [saves, flush]);
+  // An agent changed worlds: reload after the queued writes.
+  useAgentChanges("worlds", () => {
+    if (loaded) void enqueue(() => client.load());
+  });
   /** Camera and viewport changes: only the latest one is saved, debounced. */
   const saveView = useCallback((c: WorldCommand) => {
     pendingView.current = c;

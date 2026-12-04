@@ -47,7 +47,16 @@ const readJson = (file) => {
 const accessOff = () => readJson("agent-access.json")?.enabled === false;
 
 /** Section guides: the project's skills (.claude/skills/workspace-<section>). */
-const GUIDES = ["tasks"];
+const GUIDES = (() => {
+  try {
+    return fs
+      .readdirSync(path.join(projectRoot(), ".claude", "skills"))
+      .filter((name) => name.startsWith("workspace-"))
+      .map((name) => name.slice("workspace-".length));
+  } catch {
+    return [];
+  }
+})();
 const guideTool = {
   name: "workspace_guide",
   title: "How to work with a section",

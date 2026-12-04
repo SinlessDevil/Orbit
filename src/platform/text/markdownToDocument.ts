@@ -1,8 +1,10 @@
-// Markdown → serialized Tiptap document with the shared base nodes (task
-// descriptions, star texts; agents write Markdown): paragraphs, # headings,
-// - / 1. lists (nested by indent), > quotes, ``` code, --- rules, and
-// **bold**, *italic*, ~~strike~~, `code`, [text](https://link). Anything else
-// stays text. The documents' validators check the result again. Pure.
+// Markdown → serialized Tiptap document (agents write Markdown): paragraphs,
+// # headings, - / 1. lists (nested by indent), > quotes, ``` code, ---
+// rules, and **bold**, *italic*, ~~strike~~, `code`, [text](https://link).
+// With `tasks`, "- [ ] item" / "- [x] item" lists become checklists (notes);
+// with `link`, [[...]] becomes a link node when the resolver knows it.
+// Anything else stays text. The documents' validators check the result
+// again. Pure.
 type Mark = { type: string; attrs?: { href: string } };
 type Node = {
   type: string;
@@ -11,85 +13,111 @@ type Node = {
   marks?: Mark[];
   content?: Node[];
 };
+export interface LinkNodeAttrs {
+  kind: string;
+  id: string;
+  title: string;
+}
+export interface MarkdownOptions {
+  /** "- [ ]" lists become taskList / taskItem nodes. */
+  tasks?: boolean;
+  /** Resolves the inside of [[...]] to a link node, or null to keep text. */
+  link?: (raw: string) => LinkNodeAttrs | null;
+}
 
 const INLINE =
-  /(\*\*([^*]+)\*\*|__([^_]+)__|~~([^~]+)~~|`([^`]+)`|\[([^\]]+)\]\((https?:\/\/[^)\s]+|mailto:[^)\s]+)\)|\*([^*\s][^*]*)\*|_([^_\s][^_]*)_)/;
+  /(\[\[([^\]]+)\]\]|\*\*([^*]+)\*\*|__([^_]+)__|~~([^~]+)~~|`([^`]+)`|\[([^\]]+)\]\((https?:\/\/[^)\s]+|mailto:[^)\s]+)\)|\*([^*\s][^*]*)\*|_([^_\s][^_]*)_)/;
 
-function inline(text: string, marks: Mark[] = []): Node[] {
+function inline(text: string, o: MarkdownOptions, marks: Mark[] = []): Node[] {
   const out: Node[] = [];
+  const plain = (value: string) =>
+    out.push({ type: "text", text: value, ...(marks.length ? { marks } : {}) });
   let rest = text;
   while (rest) {
     const m = INLINE.exec(rest);
     if (!m) {
-      out.push({
-        type: "text",
-        text: rest,
-        ...(marks.length ? { marks } : {}),
-      });
+      plain(rest);
       break;
     }
-    if (m.index > 0)
+    if (m.index > 0) plain(rest.slice(0, m.index));
+    if (m[2] !== undefined) {
+      const link = o.link?.(m[2].trim());
+      if (link) out.push({ type: "noteLink", attrs: { ...link } });
+      else plain(m[0]);
+    } else if (m[3] ?? m[4])
+      out.push(...inline(m[3] ?? m[4], o, [...marks, { type: "bold" }]));
+    else if (m[5]) out.push(...inline(m[5], o, [...marks, { type: "strike" }]));
+    else if (m[6])
       out.push({
         type: "text",
-        text: rest.slice(0, m.index),
-        ...(marks.length ? { marks } : {}),
-      });
-    if (m[2] ?? m[3])
-      out.push(...inline(m[2] ?? m[3], [...marks, { type: "bold" }]));
-    else if (m[4]) out.push(...inline(m[4], [...marks, { type: "strike" }]));
-    else if (m[5])
-      out.push({
-        type: "text",
-        text: m[5],
+        text: m[6],
         marks: [...marks, { type: "code" }],
       });
-    else if (m[6])
+    else if (m[7])
       out.push(
-        ...inline(m[6], [...marks, { type: "link", attrs: { href: m[7] } }]),
+        ...inline(m[7], o, [...marks, { type: "link", attrs: { href: m[8] } }]),
       );
-    else out.push(...inline(m[8] ?? m[9], [...marks, { type: "italic" }]));
+    else out.push(...inline(m[9] ?? m[10], o, [...marks, { type: "italic" }]));
     rest = rest.slice(m.index + m[0].length);
   }
   return out.filter((n) => n.text !== "");
 }
 
-const paragraph = (text: string): Node => {
-  const content = inline(text);
+function paragraph(text: string, o: MarkdownOptions): Node {
+  const content = inline(text, o);
   return content.length
     ? { type: "paragraph", content }
     : { type: "paragraph" };
-};
+}
 
 const LIST_ITEM = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
+const TASK = /^\[( |x|X)\]\s+(.*)$/;
 
 /** Parses list lines from `start`; returns the list and the next line. */
-function list(lines: string[], start: number): [Node, number] {
+function list(
+  lines: string[],
+  start: number,
+  o: MarkdownOptions,
+): [Node, number] {
   const first = LIST_ITEM.exec(lines[start])!;
   const indent = first[1].length,
-    ordered = /\d/.test(first[2]);
+    ordered = /\d/.test(first[2]),
+    tasks = !!o.tasks && !ordered && TASK.test(first[3]);
   const items: Node[] = [];
   let i = start;
   while (i < lines.length) {
     const m = LIST_ITEM.exec(lines[i]);
     if (!m || m[1].length < indent) break;
     if (m[1].length > indent) {
-      const [nested, next] = list(lines, i);
+      const [nested, next] = list(lines, i, o);
       const last = items.at(-1);
       if (last) last.content!.push(nested);
-      else items.push({ type: "listItem", content: [paragraph(""), nested] });
+      else
+        items.push({ type: "listItem", content: [paragraph("", o), nested] });
       i = next;
       continue;
     }
     if (/\d/.test(m[2]) !== ordered) break;
-    items.push({ type: "listItem", content: [paragraph(m[3].trim())] });
+    const task = TASK.exec(m[3]);
+    if (tasks !== !!task) break;
+    items.push(
+      task
+        ? {
+            type: "taskItem",
+            attrs: { checked: task[1] !== " " },
+            content: [paragraph(task[2].trim(), o)],
+          }
+        : { type: "listItem", content: [paragraph(m[3].trim(), o)] },
+    );
     i++;
   }
-  return [{ type: ordered ? "orderedList" : "bulletList", content: items }, i];
+  const type = tasks ? "taskList" : ordered ? "orderedList" : "bulletList";
+  return [{ type, content: items }, i];
 }
 
-export function markdownToDocument(markdown: string): string {
+function blocks(markdown: string, o: MarkdownOptions): Node[] {
   const lines = markdown.replace(/\r\n?/g, "\n").split("\n");
-  const blocks: Node[] = [];
+  const out: Node[] = [];
   let i = 0;
   while (i < lines.length) {
     const line = lines[i];
@@ -103,7 +131,7 @@ export function markdownToDocument(markdown: string): string {
       while (i < lines.length && !/^```/.test(lines[i].trim()))
         code.push(lines[i++]);
       i++;
-      blocks.push({
+      out.push({
         type: "codeBlock",
         ...(code.length
           ? { content: [{ type: "text", text: code.join("\n") }] }
@@ -113,22 +141,22 @@ export function markdownToDocument(markdown: string): string {
     }
     const heading = /^(#{1,6})\s+(.*)$/.exec(line);
     if (heading) {
-      blocks.push({
+      out.push({
         type: "heading",
         attrs: { level: Math.min(3, heading[1].length) },
-        content: inline(heading[2].trim()),
+        content: inline(heading[2].trim(), o),
       });
       i++;
       continue;
     }
     if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) {
-      blocks.push({ type: "horizontalRule" });
+      out.push({ type: "horizontalRule" });
       i++;
       continue;
     }
     if (LIST_ITEM.test(line)) {
-      const [node, next] = list(lines, i);
-      blocks.push(node);
+      const [node, next] = list(lines, i, o);
+      out.push(node);
       i = next;
       continue;
     }
@@ -136,10 +164,7 @@ export function markdownToDocument(markdown: string): string {
       const quoted: string[] = [];
       while (i < lines.length && /^>\s?/.test(lines[i]))
         quoted.push(lines[i++].replace(/^>\s?/, ""));
-      blocks.push({
-        type: "blockquote",
-        content: JSON.parse(markdownToDocument(quoted.join("\n"))).content,
-      });
+      out.push({ type: "blockquote", content: blocks(quoted.join("\n"), o) });
       continue;
     }
     const text: string[] = [];
@@ -150,10 +175,18 @@ export function markdownToDocument(markdown: string): string {
       !LIST_ITEM.test(lines[i])
     )
       text.push(lines[i++].trim());
-    blocks.push(paragraph(text.join(" ")));
+    out.push(paragraph(text.join(" "), o));
   }
+  return out;
+}
+
+export function markdownToDocument(
+  markdown: string,
+  options: MarkdownOptions = {},
+): string {
+  const content = blocks(markdown, options);
   return JSON.stringify({
     type: "doc",
-    content: blocks.length ? blocks : [{ type: "paragraph" }],
+    content: content.length ? content : [{ type: "paragraph" }],
   });
 }
