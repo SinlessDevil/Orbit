@@ -13,6 +13,7 @@ import { applyCanvas } from "./canvas.mjs";
 import { applyPanels } from "./panels.mjs";
 import { applyPrototype } from "./prototype.mjs";
 import { applyAgents } from "./agents.mjs";
+import { applyTiles } from "./tiles.mjs";
 
 /**
  * Applies every change to the checkout at `root`. Throws on the first missing
@@ -27,5 +28,6 @@ export function applyChanges(root, options = {}) {
   applyPanels(ed);
   applyPrototype(ed);
   applyAgents(ed);
+  applyTiles(ed);
   return ed.failures;
 }
