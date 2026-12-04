@@ -49,7 +49,7 @@ export function WorldsHeader({
             }
             aria-label={t("Избранное")}
             aria-pressed={space.favorite}
-            onClick={vm.actions.toggleFavorite}
+            onClick={() => vm.actions.toggleFavorite()}
           >
             <Star size={17} />
           </button>

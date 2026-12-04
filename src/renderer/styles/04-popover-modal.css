@@ -115,3 +115,8 @@
 .card-layer {
   z-index: 50;
 }
+/* Right-click menu of a list item (app/presentation/ContextMenu.tsx). */
+.context-menu {
+  z-index: 95;
+  min-width: 200px;
+}

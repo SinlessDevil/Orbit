@@ -5,6 +5,7 @@
 import { useMemo, useState } from "react";
 import type {
   CameraView,
+  IdeaSpace,
   WorldsClient,
   MapViewport,
   NodeColor,
@@ -113,14 +114,16 @@ export function useWorlds(
       setFocus(null);
     }
   };
-  const renameSpace = async () => {
-    if (!space) return;
+  /** The open world, or any world of the list (sidebar menu). */
+  const renameSpace = async (target: IdeaSpace | null | undefined = space) => {
+    if (!target) return;
     const title = await interactions.ask({
       title: t("Переименовать мир"),
       label: t("Название"),
-      initial: space.title,
+      initial: target.title,
     });
-    if (title) await execute({ type: "space.update", id: space.id, title });
+    if (title && title !== target.title)
+      await execute({ type: "space.update", id: target.id, title });
   };
   const archiveSpace = async () => {
     if (!space) return;
@@ -283,12 +286,12 @@ export function useWorlds(
           setLayoutRevision((r) => r + 1);
         }
       },
-      toggleFavorite: () => {
-        if (space)
+      toggleFavorite: (target: IdeaSpace | null | undefined = space) => {
+        if (target)
           void execute({
             type: "space.update",
-            id: space.id,
-            favorite: !space.favorite,
+            id: target.id,
+            favorite: !target.favorite,
           });
       },
       restoreSpace: archive.restoreSpace,

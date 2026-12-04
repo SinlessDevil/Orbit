@@ -2,8 +2,9 @@
 // changes the width and keeps it after a restart, arrow keys move it in
 // steps, a double-click restores the default, the width stays in its range,
 // a narrow column shows the sections as icons (they keep their names), and a
-// narrow window keeps at most a third of its width for the column.
-// Isolated data under work/.
+// narrow window keeps at most a third of its width for the column; boards
+// and worlds are renamed from the list (right-click menu, double click) and
+// a long section name stays on one line. Isolated data under work/.
 const assert = require("node:assert/strict");
 const { createSession } = require("./helpers/app.cjs");
 
@@ -71,6 +72,58 @@ s.run("SIDEBAR (drag, keys, reset, range, icons, narrow window)", async () => {
   );
   await s.page.getByRole("button", { name: "Заметки", exact: true }).click();
   await s.page.getByRole("heading", { name: "Все заметки" }).waitFor();
+
+  // 4b. In the narrow column the section name stays on one line.
+  await s.page.getByRole("button", { name: "Задачи", exact: true }).click();
+  const label = s.page.locator(".sidebar-section-label > span").first();
+  assert.equal(
+    await label.evaluate((el) => getComputedStyle(el).whiteSpace),
+    "nowrap",
+  );
+
+  // 4c. Rename from the list: a board by its right-click menu, a world by a
+  // double click; the menu also marks a board favorite.
+  const ask = async (title, value) => {
+    const dialog = s.page.getByRole("dialog", { name: title });
+    await dialog.getByRole("textbox").fill(value);
+    await dialog.getByRole("button", { name: /Сохранить|Создать/ }).click();
+  };
+  await s.page
+    .getByRole("button", { name: "Новая доска", exact: true })
+    .click();
+  await ask("Новая доска", "Old board");
+  const board = s.page.locator(".board-nav-item", { hasText: "Old board" });
+  await board.click({ button: "right" });
+  await s.page.waitForTimeout(400);
+  await s.page.screenshot({
+    path: require("node:path").join(s.dataDir, "menu.png"),
+  });
+  await s.page
+    .getByRole("menuitem", { name: "Переименовать доску", exact: true })
+    .click();
+  const prompt = s.page.getByRole("dialog", { name: "Название доски" });
+  await prompt.getByRole("textbox").fill("New board");
+  await prompt.getByRole("button", { name: "Сохранить", exact: true }).click();
+  await s.page.locator(".board-nav-item", { hasText: "New board" }).waitFor();
+  await s.page
+    .locator(".board-nav-item", { hasText: "New board" })
+    .first()
+    .click({ button: "right" });
+  await s.page
+    .getByRole("menuitem", { name: "Добавить доску в избранное" })
+    .click();
+  await s.page.getByText("Избранное", { exact: true }).waitFor();
+  await s.page.keyboard.press("Escape");
+  await s.page.getByRole("button", { name: "Миры", exact: true }).click();
+  await s.page.getByRole("button", { name: "Новый мир", exact: true }).click();
+  await ask("Новый мир", "Old world");
+  await s.page.locator(".board-nav-item", { hasText: "Old world" }).dblclick();
+  const worldPrompt = s.page.getByRole("dialog", { name: "Переименовать мир" });
+  await worldPrompt.getByRole("textbox").fill("New world");
+  await worldPrompt
+    .getByRole("button", { name: "Сохранить", exact: true })
+    .click();
+  await s.page.locator(".board-nav-item", { hasText: "New world" }).waitFor();
 
   // 5. A narrow window keeps at most a third of its width for the column.
   await handle().focus();

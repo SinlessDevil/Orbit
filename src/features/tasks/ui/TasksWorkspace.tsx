@@ -17,6 +17,7 @@ import type { Board } from "../model";
 import { cardCount } from "../../../shared/i18n";
 import { useTranslator as useT } from "../../../platform/localization/presentation/LanguageProvider";
 import { useWorkspace } from "../presentation/TasksContext";
+import { useBoardActions } from "../presentation/useBoardActions";
 import {
   boardTaskCount,
   boardLabels,
@@ -43,6 +44,7 @@ export function TasksWorkspace({
 }) {
   const translateText = useT();
   const { data, act, ask } = useWorkspace();
+  const boardActions = useBoardActions();
   useTaskShortcuts(() => onFilter({ search: "", status: "all", labelId: "" }));
   return (
     <>
@@ -69,12 +71,7 @@ export function TasksWorkspace({
                     : translateText("Добавить доску в избранное")
                 }
                 aria-pressed={board.favorite}
-                onClick={() =>
-                  void act("board.update", {
-                    id: board.id,
-                    favorite: !board.favorite,
-                  })
-                }
+                onClick={() => void boardActions.toggleFavorite(board)}
               >
                 <Star size={18} />
               </button>
@@ -101,18 +98,7 @@ export function TasksWorkspace({
               >
                 <button
                   type="button"
-                  onClick={async () => {
-                    const title = await ask({
-                      title: translateText("Название доски"),
-                      label: translateText("Название"),
-                      initial: board.title,
-                    });
-                    if (title)
-                      await act("board.update", {
-                        id: board.id,
-                        title,
-                      });
-                  }}
+                  onClick={() => void boardActions.rename(board)}
                 >
                   {translateText("Переименовать доску")}
                 </button>

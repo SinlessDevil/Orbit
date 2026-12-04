@@ -1,9 +1,13 @@
+// Worlds section of the app sidebar. A double click renames a world; the
+// right-click menu renames it or marks it favorite.
 import { Orbit, Plus, Star } from "lucide-react";
 import { useWorldsModel } from "../presentation/WorldsProvider";
 import { useTranslator } from "../../../platform/localization/presentation/LanguageProvider";
+import { useContextMenu } from "../../../app/presentation/ContextMenu";
 export function WorldsSidebar() {
   const vm = useWorldsModel(),
-    t = useTranslator();
+    t = useTranslator(),
+    menu = useContextMenu();
   return (
     <>
       <div className="sidebar-section-label">
@@ -30,6 +34,21 @@ export function WorldsSidebar() {
                   "board-nav-item " + (vm.space?.id === s.id ? "selected" : "")
                 }
                 onClick={() => void vm.actions.changeSpace(s.id)}
+                onDoubleClick={() => void vm.actions.renameSpace(s)}
+                onContextMenu={(e) =>
+                  menu.open(e, s.title, [
+                    {
+                      label: t("Переименовать мир"),
+                      onSelect: () => void vm.actions.renameSpace(s),
+                    },
+                    {
+                      label: s.favorite
+                        ? t("Убрать мир из избранного")
+                        : t("Добавить мир в избранное"),
+                      onSelect: () => vm.actions.toggleFavorite(s),
+                    },
+                  ])
+                }
               >
                 <Orbit size={15} />
                 <span>{s.title}</span>
@@ -38,6 +57,7 @@ export function WorldsSidebar() {
             ))}
         </div>
       </nav>
+      {menu.element}
       <button
         type="button"
         className="sidebar-add"

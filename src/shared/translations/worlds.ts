@@ -5,6 +5,8 @@ export const worldsEnglish: Record<string, string> = {
   "Новый мир": "New world",
   "Название мира": "World name",
   "Переименовать мир": "Rename world",
+  "Добавить мир в избранное": "Add world to favorites",
+  "Убрать мир из избранного": "Remove world from favorites",
   "Архивировать мир?": "Archive this world?",
   "Узлы, тексты и изображения сохранятся.":
     "Nodes, text and images will be preserved.",

@@ -88,6 +88,13 @@
   letter-spacing: 1.1px;
   font-weight: 600;
 }
+/* A long section name stays on one line in a narrow column. */
+.sidebar-section-label > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .board-navigation {
   overflow: auto;
   min-height: 0;
