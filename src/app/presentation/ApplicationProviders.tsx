@@ -37,7 +37,11 @@ export function ApplicationProviders({
           {/* Link targets come from every section, so Worlds and Design
               wrap the Notes composition that builds them. */}
           <WorldsProvider active={worldsActive} key={resetVersion}>
-            <DesignProvider active={designActive} key={resetVersion}>
+            <DesignProvider
+              active={designActive}
+              onShow={() => navigation.toSection("design")}
+              key={resetVersion}
+            >
               <LinkedSections
                 notesActive={notesActive}
                 navigation={navigation}

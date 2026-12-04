@@ -13,6 +13,12 @@ import { tasksWriteTools } from "../../features/tasks/infrastructure/agentWriteT
 import { notesWriteTools } from "../../features/notes/infrastructure/agentWriteTools";
 import { worldsWriteTools } from "../../features/worlds/infrastructure/agentWriteTools";
 import { designWriteTools } from "../../features/design/infrastructure/agentWriteTools";
+import { designEditorTools } from "../../features/design/infrastructure/agentEditorTools";
+import {
+  readEditorTools,
+  type DesignEditorAgent,
+  type EditorToolInfo,
+} from "../../features/design/infrastructure/editorAgent";
 import {
   worldsAgentTools,
   worldsSummary,
@@ -36,6 +42,10 @@ export function createAgentAccess(deps: {
   guard: IpcGuard;
   tasks: () => TasksService;
   modules: () => Modules;
+  /** Runs agents' calls on a design in the window's editor. */
+  designAgent: DesignEditorAgent;
+  /** The editor's tool manifest (design-editor/agent-tools.json). */
+  editorTools: () => string;
   t: (message: string) => string;
   log: (error: unknown) => void;
   /** Tells the window a section changed (it reloads that section). */
@@ -60,6 +70,7 @@ export function createAgentAccess(deps: {
       };
     },
   });
+  let editorTools: EditorToolInfo[] | null = null;
   const tools: AgentTool[] = [
     overview,
     ...tasksAgentTools(deps.tasks),
@@ -70,6 +81,10 @@ export function createAgentAccess(deps: {
     ...notesWriteTools(() => deps.modules().notes),
     ...designAgentTools(() => deps.modules().design),
     ...designWriteTools(() => deps.modules().design),
+    ...designEditorTools(
+      () => deps.designAgent,
+      () => (editorTools ??= readEditorTools(deps.editorTools())),
+    ),
   ];
   const server = createAgentServer({
     dataDir: deps.dataDir,

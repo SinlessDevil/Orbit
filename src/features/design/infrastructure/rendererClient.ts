@@ -11,5 +11,7 @@ export function createDesignClient(bridge: DesignClient): DesignClient {
     importFiles: () => bridge.importFiles(),
     exportFile: (id) => bridge.exportFile(id),
     editorAvailable: () => bridge.editorAvailable(),
+    onAgentRequest: (callback) => bridge.onAgentRequest(callback),
+    agentReply: (reply) => bridge.agentReply(reply),
   };
 }

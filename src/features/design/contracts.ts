@@ -45,6 +45,23 @@ export type DesignCommand =
   | { type: "data.clear" }
   /** Makes an earlier file current again; the current one joins the history. */
   | { type: "version.restore"; id: string; versionId: string };
+/** One call of a bundled editor tool (its name and arguments, as its
+ *  manifest design-editor/agent-tools.json describes them). */
+export interface DesignEditorCall {
+  tool: string;
+  args: Record<string, unknown>;
+}
+/** An agent's calls on one design, run by the window in the editor. */
+export interface DesignAgentRequest {
+  id: string;
+  designId: string;
+  calls: DesignEditorCall[];
+  /** Keep the document as a new version after the calls (they edit it). */
+  save: boolean;
+}
+/** The window's answer: each call's result in order, or the error. */
+export type DesignAgentReply =
+  { id: string; results: unknown[] } | { id: string; error: string };
 export interface DesignClient {
   load(): Promise<DesignSnapshot>;
   execute(command: DesignCommand): Promise<DesignSnapshot>;
@@ -62,6 +79,10 @@ export interface DesignClient {
   exportFile(id: string): Promise<string | null>;
   /** Whether the bundled editor is present (built with build:design-editor). */
   editorAvailable(): Promise<boolean>;
+  /** An agent asks to run editor tools on a design; returns unsubscribe. */
+  onAgentRequest(callback: (request: DesignAgentRequest) => void): () => void;
+  /** Answers an agent request. */
+  agentReply(reply: DesignAgentReply): Promise<void>;
 }
 declare global {
   interface Window {

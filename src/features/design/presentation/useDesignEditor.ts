@@ -1,12 +1,14 @@
 // Controller of the open design: connects to the editor frame, opens the
-// document's .fig, saves on Ctrl+S and shortly after edits, and lets the app's
-// save flush (close, workspace change, backup) keep unsaved edits first.
+// document's .fig, saves on Ctrl+S and shortly after edits, lets the app's
+// save flush (close, workspace change, backup) keep unsaved edits first, and
+// runs agents' editor calls on the document (useDesignAgentRequests).
 import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   DesignClient,
   DesignDocument,
   DesignSnapshot,
 } from "../contracts";
+import type { EditorAgentHandle } from "./useDesignAgentRequests";
 import {
   createDesignFrame,
   designEditorUrl,
@@ -22,6 +24,7 @@ export function useDesignEditor({
   client,
   enqueue,
   setEditorFlush,
+  setEditorAgent,
   language,
 }: {
   document: DesignDocument;
@@ -32,6 +35,7 @@ export function useDesignEditor({
     fn: () => Promise<DesignSnapshot | null>,
   ) => Promise<DesignSnapshot | null>;
   setEditorFlush: (fn: (() => Promise<void>) | null) => void;
+  setEditorAgent: (handle: EditorAgentHandle | null) => void;
 }) {
   const frameRef = useRef<HTMLIFrameElement | null>(null),
     frame = useRef<DesignFrame | null>(null),
@@ -80,10 +84,11 @@ export function useDesignEditor({
     setUnsaved(false);
     setStatus("loading");
     iframe.src = designEditorUrl(location.origin, language);
-    current
+    const opened = current
       .connect()
       .then(() => client.file(id))
-      .then((bytes) => current.open(bytes, doc.title + ".fig"))
+      .then((bytes) => current.open(bytes, doc.title + ".fig"));
+    opened
       .then(() => {
         if (!cancelled) setStatus("ready");
       })
@@ -92,8 +97,32 @@ export function useDesignEditor({
         setError(e instanceof Error ? e.message : String(e));
         setStatus("error");
       });
+    const handle: EditorAgentHandle = {
+      documentId: id,
+      // The user's unsaved edits are kept first; the agent's edits are kept
+      // as one new version, or dropped (the saved file reopens) on an error.
+      async run(calls, save) {
+        await opened;
+        if (save) await saveNow();
+        const results: unknown[] = [];
+        try {
+          for (const c of calls)
+            results.push(await current.tool(c.tool, c.args));
+        } catch (e) {
+          if (save) setAttempt((n) => n + 1);
+          throw e;
+        }
+        if (save) {
+          clearTimeout(timer.current);
+          await keep(await current.exportFile());
+        }
+        return results;
+      },
+    };
+    setEditorAgent(handle);
     return () => {
       cancelled = true;
+      setEditorAgent(null);
       clearTimeout(timer.current);
       // Unsaved edits are kept by the flush that runs before closing.
       current.dispose();

@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import type { DesignClient, DesignCommand, DesignDocument } from "../contracts";
 import { documentsIn, viewCounts, type DesignView } from "./designSelectors";
 import { useDesignStore } from "./useDesignStore";
+import { useDesignAgentRequests } from "./useDesignAgentRequests";
 import type { AppInteractions } from "../../../app/presentation/interactions";
 import type { SaveCoordinator } from "../../../app/presentation/SaveCoordinator";
 import { createTranslator, type Language } from "../../../shared/i18n";
@@ -14,6 +15,8 @@ export function useDesign(
   language: Language,
   interactions: AppInteractions,
   saves: SaveCoordinator,
+  /** Shows the Design section (an agent's request opens a design). */
+  show: () => void = () => {},
 ) {
   const store = useDesignStore(client, active, interactions, saves),
     t = createTranslator(language),
@@ -44,6 +47,18 @@ export function useDesign(
     await store.flush();
     setOpenId(null);
   }, [store.flush]);
+  /** Opens a design; another open one keeps its unsaved edits first. */
+  const open = async (id: string) => {
+    if (openId && openId !== id) await store.flush();
+    setOpenId(id);
+  };
+  const agents = useDesignAgentRequests({
+    client,
+    documents: data.documents,
+    reload: () => enqueue(() => client.load()),
+    open,
+    show,
+  });
   const changeView = (next: DesignView) => {
     setView(next);
     setQuery("");
@@ -58,12 +73,9 @@ export function useDesign(
     documents,
     counts,
     openDocument,
+    setEditorAgent: agents.setEditorAgent,
     actions: {
-      /** Opens a design; another open one keeps its unsaved edits first. */
-      open: async (id: string) => {
-        if (openId && openId !== id) await store.flush();
-        setOpenId(id);
-      },
+      open,
       close,
       create: async () => {
         const title = (

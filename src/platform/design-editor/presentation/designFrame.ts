@@ -1,7 +1,8 @@
 // Page side of the bundled editor's embed protocol. The
 // editor runs in an iframe on room-design://editor and talks to our page with
-// postMessage: we ask it to connect, open a .fig and export the open one; it
-// asks us to save a .fig (Ctrl+S) and tells us when edits are unsaved.
+// postMessage: we ask it to connect, open a .fig, export the open one and run
+// one of its tools on it (agents); it asks us to save a .fig (Ctrl+S) and
+// tells us when edits are unsaved.
 export const DESIGN_EDITOR_ORIGIN = "room-design://editor";
 /** The editor's address: it answers only the page origin it was given and
  *  shows the app's interface language. */
@@ -39,6 +40,8 @@ export interface DesignFrame {
   open(bytes: Uint8Array, name: string): Promise<void>;
   /** The open document as .fig bytes; the editor then counts it as saved. */
   exportFile(): Promise<Uint8Array>;
+  /** Runs one of the editor's tools on the open document (agents, MCP). */
+  tool(name: string, args: Record<string, unknown>): Promise<unknown>;
   dispose(): void;
 }
 
@@ -139,6 +142,12 @@ export function createDesignFrame(
       if (!(result?.file instanceof Blob))
         throw new Error("Редактор передал пустой файл.");
       return new Uint8Array(await result.file.arrayBuffer());
+    },
+    async tool(name, args) {
+      const answer = (await call("tool", { name, args })) as {
+        result?: unknown;
+      } | null;
+      return answer?.result ?? null;
     },
     dispose() {
       disposed = true;

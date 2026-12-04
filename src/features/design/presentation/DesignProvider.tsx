@@ -8,9 +8,12 @@ const Context = createContext<DesignViewModel | null>(null);
 /** Design composition: bridge client and ViewModel; loads once first active. */
 export function DesignProvider({
   active,
+  onShow,
   children,
 }: {
   active: boolean;
+  /** Shows the Design section (an agent's request opens a design). */
+  onShow: () => void;
   children: ReactNode;
 }) {
   const client = useMemo(() => createDesignClient(window.design), []),
@@ -20,6 +23,7 @@ export function DesignProvider({
       useLanguage(),
       useAppInteractions(),
       useSaveCoordinator(),
+      onShow,
     );
   return <Context.Provider value={vm}>{children}</Context.Provider>;
 }

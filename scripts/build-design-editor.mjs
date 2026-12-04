@@ -141,7 +141,18 @@ run("bun", ["run", blankScript, path.join(checkout, "dist", "blank.fig")], {
   env,
 });
 
-// 6. Into design-editor/, with the license and a build stamp.
+// 6. The editor tools agents may run on a design (MCP design_edit), with
+// their argument schemas (src/features/design/infrastructure/editorAgent.ts).
+const { TOOLS_MANIFEST_SCRIPT } = await import("./design-editor/agents.mjs");
+const toolsScript = path.join(checkout, "myworkspace-agent-tools.ts");
+fs.writeFileSync(toolsScript, TOOLS_MANIFEST_SCRIPT);
+run(
+  "bun",
+  ["run", toolsScript, path.join(checkout, "dist", "agent-tools.json")],
+  { cwd: checkout, env },
+);
+
+// 7. Into design-editor/, with the license and a build stamp.
 fs.rmSync(out, { recursive: true, force: true });
 fs.cpSync(path.join(checkout, "dist"), out, { recursive: true });
 for (const name of ["sw.js", "_redirects", "demo.fig"])

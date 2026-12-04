@@ -25,6 +25,7 @@ export function DesignEditor({ document: doc }: { document: DesignDocument }) {
     client: vm.client,
     enqueue: vm.enqueue,
     setEditorFlush: vm.setEditorFlush,
+    setEditorAgent: vm.setEditorAgent,
     language: useLanguage(),
   });
   const [historyOpen, setHistoryOpen] = useState(false);

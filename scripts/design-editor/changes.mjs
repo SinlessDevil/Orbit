@@ -12,6 +12,7 @@ import { applyTheme } from "./theme.mjs";
 import { applyCanvas } from "./canvas.mjs";
 import { applyPanels } from "./panels.mjs";
 import { applyPrototype } from "./prototype.mjs";
+import { applyAgents } from "./agents.mjs";
 
 /**
  * Applies every change to the checkout at `root`. Throws on the first missing
@@ -25,5 +26,6 @@ export function applyChanges(root, options = {}) {
   applyCanvas(ed);
   applyPanels(ed);
   applyPrototype(ed);
+  applyAgents(ed);
   return ed.failures;
 }

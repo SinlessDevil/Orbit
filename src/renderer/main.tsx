@@ -145,8 +145,10 @@ function App() {
             nav.changeBoard(boardId);
             nav.openCard(cardId);
           },
+          // Also leaves the welcome screen (an agent's request opens a design).
           toSection: (section) => {
             nav.closeCard();
+            setStarted(true);
             void changeMode(section);
           },
         }}

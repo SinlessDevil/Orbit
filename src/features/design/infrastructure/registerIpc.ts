@@ -4,6 +4,7 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { DesignService } from "../application/service";
+import type { DesignEditorAgent } from "./editorAgent";
 export type RegisterHandler = (
   channel: string,
   handler: (...args: unknown[]) => unknown,
@@ -15,6 +16,7 @@ export function registerDesignIpc(
   window: () => BrowserWindow,
   t: (key: string) => string,
   editorIndex: () => string,
+  agent: DesignEditorAgent,
 ) {
   // Loading also adds pictures missing for files saved before thumbnails.
   register("design:load", () => service().refreshPreviews());
@@ -49,4 +51,6 @@ export function registerDesignIpc(
     return path.basename(result.filePath);
   });
   register("design:available", () => fs.existsSync(editorIndex()));
+  // The window's answer to an agent's calls on a design (editorAgent.ts).
+  register("design:agent-reply", (reply) => agent.reply(reply));
 }

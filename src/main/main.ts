@@ -28,6 +28,7 @@ import { createTasksService } from "../features/tasks/infrastructure/createTasks
 import { registerTasksIpc } from "../features/tasks/infrastructure/registerIpc";
 import { registerWorldIpc } from "../features/worlds/infrastructure/registerIpc";
 import { registerDesignIpc } from "../features/design/infrastructure/registerIpc";
+import { createDesignEditorAgent } from "../features/design/infrastructure/editorAgent";
 import { registerNotesIpc } from "../features/notes/infrastructure/registerIpc";
 import {
   DESIGN_SCHEME_PRIVILEGES,
@@ -80,6 +81,15 @@ function t(message: string) {
 }
 const log = createAppLog(path.join(DATA, "runtime"));
 const blankDesign = () => path.join(designEditorDir(), "blank.fig");
+// Agents' calls on a design's layers run in the window's editor.
+const designAgent = createDesignEditorAgent({
+  send: (request) => {
+    const w = win();
+    if (!w || w.isDestroyed()) return false;
+    w.webContents.send("design:agent-request", request);
+    return true;
+  },
+});
 
 const guard = createIpcGuard({
   window: win,
@@ -145,6 +155,7 @@ function registerIpc() {
     window,
     t,
     () => path.join(designEditorDir(), "index.html"),
+    designAgent,
   );
   registerTasksIpc({
     register: guard.handle,
@@ -264,6 +275,8 @@ if (!app.requestSingleInstanceLock()) {
         guard,
         tasks: () => tasks,
         modules: () => modules,
+        designAgent,
+        editorTools: () => path.join(designEditorDir(), "agent-tools.json"),
         t,
         log,
         changed: (section) =>

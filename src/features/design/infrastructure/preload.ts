@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from "electron";
-import type { DesignClient } from "../contracts";
+import type { DesignAgentRequest, DesignClient } from "../contracts";
 /** Restricted `window.design` bridge: one channel per Design operation. */
 export function exposeDesign() {
   const api: DesignClient = {
@@ -12,6 +12,15 @@ export function exposeDesign() {
     importFiles: () => ipcRenderer.invoke("design:import"),
     exportFile: (id) => ipcRenderer.invoke("design:export", id),
     editorAvailable: () => ipcRenderer.invoke("design:available"),
+    onAgentRequest: (callback) => {
+      const listener = (_: unknown, request: DesignAgentRequest) =>
+        callback(request);
+      ipcRenderer.on("design:agent-request", listener);
+      return () => {
+        ipcRenderer.removeListener("design:agent-request", listener);
+      };
+    },
+    agentReply: (reply) => ipcRenderer.invoke("design:agent-reply", reply),
   };
   contextBridge.exposeInMainWorld("design", Object.freeze(api));
 }
