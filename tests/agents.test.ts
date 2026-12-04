@@ -14,6 +14,10 @@ import { worldsAgentTools } from "../src/features/worlds/infrastructure/agentToo
 import { WorldsService } from "../src/features/worlds/application/service";
 import { SqliteWorldsRepository } from "../src/features/worlds/infrastructure/SqliteWorldsRepository";
 import type { FileStoragePort } from "../src/platform/files/contracts";
+import { tasksWriteTools } from "../src/features/tasks/infrastructure/agentWriteTools";
+import { markdownToDocument } from "../src/platform/text/markdownToDocument";
+import { documentToMarkdown } from "../src/platform/text/markdown";
+import { linkedDocument } from "../src/platform/links/document";
 
 const files: FileStoragePort = {
   ingest: async () => {
@@ -220,6 +224,167 @@ test("Agent tools read Tasks in order and Worlds as a tree with links", () => {
       to: { id: economy.id, title: "Economy" },
       label: "loot",
     } as never);
+  } finally {
+    store.close();
+  }
+});
+
+test("Markdown becomes a valid description and reads back the same", () => {
+  const markdown = [
+    "## Цель",
+    "",
+    "Сделать **бой** отзывчивым, см. [доку](https://example.com).",
+    "",
+    "- бег",
+    "  - двойной прыжок",
+    "- *атака*",
+    "",
+    "1. первое",
+    "2. второе",
+    "",
+    "> цитата",
+    "",
+    "```",
+    "code()",
+    "```",
+  ].join("\n");
+  const document = markdownToDocument(markdown);
+  assert.equal(linkedDocument.safeParse(document).success, true);
+  assert.equal(documentToMarkdown(document).trim(), markdown);
+  assert.equal(
+    linkedDocument.safeParse(markdownToDocument("")).success,
+    true,
+    "empty text is an empty document",
+  );
+});
+
+test("Agent plans: a board from a plan, cards, edits and archive", async () => {
+  const store = openTasks(path.resolve("work", "agent-plans-" + randomUUID()));
+  try {
+    const tools = tasksWriteTools(() => store.service);
+    const run = async (name: string, input: object) => {
+      const tool = tools.find((t) => t.name === name)!;
+      return (await tool.run(tool.input.parse(input))) as never;
+    };
+    const created = (await run("tasks_create_board", {
+      title: "Платформер",
+      labels: [{ title: "Код", color: "blue" }],
+      lists: [
+        {
+          title: "Основа",
+          cards: [
+            {
+              title: "Сделать управление",
+              description: "Зачем: **важно**.",
+              labels: ["код", "Срочно"],
+              due: "2026-12-20",
+              checklists: [
+                {
+                  title: "Шаги",
+                  items: ["Бег", { title: "Прыжок", done: true }],
+                },
+              ],
+            },
+          ],
+        },
+        { title: "Арт" },
+      ],
+    })) as { boardId: string; lists: { id: string; cards: string[] }[] };
+    let s = store.snapshot();
+    const lists = s.lists.filter((l) => l.boardId === created.boardId);
+    assert.deepEqual(
+      lists
+        .filter((l) => !l.archived)
+        .sort((a, b) => a.position - b.position)
+        .map((l) => l.title),
+      ["Основа", "Арт"],
+      "starter lists took the plan's titles",
+    );
+    assert.equal(
+      lists.filter((l) => l.archived).length,
+      1,
+      "the unused starter is archived",
+    );
+    const cardId = created.lists[0].cards[0];
+    const card = s.cards.find((c) => c.id === cardId)!;
+    assert.equal(card.due, "2026-12-20");
+    assert.equal(
+      documentToMarkdown(card.description).trim(),
+      "Зачем: **важно**.",
+    );
+    const labels = s.labels.filter((l) => l.boardId === created.boardId);
+    assert.deepEqual(
+      labels.map((l) => l.title),
+      ["Код", "Срочно"],
+      "declared labels keep their color, a new name is made on the board",
+    );
+    assert.equal(labels[0].color, "blue");
+    assert.equal(s.cardLabels.filter((cl) => cl.cardId === cardId).length, 2);
+    const items = s.items.filter((i) =>
+      s.checklists.some((c) => c.cardId === cardId && c.id === i.checklistId),
+    );
+    assert.deepEqual(
+      items.map((i) => [i.title, i.done]),
+      [
+        ["Бег", false],
+        ["Прыжок", true],
+      ],
+    );
+
+    // A plan with a bad card creates nothing.
+    const boards = s.boards.length;
+    await assert.rejects(
+      run("tasks_create_board", {
+        title: "Плохая",
+        lists: [
+          {
+            title: "A",
+            cards: [{ title: "ok" }, { title: "x", due: "2026-02-31" }],
+          },
+        ],
+      }),
+    );
+    assert.equal(store.snapshot().boards.length, boards);
+
+    await run("tasks_add_cards", {
+      listId: created.lists[1].id,
+      cards: [{ title: "Нарисовать героя" }],
+    });
+    await run("tasks_update_card", {
+      cardId,
+      done: true,
+      removeLabels: ["срочно"],
+      addLabels: ["Арт"],
+    });
+    s = store.snapshot();
+    const now = s.cardLabels
+      .filter((cl) => cl.cardId === cardId)
+      .map((cl) => s.labels.find((l) => l.id === cl.labelId)!.title)
+      .sort();
+    assert.deepEqual(now, ["Арт", "Код"]);
+    assert.equal(s.cards.find((c) => c.id === cardId)!.done, true);
+    await run("tasks_move_card", {
+      cardId,
+      listId: created.lists[1].id,
+      index: 0,
+    });
+    s = store.snapshot();
+    assert.equal(
+      s.cards
+        .filter((c) => c.listId === created.lists[1].id)
+        .sort((a, b) => a.position - b.position)[0].id,
+      cardId,
+    );
+    await run("tasks_archive", { target: "card", id: cardId });
+    assert.equal(
+      store.snapshot().cards.find((c) => c.id === cardId)!.archived,
+      true,
+    );
+    await run("tasks_archive", { target: "card", id: cardId, restore: true });
+    assert.equal(
+      store.snapshot().cards.find((c) => c.id === cardId)!.archived,
+      false,
+    );
   } finally {
     store.close();
   }

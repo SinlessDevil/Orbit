@@ -360,3 +360,23 @@ test("Ширина левой колонки: по умолчанию 272, хр�
   assert.equal(reopened.snapshot().settings.showWelcome, true);
   reopened.close();
 });
+
+test("Пакет команд атомарен: ошибка в середине не оставляет ничего, id созданного возвращается первым", () => {
+  const { store, lists } = fresh();
+  const before = store.snapshot();
+  assert.throws(() =>
+    store.service.batch((run) => {
+      run("card.create", { listId: lists[0].id, title: "Первая" });
+      run("card.create", { listId: lists[0].id, title: "" });
+    }),
+  );
+  assert.deepEqual(store.snapshot().cards, before.cards);
+  const ids = store.service.batch((run) =>
+    run("card.create", { listId: lists[0].id, title: "Есть" }),
+  );
+  assert.equal(
+    store.snapshot().cards.find((c) => c.id === ids[0])?.title,
+    "Есть",
+  );
+  store.close();
+});

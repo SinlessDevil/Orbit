@@ -45,6 +45,8 @@ export function createAgentServer(deps: {
   message: (error: unknown) => string;
   log: (error: unknown) => void;
   version: string;
+  /** After a writing tool succeeded: the section it changed. */
+  onChanged?: (section: NonNullable<AgentTool["changes"]>) => void;
 }) {
   const runtime = path.join(deps.dataDir, "runtime"),
     accessFile = path.join(runtime, "agent-access.json"),
@@ -97,7 +99,9 @@ export function createAgentServer(deps: {
     const tool = deps.tools().find((t) => t.name === name);
     if (!tool) throw new Error("Unknown tool: " + name);
     const input = tool.input.parse(args ?? {});
-    return deps.run(async () => tool.run(input));
+    const result = await deps.run(async () => tool.run(input));
+    if (tool.changes) deps.onChanged?.(tool.changes);
+    return result;
   }
 
   async function onRequest(

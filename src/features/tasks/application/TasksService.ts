@@ -35,6 +35,36 @@ export class TasksService {
     return this.repo.snapshot();
   }
 
+  /**
+   * Several commands as one transaction (an agent's plan): all apply or none.
+   * `run` applies one command and returns the ids it minted, the new item's
+   * first; `read` sees the state so far.
+   */
+  batch<T>(
+    work: (
+      run: (operation: TasksCommandName, input: unknown) => string[],
+      read: () => Snapshot,
+    ) => T,
+  ): T {
+    return this.repo.transaction(() =>
+      work(
+        (operation, input) => {
+          const minted: string[] = [];
+          this.execute(operation, input, {
+            id: () => {
+              const id = this.clock.id();
+              minted.push(id);
+              return id;
+            },
+            now: () => this.clock.now(),
+          });
+          return minted;
+        },
+        () => this.repo.snapshot(),
+      ),
+    );
+  }
+
   requireCard(cardId: unknown): Card {
     return need(this.repo.findCard(cardIdSchema.parse(cardId)));
   }
@@ -60,16 +90,20 @@ export class TasksService {
     });
   }
 
-  private event(cardId: string, event: CardEvent) {
-    this.repo.appendEvent(this.clock.id(), cardId, event, this.clock.now());
+  private event(cardId: string, event: CardEvent, clock = this.clock) {
+    this.repo.appendEvent(clock.id(), cardId, event, clock.now());
   }
 
-  private execute<K extends TasksCommandName>(op: K, input: unknown) {
+  private execute<K extends TasksCommandName>(
+    op: K,
+    input: unknown,
+    clock: TasksClock = this.clock,
+  ) {
     const handler = taskHandlers[op] as TaskHandlers[K];
     handler(parseTasksCommand(op, input), {
       repo: this.repo,
-      clock: this.clock,
-      event: (cardId, e) => this.event(cardId, e),
+      clock,
+      event: (cardId, e) => this.event(cardId, e, clock),
     });
   }
 }

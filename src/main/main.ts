@@ -266,6 +266,8 @@ if (!app.requestSingleInstanceLock()) {
         modules: () => modules,
         t,
         log,
+        changed: (section) =>
+          win()?.webContents.send("shell:data-changed", section),
       });
       await agents.start().catch(log);
     })

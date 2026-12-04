@@ -46,6 +46,36 @@ const readJson = (file) => {
 };
 const accessOff = () => readJson("agent-access.json")?.enabled === false;
 
+/** Section guides: the project's skills (.claude/skills/workspace-<section>). */
+const GUIDES = ["tasks"];
+const guideTool = {
+  name: "workspace_guide",
+  title: "How to work with a section",
+  description:
+    "Read this before creating or changing anything in a section: the step-by-step guide (structure, naming, which tools to call, examples). Works while the app is closed.",
+  inputSchema: {
+    type: "object",
+    properties: { section: { type: "string", enum: GUIDES } },
+    required: ["section"],
+    additionalProperties: false,
+  },
+  annotations: { readOnlyHint: true },
+};
+function guide(section) {
+  if (!GUIDES.includes(section))
+    throw new Error(
+      "No guide for " + section + "; guides: " + GUIDES.join(", "),
+    );
+  const file = path.join(
+    projectRoot(),
+    ".claude",
+    "skills",
+    "workspace-" + section,
+    "SKILL.md",
+  );
+  return fs.readFileSync(file, "utf8").replace(/^---[\s\S]*?---\s*/, "");
+}
+
 class Unavailable extends Error {}
 
 /** Calls the running app; Unavailable when it is closed or access is off. */
@@ -80,7 +110,8 @@ const server = new Server(
     instructions: [
       "Tools for My Workspace, the user's local app with four sections: Tasks (Kanban boards), Notes, Worlds (ideas as constellations of stars) and Design (Figma-like .fig documents).",
       "Start with workspace_overview to see what exists and the interface language; write new content in that language unless the user asks otherwise.",
-      "Find ids with the list tools, read before changing, and refer to items by id.",
+      "Before creating or changing anything in a section, read its guide with workspace_guide and follow it.",
+      "Find ids with the list tools, read before changing, and refer to items by id. Deleting means archiving: nothing is removed for good.",
       "If a tool says the app is not running, ask the user to open My Workspace; do not try to start it yourself.",
     ].join(" "),
   },
@@ -104,10 +135,20 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
         annotations: { readOnlyHint: true },
       },
     ];
-  return { tools };
+  return { tools: [guideTool, ...tools] };
 });
 
 server.setRequestHandler(CallToolRequestSchema, async (request) => {
+  if (request.params.name === guideTool.name)
+    try {
+      const text = guide(request.params.arguments?.section);
+      return { content: [{ type: "text", text }] };
+    } catch (error) {
+      return {
+        isError: true,
+        content: [{ type: "text", text: error.message }],
+      };
+    }
   try {
     const { result } = await app("POST", "/v1/call", {
       name: request.params.name,

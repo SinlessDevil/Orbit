@@ -9,6 +9,7 @@ import {
   tasksAgentTools,
   tasksSummary,
 } from "../../features/tasks/infrastructure/agentTools";
+import { tasksWriteTools } from "../../features/tasks/infrastructure/agentWriteTools";
 import {
   worldsAgentTools,
   worldsSummary,
@@ -34,6 +35,8 @@ export function createAgentAccess(deps: {
   modules: () => Modules;
   t: (message: string) => string;
   log: (error: unknown) => void;
+  /** Tells the window a section changed (it reloads that section). */
+  changed: (section: string) => void;
 }) {
   const overview = agentTool({
     name: "workspace_overview",
@@ -57,6 +60,7 @@ export function createAgentAccess(deps: {
   const tools: AgentTool[] = [
     overview,
     ...tasksAgentTools(deps.tasks),
+    ...tasksWriteTools(deps.tasks),
     ...worldsAgentTools(() => deps.modules().worlds),
     ...notesAgentTools(() => deps.modules().notes),
     ...designAgentTools(() => deps.modules().design),
@@ -75,6 +79,7 @@ export function createAgentAccess(deps: {
             .join("; ")
         : deps.t(error instanceof Error ? error.message : String(error)),
     log: deps.log,
+    onChanged: deps.changed,
   });
   deps.guard.handle("shell:agents", () => server.status());
   deps.guard.handle("shell:set-agents", (enabled) =>

@@ -5,6 +5,9 @@
 // scripts/mcp.cjs, which agents such as Claude Code and Codex start.
 import type { z } from "zod";
 
+/** Sections an agent's change can touch (the window reloads that one). */
+export type AgentSection = "tasks" | "notes" | "worlds" | "design";
+
 /** Version of the app ↔ bridge protocol (GET /v1/tools, POST /v1/call). */
 export const AGENT_PROTOCOL = 1;
 
@@ -19,6 +22,8 @@ export interface AgentTool<Input extends z.ZodType = z.ZodType> {
   input: Input;
   /** Reads only; changes go through the section's commands. */
   readOnly: boolean;
+  /** The section a writing tool changes; the window reloads it after. */
+  changes?: AgentSection;
   /** Returns plain JSON data or text; throws to report an error. */
   run(input: z.infer<Input>): unknown | Promise<unknown>;
 }
@@ -36,7 +41,11 @@ export interface AgentToolManifest {
   title: string;
   description: string;
   inputSchema: Record<string, unknown>;
-  annotations: { readOnlyHint: boolean; destructiveHint: boolean };
+  annotations: {
+    readOnlyHint: boolean;
+    destructiveHint: boolean;
+    idempotentHint?: boolean;
+  };
 }
 
 /** Settings: whether agents may connect, and where the app listens. */

@@ -26,6 +26,21 @@ export function exposeShell() {
     restore: () => ipcRenderer.invoke("shell:restore"),
     agents: () => ipcRenderer.invoke("shell:agents"),
     setAgents: (enabled) => ipcRenderer.invoke("shell:set-agents", enabled),
+    onDataChanged: (callback) => {
+      const listener = (_: unknown, section: unknown) => {
+        if (
+          section === "tasks" ||
+          section === "notes" ||
+          section === "worlds" ||
+          section === "design"
+        )
+          callback(section);
+      };
+      ipcRenderer.on("shell:data-changed", listener);
+      return () => {
+        ipcRenderer.removeListener("shell:data-changed", listener);
+      };
+    },
     onClosing: (callback) => {
       flushBeforeClose = callback;
       return () => {

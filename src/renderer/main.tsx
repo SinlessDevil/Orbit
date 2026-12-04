@@ -70,6 +70,14 @@ function App() {
       }),
     [saves],
   );
+  // An agent (MCP) changed Tasks: show the new state, the open board stays.
+  useEffect(
+    () =>
+      window.shell.onDataChanged((section) => {
+        if (section === "tasks") void tasks.reload();
+      }),
+    [tasks.reload],
+  );
   useEffect(() => {
     document.documentElement.lang = data?.settings.language || "ru";
     document.title = translateText("Моё рабочее место");

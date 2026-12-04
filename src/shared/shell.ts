@@ -7,7 +7,10 @@ import type {
   DataUsage,
   StorageStats,
 } from "../platform/files/contracts";
-import type { AgentAccessStatus } from "../platform/agents/contracts";
+import type {
+  AgentAccessStatus,
+  AgentSection,
+} from "../platform/agents/contracts";
 
 /** After removing data: the new usage and the backup made just before. */
 export interface RemovalResult {
@@ -38,6 +41,8 @@ export interface ShellBridge {
   /** Agent access (MCP): whether it is on and the local port. */
   agents(): Promise<AgentAccessStatus>;
   setAgents(enabled: boolean): Promise<AgentAccessStatus>;
+  /** An agent changed a section's data; returns the unsubscribe. */
+  onDataChanged(callback: (section: AgentSection) => void): () => void;
   /** Runs before the window closes (pending saves); returns the unsubscribe. */
   onClosing(callback: () => Promise<void>): () => void;
 }
