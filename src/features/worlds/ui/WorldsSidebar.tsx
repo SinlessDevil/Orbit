@@ -12,14 +12,6 @@ export function WorldsSidebar() {
     <>
       <div className="sidebar-section-label">
         <span>{t("МИРЫ")}</span>
-        <button
-          type="button"
-          className="icon-button"
-          aria-label={t("Создать мир")}
-          onClick={() => void vm.actions.createSpace()}
-        >
-          <Plus size={17} />
-        </button>
       </div>
       <nav className="board-navigation" aria-label={t("Миры")}>
         <div className="nav-section">

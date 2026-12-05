@@ -135,7 +135,6 @@ export const tasksEnglish: Record<string, string> = {
     "Create a template from any open card. New tasks will inherit its description, attachments and unchecked checklists.",
   "Создан шаблон": "Template created",
   "Создано из карточки «": "Created from card “",
-  "Создать доску": "Create board",
   "Создать из шаблона": "Create from template",
   "Создать из шаблона в ": "Create from template in ",
   "Создать метку": "Create label",

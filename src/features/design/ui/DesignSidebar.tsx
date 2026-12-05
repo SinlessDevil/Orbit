@@ -18,14 +18,6 @@ export function DesignSidebar() {
     <>
       <div className="sidebar-section-label">
         <span>{t("ДИЗАЙН")}</span>
-        <button
-          type="button"
-          className="icon-button"
-          aria-label={t("Новый макет")}
-          onClick={() => void vm.actions.create()}
-        >
-          <Plus size={17} />
-        </button>
       </div>
       <nav className="board-navigation" aria-label={t("Разделы дизайна")}>
         <div className="nav-section">

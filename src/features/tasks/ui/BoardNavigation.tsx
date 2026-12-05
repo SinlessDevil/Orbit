@@ -39,14 +39,6 @@ export function BoardNavigation({
     <>
       <div className="sidebar-section-label">
         <span>{translateText("РАБОЧИЕ ДОСКИ")}</span>
-        <button
-          type="button"
-          className="icon-button"
-          aria-label={translateText("Создать доску")}
-          onClick={onNewBoard}
-        >
-          <Plus size={17} />
-        </button>
       </div>
       <nav aria-label={translateText("Доски")} className="board-navigation">
         {data.boards.some((b) => b.favorite && !b.archived) && (

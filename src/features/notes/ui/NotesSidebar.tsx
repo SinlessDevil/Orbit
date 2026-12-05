@@ -56,14 +56,6 @@ export function NotesSidebar() {
     <>
       <div className="sidebar-section-label">
         <span>{t("ЗАМЕТКИ")}</span>
-        <button
-          type="button"
-          className="icon-button"
-          aria-label={t("Новая заметка")}
-          onClick={() => void vm.actions.createAndOpen()}
-        >
-          <Plus size={17} />
-        </button>
       </div>
       <nav className="board-navigation" aria-label={t("Разделы заметок")}>
         <div className="nav-section">
