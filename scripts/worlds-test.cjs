@@ -248,6 +248,8 @@ s.run(
       await doc.locator("header").innerText(),
       /Моя игровая вселенная[\s\S]*Приключение в космосе/,
     );
+    // The extra link shows at both of its stars, under "Links".
+    assert.equal(await doc.locator(".world-document-links li").count(), 2);
     await doc.locator("section h2 button").first().click();
     await page.locator(".world-inspector").waitFor();
     assert.equal((await load()).spaces[0].mode, "document");

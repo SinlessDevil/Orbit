@@ -3,11 +3,12 @@
 // sections with each star's text, images and files. Read-only: a heading
 // opens its star in the panel, where it is edited (the document follows).
 import { useMemo, useRef, useState } from "react";
-import { Paperclip } from "lucide-react";
+import { ArrowLeft, ArrowRight, Paperclip } from "lucide-react";
 import type { IdeaAttachment } from "../contracts";
 import type { WorldsViewModel } from "../presentation/useWorlds";
 import {
   worldDocument,
+  type DocumentLink,
   type DocumentSection,
 } from "../presentation/worldDocument";
 import { RichTextView } from "../../../platform/editor/ui/RichTextView";
@@ -22,8 +23,9 @@ export function WorldDocument({ vm }: { vm: WorldsViewModel }) {
     [viewed, setViewed] = useState<IdeaAttachment | null>(null);
   const scopeId = vm.scope?.id || vm.space!.rootId;
   const doc = useMemo(
-    () => worldDocument(vm.allNodes, vm.data.attachments, scopeId),
-    [vm.allNodes, vm.data.attachments, scopeId],
+    () =>
+      worldDocument(vm.allNodes, vm.data.attachments, scopeId, vm.data.links),
+    [vm.allNodes, vm.data.attachments, scopeId, vm.data.links],
   );
   if (!doc) return null;
   const goTo = (id: string) =>
@@ -43,7 +45,7 @@ export function WorldDocument({ vm }: { vm: WorldsViewModel }) {
               {doc.title.node.title}
             </button>
           </h1>
-          <Body section={doc.title} vm={vm} onView={setViewed} />
+          <Body section={doc.title} vm={vm} onView={setViewed} onGoTo={goTo} />
         </header>
         {toc.length > 0 && (
           <nav className="world-document-toc" aria-label={t("Содержание")}>
@@ -73,7 +75,7 @@ export function WorldDocument({ vm }: { vm: WorldsViewModel }) {
             }
           >
             <Heading section={s} onOpen={() => vm.actions.select(s.node.id)} />
-            <Body section={s} vm={vm} onView={setViewed} />
+            <Body section={s} vm={vm} onView={setViewed} onGoTo={goTo} />
           </section>
         ))}
         {doc.sections.length === 0 && (
@@ -116,10 +118,12 @@ function Body({
   section,
   vm,
   onView,
+  onGoTo,
 }: {
   section: DocumentSection;
   vm: WorldsViewModel;
   onView: (a: IdeaAttachment) => void;
+  onGoTo: (id: string) => void;
 }) {
   const t = useTranslator();
   return (
@@ -170,6 +174,56 @@ function Body({
           ))}
         </ul>
       )}
+      {section.links.length > 0 && (
+        <Links
+          links={section.links}
+          onOpen={(l) =>
+            l.number === null ? vm.actions.select(l.node.id) : onGoTo(l.node.id)
+          }
+        />
+      )}
     </>
+  );
+}
+
+/** The star's extra links: what it points to, then what points to it. */
+function Links({
+  links,
+  onOpen,
+}: {
+  links: DocumentLink[];
+  onOpen: (link: DocumentLink) => void;
+}) {
+  const t = useTranslator();
+  return (
+    <div className="world-document-links">
+      <h5>{t("Связи")}</h5>
+      <ul>
+        {links.map((l, i) => (
+          <li key={i} data-direction={l.direction}>
+            {l.direction === "out" ? (
+              <ArrowRight size={13} aria-label={t("Ведёт к")} />
+            ) : (
+              <ArrowLeft size={13} aria-label={t("Ведёт сюда")} />
+            )}
+            {l.label && <em>{l.label}</em>}
+            <button
+              type="button"
+              style={
+                {
+                  "--planet-color": planetColors[l.node.color],
+                } as React.CSSProperties
+              }
+              onClick={() => onOpen(l)}
+            >
+              {l.number && (
+                <span className="world-document-number">{l.number}</span>
+              )}
+              {l.node.title}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

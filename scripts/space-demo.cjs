@@ -1,5 +1,6 @@
 // Builds a demo idea space (hubs, leaves, links, generated images) in an isolated
-// data directory and screenshots the 3D view into work/screens/<name>.
+// data directory and screenshots the 3D view and the document view into
+// work/screens/<name>.
 // Usage: node scripts/space-demo.cjs <name>   (requires `npm run build` first)
 const { _electron: electron } = require("playwright");
 const path = require("node:path");
@@ -166,6 +167,11 @@ const HUES = [300, 200, 40, 140, 0, 260, 180, 20];
     await page.getByRole("button", { name: "Разложить", exact: true }).click();
     await page.waitForTimeout(1800);
     await page.screenshot({ path: path.join(out, "arranged.png") });
+    // The same world read as a document (texts, images and links by star).
+    await page.getByRole("button", { name: "Документ", exact: true }).click();
+    await page.locator('[data-testid="world-document"]').waitFor();
+    await page.waitForTimeout(1200);
+    await page.screenshot({ path: path.join(out, "document.png") });
     console.log("Space demo saved to", out);
   } finally {
     if (app) await app.close();

@@ -48,6 +48,8 @@ export const worldsEnglish: Record<string, string> = {
   "Вид мира": "World view",
   Документ: "Document",
   Содержание: "Contents",
+  "Ведёт к": "Leads to",
+  "Ведёт сюда": "Leads here",
   "У этой звезды пока нет веток.": "This star has no branches yet.",
   "Меню мира": "World menu",
   "Путь ветки": "Branch path",

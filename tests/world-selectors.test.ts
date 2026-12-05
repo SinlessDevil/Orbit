@@ -164,3 +164,59 @@ test("A world reads as a document: numbered sections in tree order, cover image 
   );
   assert.equal(worldDocument(nodes, [], "missing"), null);
 });
+
+test("A document section lists its star's extra links both ways, with section numbers", async () => {
+  const { worldDocument } =
+    await import("../src/features/worlds/presentation/worldDocument");
+  const at = (n: IdeaNode, createdAt: string) => ({ ...n, createdAt });
+  const nodes = [
+    node("root", null, "Игра"),
+    at(node("b1", "root", "Структура"), "1"),
+    at(node("l1", "b1", "Переход"), "2"),
+    at(node("l2", "b1", "3D-финал"), "3"),
+    at(node("b2", "root", "Вопросы"), "4"),
+    at(node("l3", "b2", "Грани"), "5"),
+  ];
+  const link = (
+    id: string,
+    sourceId: string,
+    targetId: string,
+    label = "",
+  ) => ({
+    id,
+    spaceId: "s1",
+    sourceId,
+    targetId,
+    label,
+  });
+  const links = [
+    link("k1", "l1", "l2", "требует"),
+    link("k2", "l3", "l2", "уточняет"),
+    link("k3", "l2", "root"),
+  ];
+  const doc = worldDocument(nodes, [], "root", links)!;
+  const of = (id: string) =>
+    (id === "root"
+      ? doc.title
+      : doc.sections.find((s) => s.node.id === id)!
+    ).links.map((l) => [l.direction, l.label, l.number, l.node.title]);
+  assert.deepEqual(of("l1"), [["out", "требует", "1.2", "3D-финал"]]);
+  assert.deepEqual(of("l2"), [
+    ["out", "", "", "Игра"],
+    ["in", "требует", "1.1", "Переход"],
+    ["in", "уточняет", "2.1", "Грани"],
+  ]);
+  assert.deepEqual(of("root"), [["in", "", "1.2", "3D-финал"]]);
+  // Read from a branch, a star outside it has no number.
+  const branch = worldDocument(nodes, [], "b1", links)!;
+  assert.deepEqual(
+    branch.sections
+      .find((s) => s.node.id === "l2")!
+      .links.map((l) => [l.node.title, l.number]),
+    [
+      ["Игра", null],
+      ["Переход", "1"],
+      ["Грани", null],
+    ],
+  );
+});

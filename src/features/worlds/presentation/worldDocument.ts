@@ -1,9 +1,22 @@
 // A world read as one document (the "Document" view): the scope star is the
 // title and introduction, its branches are numbered sections, their leaves
 // subsections and so on, each with its text and its files, images first and
-// the cover before the rest. Built from the stars every time, so it never
-// drifts from the constellation. Pure screen data, no React.
-import type { IdeaAttachment, IdeaNode } from "../contracts";
+// the cover before the rest, and its extra links to other stars (the
+// dependencies the tree does not show). Built from the stars every time, so it
+// never drifts from the constellation. Pure screen data, no React.
+import type { IdeaAttachment, IdeaLink, IdeaNode } from "../contracts";
+
+/** An extra link of a section's star, seen from that star. */
+export interface DocumentLink {
+  /** "out": this star → the other one; "in": the other one → this star. */
+  direction: "out" | "in";
+  /** The star at the other end. */
+  node: IdeaNode;
+  /** The link's label ("требует"), as the user wrote it; may be empty. */
+  label: string;
+  /** Its section number, "" for the document's title, null outside it. */
+  number: string | null;
+}
 
 export interface DocumentSection {
   node: IdeaNode;
@@ -15,6 +28,8 @@ export interface DocumentSection {
   images: IdeaAttachment[];
   /** Other files (documents, HTML, archives), by name. */
   files: IdeaAttachment[];
+  /** Extra links, outgoing first, each group in document order. */
+  links: DocumentLink[];
 }
 
 export interface WorldDocument {
@@ -51,6 +66,7 @@ export function worldDocument(
   nodes: readonly IdeaNode[],
   attachments: readonly IdeaAttachment[],
   scopeId: string,
+  links: readonly IdeaLink[] = [],
 ): WorldDocument | null {
   const scope = nodes.find((n) => n.id === scopeId);
   if (!scope) return null;
@@ -64,17 +80,58 @@ export function worldDocument(
         depth,
         number,
         ...filesOf(node, attachments),
+        links: [],
       });
       walk(node, depth + 1, number + ".");
     });
   walk(scope, 1, "");
-  return {
-    title: {
-      node: scope,
-      depth: 0,
-      number: "",
-      ...filesOf(scope, attachments),
-    },
-    sections,
+  const title: DocumentSection = {
+    node: scope,
+    depth: 0,
+    number: "",
+    ...filesOf(scope, attachments),
+    links: [],
   };
+  attachLinks([title, ...sections], nodes, links);
+  return { title, sections };
+}
+
+/** Fills each section's links; a link between two stars shows on both. */
+function attachLinks(
+  sections: DocumentSection[],
+  nodes: readonly IdeaNode[],
+  links: readonly IdeaLink[],
+) {
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const numbers = new Map(sections.map((s) => [s.node.id, s.number]));
+  for (const section of sections) {
+    const id = section.node.id;
+    for (const link of links) {
+      const other =
+        link.sourceId === id
+          ? link.targetId
+          : link.targetId === id
+            ? link.sourceId
+            : null;
+      const node = other ? byId.get(other) : undefined;
+      if (!node || other === id) continue;
+      section.links.push({
+        direction: link.sourceId === id ? "out" : "in",
+        node,
+        label: link.label,
+        number: numbers.get(node.id) ?? null,
+      });
+    }
+    // Outgoing first; then in document order, stars outside it last.
+    section.links.sort(
+      (a, b) =>
+        Number(a.direction === "in") - Number(b.direction === "in") ||
+        Number(a.number === null) - Number(b.number === null) ||
+        (a.number ?? a.node.title).localeCompare(
+          b.number ?? b.node.title,
+          undefined,
+          { numeric: true },
+        ),
+    );
+  }
 }
