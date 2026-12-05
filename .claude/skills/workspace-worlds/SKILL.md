@@ -88,6 +88,8 @@ Stars can carry images from this computer (concept art, UI sprites, screenshots)
 - Attach where an image explains the star: a chapter → its map, a sticker set → the stickers, a character list → the portraits. Not every star needs one.
 - Up to 8 are shown around a star, so pick the most telling ones and put the cover first.
 - Images go on stars that exist: create the tree first, then attach.
+- To see a star's files with their ids: `worlds_get { worldId, withFiles: true }` (each star gets `files: [{ id, name, mime, cover? }]`).
+- To take files off a star: `worlds_remove_files { starId, attachmentIds }` — all or none, only the star's own files; the originals on the computer stay. To change the cover: `worlds_set_cover { starId, attachmentId }` (`null` removes it). Never drive the app's window for this.
 
 ## 6. Check and report
 
@@ -103,11 +105,13 @@ Stars can carry images from this computer (concept art, UI sprites, screenshots)
 | "перенеси звезду в другую ветку" | `worlds_update_star { parentId }` |
 | "свяжи X и Y" | `worlds_link { worldId, links }` |
 | "добавь картинки к звезде" | `worlds_attach_images { starId, paths }` |
+| "убери эти картинки со звезды" | `worlds_get { withFiles: true }` → `worlds_remove_files { starId, attachmentIds }` |
+| "сделай обложкой эту картинку" | `worlds_set_cover { starId, attachmentId }` |
 | "удали мир" | `worlds_update { archived: true }` — restorable; say so |
 | "удали звезду" | Agents do not delete stars: move it under a `Отброшено` branch with `worlds_update_star { parentId }`, or ask the user to delete it in the app |
 
 ## Tools
 
-Read: `workspace_overview`, `worlds_list`, `worlds_get { worldId, withText }`.
-Write: `worlds_create`, `worlds_add_stars`, `worlds_update_star`, `worlds_link`, `worlds_attach_images`, `worlds_update`.
+Read: `workspace_overview`, `worlds_list`, `worlds_get { worldId, withText, withFiles }`.
+Write: `worlds_create`, `worlds_add_stars`, `worlds_update_star`, `worlds_link`, `worlds_attach_images`, `worlds_remove_files`, `worlds_set_cover`, `worlds_update`.
 This guide over MCP: `workspace_guide { section: "worlds" }`.

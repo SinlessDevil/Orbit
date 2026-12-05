@@ -1,11 +1,13 @@
 // Agent tools of Worlds (MCP): reading worlds as trees of stars with their
 // cross links. A star's text is Markdown made from its Tiptap document.
-// Changes will go through the Worlds commands, like the interface's.
+// Changes go through the Worlds commands, like the interface's
+// (agentWriteTools.ts).
 import { z } from "zod";
 import { agentTool, type AgentTool } from "../../../platform/agents/contracts";
 import { documentToMarkdown } from "../../../platform/text/markdown";
 import type { WorldsService } from "../application/service";
 import type { IdeaNode, WorldSnapshot } from "../contracts";
+import { starFiles, type StarFile } from "../application/agentStarFiles";
 
 const id = z.string().min(1).max(100);
 
@@ -27,6 +29,7 @@ interface StarView {
   color: IdeaNode["color"];
   text?: string;
   attachments?: number;
+  files?: StarFile[];
   children: StarView[];
 }
 
@@ -59,16 +62,20 @@ export function worldsAgentTools(worlds: () => WorldsService): AgentTool[] {
       name: "worlds_get",
       title: "Read a world",
       description:
-        "Reads one world as a tree: the main star (root) with its branches and leaves, each with id, title, color and text (Markdown), plus the extra links between stars (from, to, label).",
+        "Reads one world as a tree: the main star (root) with its branches and leaves, each with id, title, color, text (Markdown) and number of files, plus the extra links between stars (from, to, label). With `withFiles` each star lists its files (id, name, type, cover) for `worlds_remove_files` and `worlds_set_cover`.",
       input: z.object({
         worldId: id,
         withText: z
           .boolean()
           .optional()
           .describe("Include each star's text (default true)."),
+        withFiles: z
+          .boolean()
+          .optional()
+          .describe("List each star's files with their ids (default false)."),
       }),
       readOnly: true,
-      run: ({ worldId, withText = true }) => {
+      run: ({ worldId, withText = true, withFiles = false }) => {
         const s = worlds().load();
         const world = s.spaces.find((w) => w.id === worldId);
         if (!world) throw new Error("Мир не найден.");
@@ -79,13 +86,15 @@ export function worldsAgentTools(worlds: () => WorldsService): AgentTool[] {
             children.set(n.parentId, [...(children.get(n.parentId) ?? []), n]);
         const view = (n: IdeaNode): StarView => {
           const text = withText ? documentToMarkdown(n.document).trim() : "";
-          const files = s.attachments.filter((a) => a.nodeId === n.id).length;
+          const files = withFiles ? starFiles(s, n.id).files : [];
+          const count = s.attachments.filter((a) => a.nodeId === n.id).length;
           return {
             id: n.id,
             title: n.title,
             color: n.color,
             ...(text ? { text } : {}),
-            ...(files ? { attachments: files } : {}),
+            ...(count ? { attachments: count } : {}),
+            ...(files.length ? { files } : {}),
             children: (children.get(n.id) ?? [])
               .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
               .map(view),

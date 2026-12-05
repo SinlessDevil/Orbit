@@ -1,7 +1,7 @@
 // Agent tools that change Worlds (MCP): a whole world from a tree of stars
 // in one call, branches under a star, links by star title, edits, moves,
-// images attached to a star. Worlds are archived, never deleted; stars are
-// not deleted by agents.
+// images attached to a star, detached from it, a star's cover. Worlds are
+// archived, never deleted; stars are not deleted by agents.
 import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
@@ -14,6 +14,11 @@ import {
   linkStars,
 } from "../application/agentWorlds";
 import type { StarPlan } from "../application/agentWorlds";
+import {
+  removeStarFiles,
+  setStarCover,
+  starFiles,
+} from "../application/agentStarFiles";
 
 const id = z.string().min(1).max(100);
 const title = z.string().trim().min(1).max(200);
@@ -119,7 +124,7 @@ export function worldsWriteTools(worlds: () => WorldsService): AgentTool[] {
       name: "worlds_attach_images",
       title: "Attach images to a star",
       description:
-        "Copies images from this computer (absolute paths to PNG, JPEG, WEBP or GIF; the originals stay) and attaches them to a star, as the star's files. In 3D they float around the star (the first eight, cover first) and the star's panel lists them. The first new image becomes the cover when the star has none, unless `cover` is false. Returns the star's attachments.",
+        "Copies images from this computer (absolute paths to PNG, JPEG, WEBP or GIF; the originals stay) and attaches them to a star, as the star's files. In 3D they float around the star (the first eight, cover first) and the star's panel lists them. The first new image becomes the cover when the star has none, unless `cover` is false. Returns the star's files with their ids.",
       input: z.object({
         starId: id,
         paths: z
@@ -152,14 +157,42 @@ export function worldsWriteTools(worlds: () => WorldsService): AgentTool[] {
             nodeId: starId,
             attachmentId: added[0].id,
           });
-        const after = worlds().load();
-        return {
-          attachments: after.attachments
-            .filter((a) => a.nodeId === starId)
-            .map((a) => ({ id: a.id, name: a.name })),
-          coverId: after.nodes.find((n) => n.id === starId)?.coverId ?? null,
-        };
+        return starFiles(worlds().load(), starId);
       },
+    }),
+    agentTool({
+      name: "worlds_remove_files",
+      title: "Detach files from a star",
+      description:
+        "Detaches files (images or documents) from a star, all or none, like the star panel's Remove button: the star stops showing them; the originals on this computer are not touched. Every id must be one of the star's files: read them with `worlds_get { withFiles: true }` or from `worlds_attach_images`. A removed cover leaves the star without one. Returns the star's remaining files.",
+      input: z.object({
+        starId: id,
+        attachmentIds: z
+          .array(id)
+          .min(1)
+          .max(60)
+          .describe("Ids of the star's files to detach."),
+      }),
+      readOnly: false,
+      changes: "worlds",
+      run: ({ starId, attachmentIds }) =>
+        removeStarFiles(worlds(), starId, attachmentIds),
+    }),
+    agentTool({
+      name: "worlds_set_cover",
+      title: "Choose a star's cover",
+      description:
+        "Makes one of the star's images its cover (shown first around the star and in the document), or removes the cover with `attachmentId: null`. Returns the star's files.",
+      input: z.object({
+        starId: id,
+        attachmentId: id
+          .nullable()
+          .describe("One of the star's images, or null for no cover."),
+      }),
+      readOnly: false,
+      changes: "worlds",
+      run: ({ starId, attachmentId }) =>
+        setStarCover(worlds(), starId, attachmentId),
     }),
     agentTool({
       name: "worlds_update",

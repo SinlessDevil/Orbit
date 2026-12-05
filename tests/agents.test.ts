@@ -597,18 +597,139 @@ test("worlds_attach_images attaches local images to a star, the first as its cov
     const result = (await run("worlds_attach_images", {
       starId: rootId,
       paths: [png, jpg],
-    })) as { attachments: { id: string; name: string }[]; coverId: string };
+    })) as { files: { id: string; name: string }[]; coverId: string };
     assert.deepEqual(
-      result.attachments.map((a) => a.name),
+      result.files.map((a) => a.name),
       ["map.png", "sticker.jpg"],
     );
-    assert.equal(result.coverId, result.attachments[0].id);
+    assert.equal(result.coverId, result.files[0].id);
     // A star that has a cover keeps it unless asked.
     const more = (await run("worlds_attach_images", {
       starId: rootId,
       paths: [jpg],
     })) as { coverId: string };
-    assert.equal(more.coverId, result.attachments[0].id);
+    assert.equal(more.coverId, result.files[0].id);
+  } finally {
+    store.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("worlds_remove_files and worlds_set_cover change only the star's own files", async () => {
+  const { worldsWriteTools } =
+    await import("../src/features/worlds/infrastructure/agentWriteTools");
+  const { worldsAgentTools } =
+    await import("../src/features/worlds/infrastructure/agentTools");
+  const dir = path.resolve("work", "agent-star-files-" + randomUUID());
+  const store = openTasks(path.join(dir, "data"));
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    const images = ["boat.png", "turtle.png", "shark.png"].map((name) => {
+      const file = path.join(dir, name);
+      fs.writeFileSync(file, name);
+      return file;
+    });
+    let next = 0;
+    const stored: FileStoragePort = {
+      ...files,
+      ingest: async (source) => ({
+        hash: String(++next).padStart(64, "0"),
+        name: path.basename(source),
+        size: 3,
+        mime: "image/png",
+        hasPreview: false,
+      }),
+    };
+    const worlds = new WorldsService(
+      new SqliteWorldsRepository(store.db),
+      stored,
+      randomUUID,
+      () => new Date().toISOString(),
+    );
+    const tools = [
+      ...worldsWriteTools(() => worlds),
+      ...worldsAgentTools(() => worlds),
+    ];
+    const run = async (name: string, input: object) => {
+      const tool = tools.find((t) => t.name === name)!;
+      return (await tool.run(tool.input.parse(input))) as never;
+    };
+    type Files = { files: { id: string; name: string }[]; coverId: string };
+    const { worldId, rootId } = (await run("worlds_create", {
+      title: "Лодки",
+      stars: [{ title: "Другая" }],
+    })) as { worldId: string; rootId: string };
+    const other = worlds.load().nodes.find((n) => n.title === "Другая")!;
+    const own = (await run("worlds_attach_images", {
+      starId: rootId,
+      paths: images,
+    })) as Files;
+    const foreign = (await run("worlds_attach_images", {
+      starId: other.id,
+      paths: [images[0]],
+    })) as Files;
+    const [boat, turtle, shark] = own.files.map((f) => f.id);
+
+    // worlds_get lists the files with ids only when asked.
+    const plain = (await run("worlds_get", { worldId })) as {
+      root: { attachments: number; files?: unknown };
+    };
+    assert.equal(plain.root.attachments, 3);
+    assert.equal(plain.root.files, undefined);
+    const listed = (await run("worlds_get", {
+      worldId,
+      withFiles: true,
+    })) as { root: { files: { id: string; cover?: true }[] } };
+    assert.deepEqual(
+      listed.root.files.map((f) => [f.id, f.cover ?? false]),
+      [
+        [boat, true],
+        [turtle, false],
+        [shark, false],
+      ],
+    );
+
+    await run("worlds_set_cover", { starId: rootId, attachmentId: shark });
+    await assert.rejects(
+      run("worlds_set_cover", {
+        starId: rootId,
+        attachmentId: foreign.files[0].id,
+      }),
+      /не принадлежит/,
+    );
+    // A foreign id rejects the whole call: nothing is detached.
+    await assert.rejects(
+      run("worlds_remove_files", {
+        starId: rootId,
+        attachmentIds: [turtle, foreign.files[0].id],
+      }),
+      /не принадлежат звезде/,
+    );
+    assert.equal(worlds.load().attachments.length, 4);
+
+    const left = (await run("worlds_remove_files", {
+      starId: rootId,
+      attachmentIds: [turtle, shark],
+    })) as Files;
+    assert.deepEqual(
+      left.files.map((f) => f.id),
+      [boat],
+    );
+    assert.equal(left.coverId, null, "the removed cover is cleared");
+    assert.equal(
+      worlds.load().attachments.filter((a) => a.nodeId === other.id).length,
+      1,
+      "other stars keep their files",
+    );
+    assert.ok(
+      images.every((file) => fs.existsSync(file)),
+      "originals stay",
+    );
+    const cleared = (await run("worlds_set_cover", {
+      starId: rootId,
+      attachmentId: null,
+    })) as Files;
+    assert.equal(cleared.coverId, null);
   } finally {
     store.close();
     fs.rmSync(dir, { recursive: true, force: true });
