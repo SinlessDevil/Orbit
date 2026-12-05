@@ -36,6 +36,7 @@ import {
   vector,
 } from "./SpaceLabels";
 import { BranchParticles, GlowLines, type SceneEdge } from "./SpaceEffects";
+import { StarVisuals } from "./SpaceStars";
 interface Props {
   nodes: IdeaNode[];
   links: IdeaLink[];
@@ -171,7 +172,8 @@ class SpaceError extends Component<
 }
 function Scene(props: Props & { action: CameraAction }) {
   const [dragging, setDragging] = useState(false),
-    controls = useRef<ComponentRef<typeof OrbitControls>>(null);
+    controls = useRef<ComponentRef<typeof OrbitControls>>(null),
+    positions = useRef(new Map<string, THREE.Vector3>());
   const { hierarchy, extra, hubs, cluster } = useMemo(() => {
     const byId = new Map(props.nodes.map((n) => [n.id, n]));
     // Selected branch: the node, its ancestors up to the root and its children.
@@ -227,13 +229,20 @@ function Scene(props: Props & { action: CameraAction }) {
       )}
       <GlowLines edges={hierarchy} />
       <GlowLines edges={extra} dashed />
+      <StarVisuals
+        nodes={props.nodes}
+        rootId={props.rootId}
+        hubs={hubs}
+        selectedId={props.selectedId}
+        positions={positions}
+      />
       {props.nodes.map((n) => (
         <Planet
           key={n.id}
           node={n}
-          selected={n.id === props.selectedId}
           root={n.id === props.rootId}
           hub={hubs.has(n.id)}
+          positions={positions}
           onSelect={props.onSelect}
           onEnter={props.onEnter}
           onMove={props.onMove}

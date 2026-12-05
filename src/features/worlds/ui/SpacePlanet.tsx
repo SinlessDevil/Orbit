@@ -1,28 +1,29 @@
-// One idea in the 3D space: a glowing sphere sized by role (root, hub, leaf)
-// that can be selected, entered and dragged; the dragged XYZ is committed
-// through onMove. View state only.
-import { useEffect, useMemo, useRef, useState } from "react";
+// One idea in the 3D space: an invisible sphere sized by role (root, hub,
+// leaf) that can be selected, entered and dragged; the dragged XYZ is
+// committed through onMove. The star itself is drawn with all the others by
+// <StarVisuals>, which reads where this one shows it from `positions`.
+// View state only.
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import type { IdeaNode, Position3 } from "../contracts";
-import { planetColors } from "./palette";
-import { GlowSprite } from "./SpaceEffects";
 import { vector } from "./SpaceLabels";
+import { starRadius, type StarPositions } from "./SpaceStars";
 
 export function Planet({
   node,
-  selected,
   root,
   hub,
+  positions,
   onSelect,
   onEnter,
   onMove,
   onDragging,
 }: {
   node: IdeaNode;
-  selected: boolean;
   root: boolean;
   hub: boolean;
+  positions: StarPositions;
   onSelect: (id: string) => void;
   onEnter: (id: string) => void;
   onMove: (id: string, p: Position3) => Promise<unknown>;
@@ -36,19 +37,17 @@ export function Planet({
       startX: number;
       startY: number;
     } | null>(null),
-    radius = root ? 0.5 : hub ? 0.34 : 0.2,
-    color = planetColors[node.color],
-    core = useMemo(
-      () =>
-        "#" +
-        new THREE.Color(color)
-          .lerp(new THREE.Color("#ffffff"), 0.6)
-          .getHexString(),
-      [color],
-    );
+    radius = starRadius(root, hub);
   useEffect(() => {
     if (!drag.current) setPosition(vector(node.position));
   }, [node.position.x, node.position.y, node.position.z]);
+  useLayoutEffect(() => {
+    const shown = positions.current;
+    shown.set(node.id, position);
+    return () => {
+      if (shown.get(node.id) === position) shown.delete(node.id);
+    };
+  }, [positions, node.id, position]);
   function down(e: ThreeEvent<PointerEvent>) {
     if (e.button !== 0) return;
     e.stopPropagation();
@@ -118,33 +117,10 @@ export function Planet({
           onEnter(node.id);
         }}
       >
-        {/* Invisible hit target keeps small stars easy to click and drag. */}
+        {/* Hit target only (not drawn): keeps small stars easy to click and drag. */}
         <sphereGeometry args={[Math.max(radius, 0.42), 16, 12]} />
-        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+        <meshBasicMaterial visible={false} />
       </mesh>
-      <mesh raycast={() => {}}>
-        <sphereGeometry args={[radius * 0.62, 32, 24]} />
-        <meshBasicMaterial color={core} />
-      </mesh>
-      <GlowSprite color={core} scale={radius * 3.4} opacity={0.95} />
-      <GlowSprite
-        color={color}
-        scale={radius * (selected ? 14 : 11)}
-        opacity={selected ? 0.95 : 0.75}
-      />
-      <GlowSprite
-        color={color}
-        scale={radius * 30}
-        opacity={root ? 0.22 : hub ? 0.16 : 0.07}
-      />
-      {(root || hub || selected) && (
-        <GlowSprite
-          kind="ring"
-          color={color}
-          scale={radius * (selected ? 6.4 : 5.2)}
-          opacity={selected ? 0.85 : 0.35}
-        />
-      )}
     </group>
   );
 }

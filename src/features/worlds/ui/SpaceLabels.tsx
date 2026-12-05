@@ -47,6 +47,18 @@ export function galleryItems(nodes: IdeaNode[], attachments: IdeaAttachment[]) {
 export type GalleryItem = ReturnType<typeof galleryItems>[number];
 
 type ElementMap = RefObject<Map<string, HTMLDivElement>>;
+type Written = "display" | "detailed" | "zIndex" | "transform";
+/** Values last written to each label, so a frame touches only what changed:
+ *  every style write invalidates the label for the browser even when equal. */
+const written = new WeakMap<HTMLElement, Partial<Record<Written, string>>>();
+function write(el: HTMLElement, key: Written, value: string) {
+  let last = written.get(el);
+  if (!last) written.set(el, (last = {}));
+  if (last[key] === value) return;
+  last[key] = value;
+  if (key === "detailed") el.dataset.detailed = value;
+  else el.style[key] = value;
+}
 const register =
   (map: ElementMap, id: string) => (el: HTMLDivElement | null) => {
     if (el) map.current.set(id, el);
@@ -162,29 +174,36 @@ export function ProjectedLabels({
         delta.dot(direction) > 0 &&
         Math.abs(point.x) < 1.3 &&
         Math.abs(point.y) < 1.3;
-      el.style.display = visible ? "block" : "none";
+      write(el, "display", visible ? "block" : "none");
       if (!visible) continue;
       const distance = delta.length();
-      el.dataset.detailed = String(distance < 20);
+      write(el, "detailed", String(distance < 20));
       // Nearer labels on top; the selected one above every other label.
-      el.style.zIndex = String(
-        n.id === selectedId
-          ? 4000
-          : 2000 + Math.max(0, 1000 - Math.round(distance * 5)),
+      write(
+        el,
+        "zIndex",
+        String(
+          n.id === selectedId
+            ? 4000
+            : 2000 + Math.max(0, 1000 - Math.round(distance * 5)),
+        ),
       );
       // Depth: a farther star's label is smaller (never moved or hidden).
       const scale = Math.min(
         1,
         Math.max(n.parentId ? 0.55 : 0.75, 22 / distance),
       );
-      el.style.transform =
+      write(
+        el,
+        "transform",
         "translate(" +
-        ((point.x + 1) * size.width) / 2 +
-        "px," +
-        ((-point.y + 1) * size.height) / 2 +
-        "px) translateX(-50%) scale(" +
-        scale.toFixed(3) +
-        ")";
+          (((point.x + 1) * size.width) / 2).toFixed(1) +
+          "px," +
+          (((-point.y + 1) * size.height) / 2).toFixed(1) +
+          "px) translateX(-50%) scale(" +
+          scale.toFixed(3) +
+          ")",
+      );
     }
     for (const g of gallery) {
       const el = images.current.get(g.id),
@@ -199,18 +218,21 @@ export function ProjectedLabels({
           distance < 160 &&
           Math.abs(point.x) < 1.2 &&
           Math.abs(point.y) < 1.2;
-      el.style.display = visible ? "block" : "none";
+      write(el, "display", visible ? "block" : "none");
       if (!visible) continue;
       const scale = Math.min(1.1, Math.max(0.3, 12 / distance));
-      el.style.transform =
+      write(
+        el,
+        "transform",
         "translate(" +
-        ((point.x + 1) * size.width) / 2 +
-        "px," +
-        ((-point.y + 1) * size.height) / 2 +
-        "px) translate(-50%,-50%) scale(" +
-        scale.toFixed(3) +
-        ")";
-      el.style.zIndex = String(1000 - Math.round(distance * 5));
+          (((point.x + 1) * size.width) / 2).toFixed(1) +
+          "px," +
+          (((-point.y + 1) * size.height) / 2).toFixed(1) +
+          "px) translate(-50%,-50%) scale(" +
+          scale.toFixed(3) +
+          ")",
+      );
+      write(el, "zIndex", String(1000 - Math.round(distance * 5)));
     }
   });
   return null;

@@ -157,6 +157,8 @@
   pointer-events: auto;
   /* Scaled by distance from its top edge, which stays under the star. */
   transform-origin: 50% 0;
+  /* Its own layer: moving with the camera composites, nothing repaints. */
+  will-change: transform;
 }
 .world-projected-label[data-detailed="false"] .world-planet-label > span,
 .world-projected-label[data-detailed="false"] .world-planet-label > img {
@@ -172,6 +174,7 @@
   top: 0;
   pointer-events: auto;
   transform-origin: center;
+  will-change: transform;
 }
 .world-floating-image img {
   display: block;
