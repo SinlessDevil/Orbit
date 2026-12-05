@@ -4,25 +4,32 @@ import { app } from "electron";
 import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { chooseDataDir } from "./installation";
 
-function findHome() {
-  let cursor = app.isPackaged
-    ? path.dirname(process.execPath)
-    : app.getAppPath();
+const appRoot = () =>
+  app.isPackaged ? path.dirname(process.execPath) : app.getAppPath();
+
+/** The nearest folder above the app holding a .room-home marker. */
+function findHome(): string | null {
+  let cursor = appRoot();
   for (let i = 0; i < 7; i++) {
     if (fs.existsSync(path.join(cursor, ".room-home"))) return cursor;
     const parent = path.dirname(cursor);
     if (parent === cursor) break;
     cursor = parent;
   }
-  return app.isPackaged ? path.dirname(process.execPath) : app.getAppPath();
+  return null;
 }
 
-/** MYWORKSPACE_DATA_DIR (tests) or <home>/data. */
+/** See chooseDataDir: tests, the repository, or an installed copy. */
 export function resolveDataDir() {
-  return path.resolve(
-    process.env.MYWORKSPACE_DATA_DIR || path.join(findHome(), "data"),
-  );
+  return chooseDataDir({
+    override: process.env.MYWORKSPACE_DATA_DIR,
+    home: findHome(),
+    packaged: app.isPackaged,
+    appRoot: appRoot(),
+    appData: app.getPath("appData"),
+  });
 }
 
 /** Reads the saved language read-only; defaults to Russian. */

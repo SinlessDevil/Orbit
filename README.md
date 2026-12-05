@@ -14,7 +14,7 @@ The application uses **TypeScript**, which adds checked types to JavaScript; it 
 
 ## Launch
 
-Open **Orbit** on the desktop, or run `out\Orbit-win32-x64\Orbit.exe`. Windows `.lnk` shortcuts are local files excluded from Git; removing them from version control does not remove the installed desktop shortcut.
+Install Orbit with `Orbit-<version>-Setup.exe` from the project's GitHub Releases and open it from the Start menu (see [Windows installer and releases](#windows-installer-and-releases)), or, in this repository, run `out\Orbit-win32-x64\Orbit.exe`. Windows `.lnk` shortcuts are local files excluded from Git; removing them from version control does not remove the installed desktop shortcut.
 
 1. Choose Russian or English on the welcome screen and click **Get started**.
 2. In **Tasks**, create a board, add cards to its lists, and open a card for text, checklists and attachments.
@@ -77,6 +77,7 @@ What works today and what checks it (the commands are in [Build and additional c
 | Compatibility | Schema-1 to schema-2 migration preserves Tasks, saves pre-migration database; format-1 restore supported | Dedicated compatibility scenario on isolated legacy fixtures |
 | Localization | RU/EN labels, dark keyboard-controlled language listbox, editor controls, events/dialogs and persisted choice; user content unchanged | Language and Worlds UI checks |
 | Lifecycle | Flush both save queues and camera state before closing; no remaining application processes | Immediate-close and process-exit checks for Tasks and 3D in packaged EXE |
+| Windows installer | `Orbit-<version>-Setup.exe` (Squirrel.Windows) installs for the current user without administrator rights, adds Start menu and desktop shortcuts, appears in "Installed apps" and uninstalls from there; data stays in `%APPDATA%\MyWorkspace\data` through install, update and uninstall; a pushed `v*` tag builds the installer and ZIP and attaches them to a draft GitHub Release; not code-signed | `tests/installer.test.ts` (data folder outside the program folder, installer events); by hand on the built installer: install (shortcuts, entry with icon), `scripts/packaged-test.cjs` on the installed EXE, update 0.2.0 → 0.2.1 keeps a board, default data folder, uninstall keeps data |
 | Isolation | Sandbox/context isolation, no renderer Node API, sender checks, validated commands, blocked outgoing HTTP/WS | Existing Electron isolation checks preserved |
 
 ## Tasks View interaction update
@@ -193,6 +194,7 @@ MyWorkspace/
 ├─ AGENTS.md                       project development rules
 ├─ CLAUDE.md                       imports AGENTS.md for Claude Code
 ├─ .github/workflows/verify.yml    CI: build + unit tests on Windows
+├─ .github/workflows/release.yml   tag v* → installer + ZIP on a draft GitHub Release
 ├─ README.md                       architecture and project workflow
 ├─ docs/design/orbit/              Orbit design references (style guide and screen mockups, images)
 ├─ docs/screenshots/               README screenshots
@@ -347,7 +349,7 @@ For a small existing feature change, extract the affected responsibility next to
 
 ## Storage
 
-All working data lives in `A:\MyWorkspace\data`:
+All working data lives in one data directory: `A:\MyWorkspace\data` for this repository (development and its `out\` build), `%APPDATA%\MyWorkspace\data` for an installed copy (see [Data directory](#data-directory)):
 
 | Path | Contents |
 | --- | --- |
@@ -377,7 +379,7 @@ npm run dev       # build and open the window
 npm test          # model, persistence, and rule checks
 npm run test:ui   # Electron integration scenarios
 npm run test:suite # the four sections together on one demo profile
-npm run make      # package the application and portable ZIP
+npm run make      # package the application, the installer and a portable ZIP
 ```
 
 `scripts\io-test.cjs` verifies image paste and native File drag and drop. It restores the clipboard's previous contents. Tests use separate databases under `work`, not the user's `data` directory, including the packaged test.
@@ -415,7 +417,7 @@ npm run make      # package the application and portable ZIP
 | `node scripts/packaged-test.cjs` | Packaged EXE, immediate-close saves and complete process exit; isolated data only |
 | `node scripts/quick-fixes-test.cjs` | Settings/sidebar, readable card/list drag/drop and pending completion, failures/retry, direct deletion/restart; accepts `ROOM_TEST_EXE` |
 | `npm run package` | Source checking/building and standalone EXE packaging |
-| `npm run make` | The same steps plus a portable ZIP through Electron Forge |
+| `npm run make` | The same steps plus the installer (`out\make\squirrel.windows\x64\Orbit-<version>-Setup.exe`) and a portable ZIP (`out\make\zip\win32\x64\`) through Electron Forge |
 
 `scripts/language-test.cjs`, `scripts/worlds-test.cjs` and the scenarios built on `scripts/helpers/app.cjs` (shared launch on isolated data, dialogs, close handshake, memory; section helpers `tasks.cjs`, `design.cjs`) support `ROOM_TEST_EXE`: when set, it tests the selected packaged `.exe`; otherwise it tests the local development build. An isolated data directory is supplied through `MYWORKSPACE_DATA_DIR`. A passed run removes its folders under `work/` (`scripts/helpers/cleanup.cjs`; `npm test` removes what the run added); a failed run keeps them, and `MYWORKSPACE_KEEP_TEST_DATA=1` keeps them always. `work/op` (the design editor checkout) and the screenshots in `work/screens` stay.
 
@@ -423,7 +425,39 @@ npm run make      # package the application and portable ZIP
 
 Documentation checks do not require launching the application. For source changes, choose verification based on affected layers. Passing TypeScript/tests does not update the user's EXE: that requires packaging and separate verification of the result. Do not rebuild over a running user application or terminate it forcibly at the risk of losing drafts.
 
-The project root is found through the `.room-home` marker; without it, the application location is used. `MYWORKSPACE_DATA_DIR` explicitly overrides the data directory, primarily for tests. Build artifacts and user storage must remain separate.
+### Data directory
+
+`resolveDataDir()` (`src/app/main/paths.ts`, rule in `src/app/main/installation.ts`) decides it once at startup, in this order:
+
+1. `MYWORKSPACE_DATA_DIR`, if set (tests, experiments under `work/`; an installed copy can be pointed elsewhere with it too).
+2. `<root>\data`, where `<root>` is the nearest folder holding the `.room-home` marker, up to 7 levels above the app: the repository, so development and `out\Orbit-win32-x64\Orbit.exe` use `A:\MyWorkspace\data`.
+3. A packaged copy without the marker (the installed app, an unpacked ZIP): `%APPDATA%\MyWorkspace\data` (Roaming). It is outside the program folder `%LOCALAPPDATA%\Orbit`, which the installer replaces on every update and removes on uninstall, so installing, updating and uninstalling keep the user's data; removing it is a separate, manual step.
+4. Development without the marker: `<app>\data`.
+
+Electron's own files (`userData`, session, crash dumps) live in `<data>\runtime`, so the single-instance lock follows the data directory. The installed copy does not see this repository's data; to move data into it, use a ZIP backup and restore in Settings. The internal name stays `MyWorkspace` (the `%APPDATA%` folder, `MYWORKSPACE_DATA_DIR`, the backup manifest), while the program, its shortcuts and its "Installed apps" entry are called Orbit. Build artifacts and user storage must remain separate.
+
+### Windows installer and releases
+
+`npm run make` builds, next to the portable ZIP, a per-user installer with Electron Forge's Squirrel.Windows maker (`forge.config.cjs`): `Orbit-<version>-Setup.exe`. Squirrel was chosen because it is Forge's own Windows maker (no second build system as with electron-builder/NSIS, no WiX Toolset to install as for an MSI) and installs without administrator rights. What it does:
+
+- installs into `%LOCALAPPDATA%\Orbit` (`app-<version>\Orbit.exe` plus Squirrel's `Update.exe`) and opens Orbit once installed;
+- Squirrel starts the installed EXE with `--squirrel-install`, `--squirrel-updated`, `--squirrel-uninstall` or `--squirrel-obsolete`; `src/app/main/installerEvents.ts` answers before any data folder or window exists: Start menu and desktop shortcuts on install, the Start menu one renewed on an `Update.exe` update, both removed on uninstall (with the then empty Start menu folder), then quits. It also puts the app icon at `%LOCALAPPDATA%\Orbit\app.ico` and names it as `DisplayIcon` in the app's "Installed apps" entry (`HKCU\…\Uninstall\Orbit`), so the list shows Orbit's icon and Squirrel downloads nothing;
+- an update is the newer `Setup.exe` run over the old one: Squirrel installs it like a first install (shortcuts made again), puts `app-<new version>` in place of the old folder and keeps the data; there is no automatic update check (the app makes no network requests). Uninstall from Settings → Apps → Installed apps → Orbit;
+- uninstall removes the program, shortcuts and entry; Squirrel cannot delete its own running `Update.exe`, so `%LOCALAPPDATA%\Orbit` keeps it and a `.dead` marker (a few files) until the next install clears them or they are deleted by hand;
+- the data directory is not touched by any of this (see [Data directory](#data-directory)). Close Orbit before updating or uninstalling, so its last edits are saved.
+
+The installer is **not code-signed**. Windows SmartScreen shows "Windows protected your PC" on first run of the downloaded `Setup.exe`; the user clicks **More info → Run anyway**. Signing needs a code-signing certificate (`windowsSign` in the Squirrel maker config); none is configured.
+
+`forge.config.cjs` refuses to package without `design-editor/BUILD.json`, so a release never ships without the Design editor (`npm run build:design-editor` first).
+
+**Releasing a version:**
+
+1. Raise `version` in `package.json` (and the `# Orbit — <version>` heading here), run `npm install` so `package-lock.json` follows, commit on `main`.
+2. Tag the commit with the same version and push it: `git tag v0.3.0`, `git push origin main v0.3.0`.
+3. `.github/workflows/release.yml` runs on `windows-latest`: checks that the tag equals `v` + `package.json` version, `npm ci`, builds the design editor (Bun 1.4.4), `npm run verify`, `npm run make`, and creates a **draft** GitHub Release for the tag with `Orbit-<version>-Setup.exe` and the ZIP attached and generated notes (a re-run uploads the files again).
+4. Open the draft under Releases on GitHub, edit the notes and **Publish release**.
+
+The same installer can be built locally with `npm run make` (close the running `out\` app first: packaging replaces `out\Orbit-win32-x64`). To try an installed copy without touching real data, set `MYWORKSPACE_DATA_DIR` to a folder under `work\` in the shell that runs `Setup.exe` and the installed `Orbit.exe`, and uninstall afterwards.
 
 ### Sources of the development rules
 

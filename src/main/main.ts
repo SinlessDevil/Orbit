@@ -48,6 +48,10 @@ import {
   writeBackupArchive,
 } from "../platform/backup/main/backupArchive";
 import { APP_NAME } from "../shared/brand";
+import { answerInstallerEvent } from "../app/main/installerEvents";
+
+// Started by the Windows installer: answer it and quit before touching data.
+if (answerInstallerEvent()) process.exit(0);
 
 const DATA = resolveDataDir();
 app.commandLine.appendSwitch("lang", localeFor(startupLanguage(DATA)));

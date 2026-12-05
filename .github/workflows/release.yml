@@ -1,0 +1,49 @@
+name: release
+
+# A pushed tag v<version> builds the Windows installer and the portable ZIP
+# and attaches them to a draft GitHub Release; publishing it stays manual.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Tag matches package.json version
+        shell: bash
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match package.json version $version" >&2
+            exit 1
+          fi
+      - run: npm ci
+      # The Design section's bundled editor (not in Git); needs Bun.
+      - run: npm i -g bun@1.4.4
+      - run: npm run build:design-editor
+      - run: npm run verify
+      - run: npm run make
+      - name: Draft release with the installer and ZIP
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          files=(out/make/squirrel.windows/x64/*-Setup.exe out/make/zip/win32/x64/*.zip)
+          ls -l "${files[@]}"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "${files[@]}" --draft \
+              --title "Orbit $GITHUB_REF_NAME" --generate-notes
+          fi
