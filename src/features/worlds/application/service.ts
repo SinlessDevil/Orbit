@@ -48,7 +48,7 @@ const schemas = z.discriminatedUnion("type", [
         })
         .strict()
         .optional(),
-      mode: z.enum(["map", "space"]).optional(),
+      mode: z.enum(["map", "space", "document"]).optional(),
     })
     .strict(),
   z

@@ -8,11 +8,12 @@ import {
   ChevronRight,
   Home,
   MoreHorizontal,
-  Network,
+  FileText,
   Orbit,
   Plus,
   Search,
   Sparkles,
+  Square,
   Star,
   Undo2,
   X,
@@ -132,8 +133,16 @@ export function WorldsHeader({
               aria-pressed={space.mode === "map"}
               onClick={() => void vm.actions.setMode("map")}
             >
-              <Network size={14} />
-              {t("Карта")}
+              <Square size={13} />
+              2D
+            </button>
+            <button
+              type="button"
+              aria-pressed={space.mode === "document"}
+              onClick={() => void vm.actions.setMode("document")}
+            >
+              <FileText size={14} />
+              {t("Документ")}
             </button>
           </div>
           {vm.actions.canUndoArrange && (

@@ -10,6 +10,7 @@ import type {
   MapViewport,
   NodeColor,
   Position3,
+  WorldView,
 } from "../contracts";
 import { descendantIds } from "../domain/rules";
 import { layoutBranches } from "../domain/layout";
@@ -188,7 +189,7 @@ export function useWorlds(
         setScopeId(parentId);
     }
   };
-  const setMode = async (mode: "map" | "space") => {
+  const setMode = async (mode: WorldView) => {
     if (space) {
       await flush();
       await execute({ type: "space.view", id: space.id, mode });

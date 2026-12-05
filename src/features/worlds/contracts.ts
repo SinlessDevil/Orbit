@@ -23,8 +23,10 @@ export interface IdeaSpace {
   updatedAt: string;
   viewport: MapViewport;
   camera: CameraView | null;
-  mode: "map" | "space";
+  /** Shown view: 2D map, 3D space or the world read as a document. */
+  mode: WorldView;
 }
+export type WorldView = "map" | "space" | "document";
 export interface IdeaNode {
   id: string;
   spaceId: string;
@@ -80,7 +82,7 @@ export type WorldCommand =
       id: string;
       viewport?: MapViewport;
       camera?: CameraView;
-      mode?: "map" | "space";
+      mode?: WorldView;
     }
   | {
       type: "node.create";

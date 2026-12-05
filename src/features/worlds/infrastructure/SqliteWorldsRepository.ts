@@ -319,7 +319,7 @@ export function validateWorldBackup(db: DatabaseSync) {
       !root ||
       root.spaceId !== s.id ||
       root.parentId !== null ||
-      !["map", "space"].includes(s.mode) ||
+      !["map", "space", "document"].includes(s.mode) ||
       !z.string().trim().min(1).max(200).safeParse(s.title).success ||
       !viewportSchema.safeParse(JSON.parse(s.viewport)).success ||
       (s.camera !== null &&

@@ -18,7 +18,7 @@ const saved = () =>
   );
 
 s.run(
-  "WORLDS (3D orbit, nodes, rich text, files, links, branches, arrange, drag, map)",
+  "WORLDS (3D orbit, nodes, rich text, files, links, branches, arrange, drag, 2D, document)",
   async () => {
     await s.launch();
     const page = s.page,
@@ -234,10 +234,26 @@ s.run(
     await page.screenshot({
       path: path.join(root, "work", "tested-worlds-3d.png"),
     });
-    // Map mode uses the same positions and hierarchy.
-    await page.getByRole("button", { name: "Карта", exact: true }).click();
+    // 2D mode uses the same positions and hierarchy.
+    await page.getByRole("button", { name: "2D", exact: true }).click();
     await page.locator(".react-flow__node").first().waitFor();
     assert.equal(await page.locator(".react-flow__node").count(), 4);
+    // Document mode reads the same stars as numbered sections with their
+    // texts; a heading opens its star in the panel.
+    await page.getByRole("button", { name: "Документ", exact: true }).click();
+    const doc = page.locator('[data-testid="world-document"]');
+    await doc.waitFor();
+    assert.equal(await doc.locator("section").count(), 3);
+    assert.match(
+      await doc.locator("header").innerText(),
+      /Моя игровая вселенная[\s\S]*Приключение в космосе/,
+    );
+    await doc.locator("section h2 button").first().click();
+    await page.locator(".world-inspector").waitFor();
+    assert.equal((await load()).spaces[0].mode, "document");
+    await page.screenshot({
+      path: path.join(root, "work", "tested-worlds-document.png"),
+    });
     await page.getByRole("button", { name: "3D", exact: true }).click();
     await canvas.waitFor();
   },

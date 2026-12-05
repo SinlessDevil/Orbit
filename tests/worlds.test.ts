@@ -83,6 +83,7 @@ test("Schema migration preserves Tasks; spaces, documents and 3D views survive r
     id: space.id,
     camera: { position: [1, 2, 13], target: [0, 0, 1] },
     viewport: { x: 12, y: 23, zoom: 0.8 },
+    mode: "document",
   });
   store.close();
   store = openTasks(directory);
@@ -96,6 +97,8 @@ test("Schema migration preserves Tasks; spaces, documents and 3D views survive r
     service.load().nodes.find((n) => n.id === child.id)!.document,
     document,
   );
+  // The view a world was left in (here the document) opens again.
+  assert.equal(service.load().spaces[0].mode, "document");
   assert.deepEqual(
     service.load().nodes.find((n) => n.id === child.id)!.position,
     { x: 123, y: -234, z: 345 },

@@ -104,3 +104,63 @@ test("Узел нельзя перенести под себя или своих
     ["l2"],
   );
 });
+
+test("A world reads as a document: numbered sections in tree order, cover image first", async () => {
+  const { worldDocument } =
+    await import("../src/features/worlds/presentation/worldDocument");
+  const at = (n: IdeaNode, createdAt: string) => ({ ...n, createdAt });
+  const nodes = [
+    node("root", null, "Игра"),
+    at(node("b2", "root", "Экономика"), "2"),
+    at(node("b1", "root", "Концепция"), "1"),
+    at(node("l1", "b1", "Аудитория"), "3"),
+    at(node("d1", "l1", "Возраст"), "4"),
+    { ...at(node("l2", "b2", "Монеты"), "5"), coverId: "a2" },
+    node("other", null, "Другой мир"),
+  ];
+  const file = (id: string, nodeId: string, mime: string, name = id) => ({
+    id,
+    nodeId,
+    hash: id.padStart(64, "0"),
+    name,
+    size: 1,
+    mime,
+    hasPreview: true,
+    createdAt: "",
+  });
+  const doc = worldDocument(
+    nodes,
+    [
+      file("a1", "l2", "image/png"),
+      file("a2", "l2", "image/png"),
+      file("a3", "l2", "application/pdf", "rules.pdf"),
+    ],
+    "root",
+  )!;
+  assert.equal(doc.title.node.title, "Игра");
+  assert.deepEqual(
+    doc.sections.map((s) => [s.number, s.node.title, s.depth]),
+    [
+      ["1", "Концепция", 1],
+      ["1.1", "Аудитория", 2],
+      ["1.1.1", "Возраст", 3],
+      ["2", "Экономика", 1],
+      ["2.1", "Монеты", 2],
+    ],
+  );
+  const coins = doc.sections.find((s) => s.node.id === "l2")!;
+  assert.deepEqual(
+    coins.images.map((a) => a.id),
+    ["a2", "a1"],
+  );
+  assert.deepEqual(
+    coins.files.map((a) => a.name),
+    ["rules.pdf"],
+  );
+  // A branch reads on its own; an unknown star has no document.
+  assert.deepEqual(
+    worldDocument(nodes, [], "b1")!.sections.map((s) => s.number),
+    ["1", "1.1"],
+  );
+  assert.equal(worldDocument(nodes, [], "missing"), null);
+});

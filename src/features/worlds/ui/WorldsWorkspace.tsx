@@ -5,10 +5,12 @@ import { useTranslator } from "../../../platform/localization/presentation/Langu
 import { SectionLoading } from "../../../app/presentation/SectionLoading";
 import { NodeInspector } from "./NodeInspector";
 import { WorldsHeader } from "./WorldsHeader";
+import { WorldDocument } from "./WorldDocument";
 import "./worlds.css";
 import "./worlds-inspector.css";
 import "./worlds-space.css";
 import "./worlds-map.css";
+import "./worlds-document.css";
 const Space = lazy(() =>
   import("./SpaceCanvas3D").then((m) => ({ default: m.SpaceCanvas3D })),
 );
@@ -95,6 +97,8 @@ export function WorldsWorkspace() {
                 onCamera={vm.actions.saveCamera}
                 onFallback={() => void vm.actions.setMode("map")}
               />
+            ) : vm.space.mode === "document" ? (
+              <WorldDocument vm={vm} />
             ) : (
               <Map key={vm.space.id + ":" + vm.scope?.id} vm={vm} />
             )}

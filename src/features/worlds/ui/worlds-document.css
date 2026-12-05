@@ -1,0 +1,196 @@
+/* The "Document" view: a world read top to bottom as one page (WorldDocument.tsx).
+   Colors come from the Worlds tokens (worlds.css) and the app scale. */
+.world-document {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  padding: 28px 24px 64px;
+  scroll-behavior: smooth;
+}
+.world-document-page {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 40px 56px 56px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--mat-panel-bg);
+  box-shadow: var(--mat-panel-shadow);
+  color: var(--space-blue-18);
+  line-height: 1.6;
+}
+.world-document-page button {
+  all: unset;
+  cursor: pointer;
+}
+.world-document-page header h1 {
+  margin: 0 0 14px;
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--space-violet-13);
+}
+.world-document-page h1 button:hover,
+.world-document-page h2 button:hover,
+.world-document-page h3 button:hover,
+.world-document-page h4 button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+/* Table of contents: branches and their leaves. */
+.world-document-toc {
+  margin: 28px 0 8px;
+  padding: 18px 22px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--space-tint-04);
+}
+.world-document-toc h2 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.world-document-toc ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  columns: 2;
+  column-gap: 28px;
+}
+.world-document-toc li {
+  break-inside: avoid;
+  padding: 2px 0;
+  font-size: 14px;
+}
+.world-document-toc li[data-depth="2"] {
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--space-blue-16);
+}
+.world-document-toc span,
+.world-document-number {
+  margin-right: 8px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+/* Sections: the heading carries the branch color as a thin bar. */
+.world-document-page section {
+  margin-top: 26px;
+  scroll-margin-top: 16px;
+}
+.world-document-page section[data-depth="1"] {
+  margin-top: 40px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+}
+.world-document-page section h2,
+.world-document-page section h3,
+.world-document-page section h4 {
+  margin: 0 0 8px;
+  padding-left: 12px;
+  border-left: 3px solid var(--planet-color);
+  color: var(--space-violet-13);
+}
+.world-document-page section h2 {
+  font-size: 22px;
+}
+.world-document-page section h3 {
+  font-size: 17px;
+}
+.world-document-page section h4 {
+  font-size: 15px;
+  color: var(--space-blue-18);
+}
+.world-document-page section[data-depth="4"] {
+  margin-left: 18px;
+}
+.world-document-page section.selected h2,
+.world-document-page section.selected h3,
+.world-document-page section.selected h4 {
+  background: var(--space-tint-07);
+}
+.world-document-empty {
+  color: var(--muted);
+}
+/* A star's text, read-only (RichTextView). */
+.world-document .rich-view {
+  font-size: 14.5px;
+}
+.world-document .rich-view p {
+  margin: 0 0 8px;
+}
+.world-document .rich-view ul,
+.world-document .rich-view ol {
+  margin: 0 0 10px;
+  padding-left: 22px;
+}
+.world-document .rich-view li > p {
+  margin: 0 0 2px;
+}
+.world-document .rich-view blockquote {
+  margin: 8px 0;
+  padding: 6px 14px;
+  border-left: 3px solid var(--space-blue-09);
+  color: var(--space-blue-16);
+  background: var(--space-tint-04);
+}
+.world-document .rich-view code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--space-blue-05);
+}
+.world-document .rich-view pre {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--space-blue-03);
+  overflow-x: auto;
+}
+.world-document .rich-view a,
+.world-document .rich-view .rich-view-link {
+  color: var(--space-violet-10);
+}
+.world-document .rich-view-tasks li[data-checked="true"] {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+/* Images under a section: a grid, one image wider. */
+.world-document-images {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 10px 0 6px;
+}
+.world-document-images.single {
+  grid-template-columns: minmax(0, 420px);
+}
+.world-document-images button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 4 / 3;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--space-blue-03);
+  overflow: hidden;
+}
+.world-document-images img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.world-document-images button:hover {
+  border-color: var(--planet-color, var(--space-blue-09));
+}
+.world-document-files {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.world-document-files button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--space-blue-17);
+}
