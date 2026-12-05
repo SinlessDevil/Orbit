@@ -24,6 +24,7 @@ await build({
     "tests/data-removal.test.ts",
     "tests/link-targets.test.ts",
     "tests/world-selectors.test.ts",
+    "tests/welcome-orbit-layout.test.ts",
     "tests/notes.test.ts",
     "tests/notes-markdown.test.ts",
     "tests/note-selectors.test.ts",
@@ -42,6 +43,7 @@ const result = spawnSync(
   [
     "--test",
     "work/test-bundles/world-selectors.test.cjs",
+    "work/test-bundles/welcome-orbit-layout.test.cjs",
     "work/test-bundles/media.test.cjs",
     "work/test-bundles/design.test.cjs",
     "work/test-bundles/design-history.test.cjs",

@@ -66,7 +66,11 @@
   display: flex;
   flex-direction: column;
   /* Deep navy base with weak local color transitions, a few blooming stars
-     and a sparse star tile. Orbits and their stars are SVG (OrbitBackdrop). */
+     and a sparse star tile. Orbits and their stars are SVG (OrbitBackdrop).
+     The color glows are sized in one unit for both axes (measured on a
+     1168 x 868 main area), so they keep their shape at any window aspect
+     instead of stretching with it; only their centers follow the size. */
+  --glow-u: clamp(0.8px, calc(100vw / 1440), 1.8px);
   background:
     radial-gradient(
       circle at 21% 38%,
@@ -86,11 +90,31 @@
       var(--glow-06) 3px,
       transparent 8px
     ),
-    radial-gradient(ellipse 26% 20% at 42% 4%, var(--glow-06), transparent),
-    radial-gradient(ellipse 30% 26% at 70% 30%, var(--glow-02), transparent),
-    radial-gradient(ellipse 14% 18% at 84% 80%, var(--glow-02), transparent),
-    radial-gradient(ellipse 22% 28% at 0 100%, var(--glow-06), transparent),
-    radial-gradient(ellipse 45% 40% at 40% 55%, var(--glow-03), transparent),
+    radial-gradient(
+      calc(304 * var(--glow-u)) calc(174 * var(--glow-u)) at 42% 4%,
+      var(--glow-06),
+      transparent
+    ),
+    radial-gradient(
+      calc(350 * var(--glow-u)) calc(226 * var(--glow-u)) at 70% 30%,
+      var(--glow-02),
+      transparent
+    ),
+    radial-gradient(
+      calc(164 * var(--glow-u)) calc(156 * var(--glow-u)) at 84% 80%,
+      var(--glow-02),
+      transparent
+    ),
+    radial-gradient(
+      calc(257 * var(--glow-u)) calc(243 * var(--glow-u)) at 0 100%,
+      var(--glow-06),
+      transparent
+    ),
+    radial-gradient(
+      calc(526 * var(--glow-u)) calc(347 * var(--glow-u)) at 40% 55%,
+      var(--glow-03),
+      transparent
+    ),
     radial-gradient(
       circle at 18% 22%,
       var(--frost-05) 0 0.8px,

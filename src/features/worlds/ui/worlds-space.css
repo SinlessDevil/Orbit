@@ -9,7 +9,7 @@
   flex-direction: column;
   text-align: center;
   background:
-    radial-gradient(ellipse at 50% 40%, var(--space-tint-05), transparent 65%),
+    radial-gradient(circle at 50% 40%, var(--space-tint-05), transparent 65%),
     var(--space-blue-02);
   padding: 40px;
 }

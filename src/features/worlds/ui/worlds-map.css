@@ -58,7 +58,7 @@
 }
 .world-map-canvas .react-flow {
   background:
-    radial-gradient(ellipse at center, var(--space-tint-03), transparent 70%),
+    radial-gradient(circle at center, var(--space-tint-03), transparent 70%),
     radial-gradient(circle, var(--space-tint-08) 0 1px, transparent 1px);
   background-color: var(--space-blue-02);
   background-size:

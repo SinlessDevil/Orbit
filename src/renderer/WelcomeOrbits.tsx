@@ -2,11 +2,14 @@
 // (Tasks, Notes, Worlds, Design) as linked star nodes with preview images. Not
 // interactive (aria-hidden). Geometry is relative to the screen center,
 // measured on the reference docs/design/orbit/02-welcome.png at 1440px and
-// wider; narrower windows scale the whole scene down (02-welcome-orbits.css).
-import { useId } from "react";
+// wider; smaller windows scale the whole scene down continuously
+// (welcomeOrbitLayout.ts), written straight into CSS variables while the
+// window is resized, without re-rendering.
+import { useId, useLayoutEffect, useRef } from "react";
 import { CheckSquare, FileText, Orbit, PenTool } from "lucide-react";
 import { useTranslator } from "../platform/localization/presentation/LanguageProvider";
 import { arcPath, BloomDefs, OrbitStar } from "./OrbitBackdrop";
+import { welcomeOrbitLayout } from "./welcomeOrbitLayout";
 import mountains from "./assets/orbit/mountains.webp";
 import leaves from "./assets/orbit/leaves.webp";
 import galaxy from "./assets/orbit/galaxy.webp";
@@ -52,8 +55,26 @@ const LINES = [
 export function WelcomeOrbits() {
   const translateText = useTranslator();
   const id = useId().replace(/:/g, "");
+  const root = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const element = root.current;
+    if (!element) return;
+    const fit = () => {
+      const { scale, detail } = welcomeOrbitLayout(
+        element.clientWidth,
+        element.clientHeight,
+      );
+      element.style.setProperty("--orbit-scale", String(scale));
+      element.style.setProperty("--orbit-detail", String(detail));
+      element.toggleAttribute("data-no-detail", detail === 0);
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
   return (
-    <div className="welcome-orbits" aria-hidden="true">
+    <div className="welcome-orbits" aria-hidden="true" ref={root}>
       <div className="welcome-orbits-scene">
         <svg className="welcome-sky" focusable="false">
           <defs>
@@ -143,52 +164,56 @@ export function WelcomeOrbits() {
               stroke={`url(#${id}-crest)`}
               className="orbit-line-glow"
             />
-            <g className="welcome-links">
-              {LINES.map((d) => (
-                <path key={d} d={d} className="constellation-line" />
-              ))}
-              {NODES.map((n) => (
-                <OrbitStar
-                  key={`${n.x},${n.y}`}
-                  x={n.x}
-                  y={n.y}
-                  tone={n.tone}
-                  size={n.size}
-                  glow={n.glow}
-                  bloomId={id}
-                />
-              ))}
+            <g className="welcome-detail">
+              <g className="welcome-links">
+                {LINES.map((d) => (
+                  <path key={d} d={d} className="constellation-line" />
+                ))}
+                {NODES.map((n) => (
+                  <OrbitStar
+                    key={`${n.x},${n.y}`}
+                    x={n.x}
+                    y={n.y}
+                    tone={n.tone}
+                    size={n.size}
+                    glow={n.glow}
+                    bloomId={id}
+                  />
+                ))}
+              </g>
             </g>
           </svg>
         </svg>
-        <span className="orbit-tile tile-tasks">
-          <img src={mountains} alt="" draggable={false} />
-        </span>
-        <span className="orbit-tile tile-space">
-          <img src={leaves} alt="" draggable={false} />
-        </span>
-        <span className="orbit-tile tile-notes">
-          <img src={galaxy} alt="" draggable={false} />
-        </span>
-        <span className="orbit-tile tile-design">
-          <img src={dunes} alt="" draggable={false} />
-        </span>
-        <span className="orbit-chip chip-tasks">
-          <CheckSquare size={16} />
-          {translateText("Задачи")}
-        </span>
-        <span className="orbit-chip chip-space">
-          <Orbit size={16} />
-          {translateText("Миры")}
-        </span>
-        <span className="orbit-chip chip-notes violet">
-          <FileText size={16} />
-          {translateText("Заметки")}
-        </span>
-        <span className="orbit-chip chip-design violet">
-          <PenTool size={16} />
-          {translateText("Дизайн")}
-        </span>
+        <div className="welcome-detail">
+          <span className="orbit-tile tile-tasks">
+            <img src={mountains} alt="" draggable={false} />
+          </span>
+          <span className="orbit-tile tile-space">
+            <img src={leaves} alt="" draggable={false} />
+          </span>
+          <span className="orbit-tile tile-notes">
+            <img src={galaxy} alt="" draggable={false} />
+          </span>
+          <span className="orbit-tile tile-design">
+            <img src={dunes} alt="" draggable={false} />
+          </span>
+          <span className="orbit-chip chip-tasks">
+            <CheckSquare size={16} />
+            {translateText("Задачи")}
+          </span>
+          <span className="orbit-chip chip-space">
+            <Orbit size={16} />
+            {translateText("Миры")}
+          </span>
+          <span className="orbit-chip chip-notes violet">
+            <FileText size={16} />
+            {translateText("Заметки")}
+          </span>
+          <span className="orbit-chip chip-design violet">
+            <PenTool size={16} />
+            {translateText("Дизайн")}
+          </span>
+        </div>
       </div>
     </div>
   );

@@ -8,13 +8,36 @@
   justify-content: center;
   overflow: hidden;
   isolation: isolate;
-  /* Deep navy with weak local color transitions; bright points are SVG. */
+  /* Deep navy with weak local color transitions; bright points are SVG.
+     Glows are sized in one unit for both axes (measured at 1440 x 868), so
+     a wide or tall window moves them apart without flattening them. */
+  --glow-u: clamp(0.8px, calc(100vw / 1440), 1.8px);
   background:
-    radial-gradient(ellipse 18% 20% at 84% 62%, var(--glow-02), transparent),
-    radial-gradient(ellipse 14% 16% at 14% 32%, var(--glow-03), transparent),
-    radial-gradient(ellipse 12% 14% at 72% 14%, var(--glow-03), transparent),
-    radial-gradient(ellipse 30% 30% at 50% 45%, var(--glow-11), transparent),
-    radial-gradient(ellipse 18% 20% at 2% 98%, var(--glow-06), transparent),
+    radial-gradient(
+      calc(259 * var(--glow-u)) calc(174 * var(--glow-u)) at 84% 62%,
+      var(--glow-02),
+      transparent
+    ),
+    radial-gradient(
+      calc(202 * var(--glow-u)) calc(139 * var(--glow-u)) at 14% 32%,
+      var(--glow-03),
+      transparent
+    ),
+    radial-gradient(
+      calc(173 * var(--glow-u)) calc(122 * var(--glow-u)) at 72% 14%,
+      var(--glow-03),
+      transparent
+    ),
+    radial-gradient(
+      calc(432 * var(--glow-u)) calc(260 * var(--glow-u)) at 50% 45%,
+      var(--glow-11),
+      transparent
+    ),
+    radial-gradient(
+      calc(259 * var(--glow-u)) calc(174 * var(--glow-u)) at 2% 98%,
+      var(--glow-06),
+      transparent
+    ),
     var(--gray-01);
 }
 .welcome-content {

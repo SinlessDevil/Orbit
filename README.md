@@ -214,7 +214,7 @@ MyWorkspace/
 │     ├─ AppSidebar.tsx             brand, mode switch, system navigation slot, archive/settings
 │     ├─ BrandMark.tsx              Orbit brand mark (SVG, currentColor)
 │     ├─ OrbitBackdrop.tsx          decorative SVG orbits, stars and bloom (main area, sidebar)
-│     ├─ WelcomeOrbits.tsx          decorative Welcome constellation of the four sections, scaled down below 1440px, hidden below 1120px
+│     ├─ WelcomeOrbits.tsx          decorative Welcome constellation of the four sections; drawn 1:1 from 1440 x 760, scaled continuously by the shorter side below (welcomeOrbitLayout.ts), tiles and chips fade out before they reach the card
 │     ├─ assets/orbit/              local Welcome preview images (cropped from docs/design/orbit)
 │     ├─ WindowTitleBar.tsx         own title strip (drag area); native caption buttons via titleBarOverlay
 │     ├─ WelcomeScreen.tsx          welcome card, decorative orbits, "open boards directly" preference
