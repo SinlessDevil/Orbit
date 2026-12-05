@@ -7,12 +7,12 @@ const root = process.cwd();
 const buildId = new Date().toISOString().replace(/[:.]/g, "-");
 const outDir = path.join(root, "work", "previews", "tasks-view-" + buildId);
 await api.package({ dir: root, outDir, interactive: false });
-const appDir = path.join(outDir, "MyWorkspace-win32-x64");
+const appDir = path.join(outDir, "Orbit-win32-x64");
 fs.writeFileSync(
   path.join(appDir, ".room-home"),
   "Isolated Tasks View preview\n",
 );
-const exe = path.join(appDir, "MyWorkspace.exe");
+const exe = path.join(appDir, "Orbit.exe");
 fs.writeFileSync(
   path.join(root, "work", "latest-tasks-preview.json"),
   JSON.stringify({ exe, dataDir: path.join(appDir, "data") }, null, 2),

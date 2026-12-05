@@ -2,12 +2,12 @@ module.exports = {
   packagerConfig: {
     asar: true,
     icon: "assets/app.ico",
-    executableName: "MyWorkspace",
+    executableName: "Orbit",
     appBundleId: "local.myworkspace.desktop",
     win32metadata: {
-      CompanyName: "MyWorkspace",
-      FileDescription: "Моё рабочее место",
-      ProductName: "MyWorkspace",
+      CompanyName: "Orbit",
+      FileDescription: "Orbit",
+      ProductName: "Orbit",
     },
     ignore: [
       /\.lnk$/,

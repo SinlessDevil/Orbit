@@ -29,6 +29,7 @@ import { useAgentChanges } from "../app/presentation/useAgentChanges";
 import { OrbitBackdrop } from "./OrbitBackdrop";
 import { WelcomeScreen } from "./WelcomeScreen";
 import { WindowTitleBar } from "./WindowTitleBar";
+import { APP_NAME } from "../shared/brand";
 import "@fontsource-variable/inter";
 import "./styles.css";
 
@@ -75,7 +76,7 @@ function App() {
   useAgentChanges("tasks", () => void tasks.reload());
   useEffect(() => {
     document.documentElement.lang = data?.settings.language || "ru";
-    document.title = translateText("Моё рабочее место");
+    document.title = APP_NAME;
   }, [data?.settings.language]);
 
   /** Leaving Design closes its editor, so its unsaved edits are kept first. */
@@ -92,9 +93,7 @@ function App() {
     setPanel("templates");
   };
 
-  const titleBar = (
-    <WindowTitleBar title={translateText("Моё рабочее место")} />
-  );
+  const titleBar = <WindowTitleBar title={APP_NAME} />;
   if (error)
     return (
       <>

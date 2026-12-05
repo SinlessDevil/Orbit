@@ -1,16 +1,16 @@
 ---
 name: workspace-design
-description: Put designs into the user's My Workspace app (Design section, a Figma-like .fig editor) through the my-workspace MCP tools — boards of screens and asset sheets built from images into a .fig and imported, existing .fig files imported, designs listed, renamed and archived. Use when the user asks to "собери окна/экраны в фигме", lay out screenshots or mockups as a design board, or bring a .fig into the app.
+description: Put designs into the user's Orbit app (formerly My Workspace) (Design section, a Figma-like .fig editor) through the my-workspace MCP tools — boards of screens and asset sheets built from images into a .fig and imported, existing .fig files imported, designs listed, renamed and archived. Use when the user asks to "собери окна/экраны в фигме", lay out screenshots or mockups as a design board, or bring a .fig into the app.
 ---
 
-# Design in My Workspace
+# Design in Orbit
 
 Designs are `.fig` documents opened in the app's built-in editor (open source, Figma format). Through MCP an agent can **list**, **import**, **rename** and **archive** designs, and **read and change the layers** of a design with the editor's own tools (`design_inspect`, `design_edit`): the app opens the design in its Design section, runs the calls there and keeps the edits as a new version. A whole new board is still faster to build as a `.fig` and import (sections 1–2).
 
 ## 0. Before anything
 
 1. `workspace_overview` / `design_list` — what designs exist.
-2. App not running → ask the user to open My Workspace; access off → Settings → Agents (MCP).
+2. App not running → ask the user to open Orbit; access off → Settings → Agents (MCP).
 
 ## 1. A board of screens from images (the usual request)
 

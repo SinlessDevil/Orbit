@@ -1,6 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import { useTranslator } from "../platform/localization/presentation/LanguageProvider";
 import { BrandMark } from "./BrandMark";
+import { APP_NAME } from "../shared/brand";
 import { LanguageSelect } from "./i18n";
 import { WelcomeOrbits } from "./WelcomeOrbits";
 
@@ -27,7 +28,7 @@ export function WelcomeScreen({
         <div className="eyebrow">
           {translateText("ПРОСТРАНСТВО ДЛЯ ВАШИХ ИДЕЙ")}
         </div>
-        <h1>{translateText("Моё рабочее место")}</h1>
+        <h1>{APP_NAME}</h1>
         <p>
           {translateText("Собрать мысли. Навести порядок. Довести до конца.")}
         </p>

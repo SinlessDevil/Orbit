@@ -55,7 +55,7 @@ export function createAgentAccess(deps: {
     name: "workspace_overview",
     title: "Workspace overview",
     description:
-      "Start here. Shows what My Workspace holds: the interface language, boards (Tasks), worlds of ideas (Worlds), notes and designs, with ids and sizes. Then use the section tools to read or change them.",
+      "Start here. Shows what Orbit (the user's workspace app) holds: the interface language, boards (Tasks), worlds of ideas (Worlds), notes and designs, with ids and sizes. Then use the section tools to read or change them.",
     input: z.object({}),
     readOnly: true,
     run: () => {

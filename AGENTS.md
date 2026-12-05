@@ -1,4 +1,6 @@
-# My Workspace development rules
+# Orbit development rules
+
+Orbit is the app formerly called My Workspace: the repository (`A:\MyWorkspace`), the data folder and internal identifiers (`MYWORKSPACE_DATA_DIR`, `window.workspace`, the `my-workspace` MCP server, the Electron app name and the backup manifest) keep the old name on purpose. The visible name comes from `src/shared/brand.ts`.
 
 These instructions apply to the entire repository. Read `README.md` before making changes and `docs/FEATURES.md` for feature status. The README describes the actual architecture and its intended evolution; this file defines working rules. Direct user instructions take precedence.
 

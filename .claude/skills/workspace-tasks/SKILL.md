@@ -1,16 +1,16 @@
 ---
 name: workspace-tasks
-description: Turn an idea, plan, project or to-do list into Kanban boards in the user's My Workspace app (Tasks section) through the my-workspace MCP tools — create boards, lists, cards with descriptions, checklists, labels and due dates in one call; read, edit, move, tick and archive them. Use whenever the user asks to plan, decompose, break down, schedule or track work "in tasks", "on a board", "в тасках", "на доске", or to change cards that already exist.
+description: Turn an idea, plan, project or to-do list into Kanban boards in the user's Orbit app (formerly My Workspace) (Tasks section) through the my-workspace MCP tools — create boards, lists, cards with descriptions, checklists, labels and due dates in one call; read, edit, move, tick and archive them. Use whenever the user asks to plan, decompose, break down, schedule or track work "in tasks", "on a board", "в тасках", "на доске", or to change cards that already exist.
 ---
 
-# Tasks in My Workspace: plans as boards
+# Tasks in Orbit: plans as boards
 
 You work on the user's real data in the running app through MCP (`my-workspace` server). Everything you create appears in the app window at once. The user works alone and makes most of the content through you, then edits it by hand — so the result must be clean, consistent and ready to use, not a draft.
 
 ## 0. Before anything
 
 1. Call `workspace_overview`. It gives the interface `language` (write every title, description and label in it unless the user says otherwise) and the boards with their ids.
-2. If a tool answers that **My Workspace is not running**, tell the user to open the app and stop. Never start it yourself. If it says **agent access is turned off**, tell the user to turn it on in Settings → Agents (MCP).
+2. If a tool answers that **Orbit is not running** (older bridges say My Workspace), tell the user to open the app and stop. Never start it yourself. If it says **agent access is turned off**, tell the user to turn it on in Settings → Agents (MCP).
 3. Decide where the work goes:
    - The user names a board, or one clearly matches the topic → use it (`tasks_get_board` first).
    - A new project or topic → a **new board** named after the project (`Игра «Остров»`, not `Задачи` or `Новая доска`).

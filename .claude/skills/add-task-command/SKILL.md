@@ -1,6 +1,6 @@
 ---
 name: add-task-command
-description: Add or change a Tasks command (boards, lists, cards, checklists, labels, comments, attachments, settings) in My Workspace following the layered architecture, with invariant tests and RU/EN strings. Use whenever a Tasks feature needs new persisted behaviour.
+description: Add or change a Tasks command (boards, lists, cards, checklists, labels, comments, attachments, settings) in Orbit (formerly My Workspace) following the layered architecture, with invariant tests and RU/EN strings. Use whenever a Tasks feature needs new persisted behaviour.
 ---
 
 # Add or change a Tasks command

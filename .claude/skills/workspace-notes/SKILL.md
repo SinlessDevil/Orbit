@@ -1,16 +1,16 @@
 ---
 name: workspace-notes
-description: Write, import and organize notes in the user's My Workspace app (Notes section) through the my-workspace MCP tools — notes as Markdown with checklists, labels, colors, pins and [[links]] to other notes, cards, stars and designs; find, edit and archive them. Use when the user asks to note down, save, copy or move notes (from Google Keep, a chat, a document), to summarize something "в заметки", or to change existing notes.
+description: Write, import and organize notes in the user's Orbit app (formerly My Workspace) (Notes section) through the my-workspace MCP tools — notes as Markdown with checklists, labels, colors, pins and [[links]] to other notes, cards, stars and designs; find, edit and archive them. Use when the user asks to note down, save, copy or move notes (from Google Keep, a chat, a document), to summarize something "в заметки", or to change existing notes.
 ---
 
-# Notes in My Workspace
+# Notes in Orbit
 
 Notes are standalone documents (like Google Keep): a title, rich text, checklists inside the text, labels, a color, a pin. You work on the user's real data through MCP; changes appear in the app at once.
 
 ## 0. Before anything
 
 1. `workspace_overview` → interface `language`, the note count, pinned notes and existing **labels**. Reuse existing labels (same meaning, any case) instead of inventing near-duplicates.
-2. App not running → ask the user to open My Workspace; access off → Settings → Agents (MCP).
+2. App not running → ask the user to open Orbit; access off → Settings → Agents (MCP).
 3. Before creating, check for an existing note with the same topic: `notes_list { query }`. Update it instead of making a duplicate when the user means the same note.
 
 ## 1. One note = one topic

@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useTranslator } from "../platform/localization/presentation/LanguageProvider";
 import { BrandMark } from "./BrandMark";
+import { APP_NAME } from "../shared/brand";
 import { SidebarOrbit } from "./OrbitBackdrop";
 import { useSidebarWidth } from "./useSidebarWidth";
 
@@ -53,7 +54,7 @@ export function AppSidebar({
         <span className="brand-mark">
           <BrandMark size={36} />
         </span>
-        <span>{translateText("Моё пространство")}</span>
+        <span>{APP_NAME}</span>
       </button>
       <nav
         className="workspace-mode-nav"

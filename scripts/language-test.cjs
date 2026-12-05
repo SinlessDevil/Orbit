@@ -63,7 +63,9 @@ const launch = () =>
     });
     await language.press("Enter");
     await page
-      .getByRole("heading", { name: "My Workspace", exact: true })
+      .getByText("Gather your thoughts. Get organized. Get things done.", {
+        exact: true,
+      })
       .waitFor();
     assert.equal(await page.locator("html").getAttribute("lang"), "en");
     await app.evaluate(({ ipcMain }) => {
@@ -100,12 +102,16 @@ const launch = () =>
     await pendingLanguage.press("Home");
     await pendingLanguage.press(" ");
     await page
-      .getByRole("heading", { name: "Моё рабочее место", exact: true })
+      .getByText("Собрать мысли. Навести порядок. Довести до конца.", {
+        exact: true,
+      })
       .waitFor();
     await language.press("e");
     await language.press("Enter");
     await page
-      .getByRole("heading", { name: "My Workspace", exact: true })
+      .getByText("Gather your thoughts. Get organized. Get things done.", {
+        exact: true,
+      })
       .waitFor();
     await page
       .getByRole("button", { name: "Get started", exact: true })
@@ -221,7 +227,9 @@ const launch = () =>
     app = await launch();
     page = await app.firstWindow();
     await page
-      .getByRole("heading", { name: "My Workspace", exact: true })
+      .getByText("Gather your thoughts. Get organized. Get things done.", {
+        exact: true,
+      })
       .waitFor();
     assert.equal(
       await page
@@ -236,7 +244,9 @@ const launch = () =>
     await persisted.press("Home");
     await persisted.press("Tab");
     await page
-      .getByRole("heading", { name: "Моё рабочее место", exact: true })
+      .getByText("Собрать мысли. Навести порядок. Довести до конца.", {
+        exact: true,
+      })
       .waitFor();
     assert.equal(
       (await page.evaluate(() => window.workspace.load())).cards[0].title,

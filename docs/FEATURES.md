@@ -2,7 +2,7 @@
 
 ## Implemented and verified
 
-My Workspace is a local Windows application with separate Tasks, Notes, Worlds and Design modes, a Russian/English interface, and the existing **My Workspace** desktop shortcut.
+Orbit (formerly My Workspace) is a local Windows application with separate Tasks, Notes, Worlds and Design modes, a Russian/English interface, and the **Orbit** desktop shortcut.
 
 | Area | Capabilities | Verification |
 | --- | --- | --- |

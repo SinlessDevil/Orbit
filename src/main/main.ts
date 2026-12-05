@@ -47,10 +47,13 @@ import {
   stageRestore,
   writeBackupArchive,
 } from "../platform/backup/main/backupArchive";
+import { APP_NAME } from "../shared/brand";
 
 const DATA = resolveDataDir();
 app.commandLine.appendSwitch("lang", localeFor(startupLanguage(DATA)));
 fs.mkdirSync(path.join(DATA, "runtime"), { recursive: true });
+// Internal name (kept as before the rename to Orbit); paths below are set
+// explicitly, so it decides no folder. The visible name is APP_NAME.
 app.setName("MyWorkspace");
 app.setPath("userData", path.join(DATA, "runtime"));
 app.setPath("sessionData", path.join(DATA, "runtime", "session"));
@@ -169,7 +172,7 @@ function registerIpc() {
     files: () => modules.files,
     window,
     t,
-    onSettingsChanged: () => win()?.setTitle(t("Моё рабочее место")),
+    onSettingsChanged: () => win()?.setTitle(APP_NAME),
   });
   registerShellIpc({
     guard,
@@ -266,7 +269,7 @@ if (!app.requestSingleInstanceLock()) {
       registerProtocols();
       registerIpc();
       mainWindow = createMainWindow({
-        title: t("Моё рабочее место"),
+        title: APP_NAME,
         preloadDir: __dirname,
         isIdle: () => guard.state.active === 0,
         log,

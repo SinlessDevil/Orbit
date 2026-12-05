@@ -1,6 +1,6 @@
 ---
 name: mockup-to-ui
-description: Turn a mockup or reference image (e.g. docs/design/orbit/*.png, an AI-generated concept, a screenshot the user pastes) into My Workspace UI by measuring colors, mapping them to tokens, implementing with the glass recipe and comparing side by side. Use when the user asks to match a design, mockup, reference or "make it look like this picture".
+description: Turn a mockup or reference image (e.g. docs/design/orbit/*.png, an AI-generated concept, a screenshot the user pastes) into Orbit UI by measuring colors, mapping them to tokens, implementing with the glass recipe and comparing side by side. Use when the user asks to match a design, mockup, reference or "make it look like this picture".
 ---
 
 # Mockup → UI

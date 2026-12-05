@@ -70,7 +70,7 @@ export function createDesignEditorAgent(deps: {
           pending.delete(id);
           reject(
             new Error(
-              "Окно приложения не ответило вовремя. Проверьте, что My Workspace открыт и макет открывается.",
+              "Окно приложения не ответило вовремя. Проверьте, что Orbit открыт и макет открывается.",
             ),
           );
         }, deps.timeoutMs ?? AGENT_REQUEST_TIMEOUT);

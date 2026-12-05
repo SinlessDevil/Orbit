@@ -167,7 +167,7 @@ async function mockDialog(paths) {
     await page.getByText("Экспортировано заметок", { exact: false }).waitFor();
     const folder = fs
       .readdirSync(exportDir)
-      .find((n) => n.startsWith("MyWorkspace notes"));
+      .find((n) => n.startsWith("Orbit notes"));
     const exported = fs.readdirSync(path.join(exportDir, folder));
     assert.ok(exported.includes("План.md"), exported.join(", "));
     const retroMd = fs.readFileSync(

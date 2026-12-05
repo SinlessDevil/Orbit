@@ -192,7 +192,7 @@ export async function stageRestore(
     ![1, 2].includes(manifest.format) ||
     manifest.application !== "MyWorkspace"
   )
-    throw new Error(t("Это не резервная копия MyWorkspace."));
+    throw new Error(t("Это не резервная копия Orbit."));
   const dbPath = path.join(stage, "workspace.sqlite");
   const probe = new DatabaseSync(dbPath, { readOnly: true });
   try {

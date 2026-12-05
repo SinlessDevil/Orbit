@@ -1,4 +1,4 @@
-// MCP server of My Workspace for agents (Claude Code, Codex, ...): started by
+// MCP server of Orbit (formerly My Workspace) for agents (Claude Code, Codex, ...): started by
 // the agent over stdio (see .mcp.json), it forwards tool calls to the running
 // app, which serves its sections' tools on this computer only
 // (src/platform/agents/main/agentServer.ts; port and token in
@@ -19,9 +19,9 @@ const {
 
 const PROTOCOL = 1;
 const CLOSED =
-  "My Workspace is not running. Ask the user to open the My Workspace app, then try again.";
+  "Orbit (the My Workspace app) is not running. Ask the user to open Orbit, then try again.";
 const DISABLED =
-  "Agent access is turned off in My Workspace (Settings → Agents (MCP)). Ask the user to turn it on.";
+  "Agent access is turned off in Orbit (Settings → Agents (MCP)). Ask the user to turn it on.";
 
 function projectRoot() {
   let dir = path.resolve(__dirname, "..");
@@ -117,11 +117,11 @@ const server = new Server(
   {
     capabilities: { tools: {} },
     instructions: [
-      "Tools for My Workspace, the user's local app with four sections: Tasks (Kanban boards), Notes, Worlds (ideas as constellations of stars) and Design (Figma-like .fig documents).",
+      "Tools for Orbit (formerly My Workspace), the user's local app with four sections: Tasks (Kanban boards), Notes, Worlds (ideas as constellations of stars) and Design (Figma-like .fig documents).",
       "Start with workspace_overview to see what exists and the interface language; write new content in that language unless the user asks otherwise.",
       "Before creating or changing anything in a section, read its guide with workspace_guide and follow it.",
       "Find ids with the list tools, read before changing, and refer to items by id. Deleting means archiving: nothing is removed for good.",
-      "If a tool says the app is not running, ask the user to open My Workspace; do not try to start it yourself.",
+      "If a tool says the app is not running, ask the user to open Orbit; do not try to start it yourself.",
     ].join(" "),
   },
 );
@@ -139,7 +139,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
         name: "workspace_overview",
         title: "Workspace overview",
         description:
-          "Shows what My Workspace holds. The app has not served its tools yet: open it once to list them all.",
+          "Shows what Orbit holds. The app has not served its tools yet: open it once to list them all.",
         inputSchema: { type: "object", properties: {} },
         annotations: { readOnlyHint: true },
       },

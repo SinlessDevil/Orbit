@@ -1,16 +1,16 @@
 ---
 name: workspace-worlds
-description: Decompose an idea (a game, a product, a story, a plan) into a world of stars in the user's My Workspace app (Worlds / Созвездия section) through the my-workspace MCP tools — the main star, branches, leaves with readable texts, colors and cross links, created in one call and laid out automatically; read, extend, edit and link existing worlds. Use when the user says "разложи / декомпозируй идею в созвездии", "сделай мир", "добавь ветку", or asks to think an idea through visually.
+description: Decompose an idea (a game, a product, a story, a plan) into a world of stars in the user's Orbit app (formerly My Workspace) (Worlds / Созвездия section) through the my-workspace MCP tools — the main star, branches, leaves with readable texts, colors and cross links, created in one call and laid out automatically; read, extend, edit and link existing worlds. Use when the user says "разложи / декомпозируй идею в созвездии", "сделай мир", "добавь ветку", or asks to think an idea through visually.
 ---
 
-# Worlds in My Workspace: an idea as a constellation
+# Worlds in Orbit: an idea as a constellation
 
 A **world** is one idea seen as a constellation: the **main star** (the idea itself) in the center, **branches** (big areas of the idea) around it, **leaves** (concrete ideas, mechanics, questions) on the branches, and extra **links** between stars that depend on each other. The user reads it in 3D or as a map, opens a star and reads its text. So every star must be worth opening: a clear title and a text that explains it.
 
 ## 0. Before anything
 
 1. `workspace_overview` → the interface `language` and the existing worlds.
-2. App not running → ask the user to open My Workspace; access off → Settings → Agents (MCP).
+2. App not running → ask the user to open Orbit; access off → Settings → Agents (MCP).
 3. A new idea → a **new world** (never mix two ideas in one world). The same idea already has a world → read it with `worlds_get` and extend it with `worlds_add_stars` instead of making a second one.
 4. If the source is a document, read all of it first and keep the user's terms, names and decisions. Where the source is unsure or silent, you may propose — but mark proposals as such in the text (`Предложение:`), don't present them as the user's decisions.
 

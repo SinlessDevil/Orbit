@@ -1,12 +1,12 @@
 ---
 name: ui-preview
-description: Produce a UI mockup the user can open inside My Workspace's HTML preview (attach a self-contained .html to a card or idea), or capture screenshots of the app itself. Use when the user wants to see a generated design, screen or component, or to compare the app before and after a visual change.
+description: Produce a UI mockup the user can open inside Orbit's HTML preview (attach a self-contained .html to a card or idea), or capture screenshots of the app itself. Use when the user wants to see a generated design, screen or component, or to compare the app before and after a visual change.
 ---
 
 # UI previews
 
 ## A. Mockup for the in-app preview
-My Workspace previews `.html` attachments offline in a sandbox (`room-preview://`, CSP `default-src 'none'`, `sandbox="allow-scripts"`).
+Orbit previews `.html` attachments offline in a sandbox (`room-preview://`, CSP `default-src 'none'`, `sandbox="allow-scripts"`).
 
 Write **one self-contained file**:
 - all CSS in `<style>`, all JS in inline `<script>`;

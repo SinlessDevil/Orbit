@@ -39,8 +39,8 @@ test("Обе локали сохраняются, старые данные не
   store.close();
 });
 test("Системные сообщения и старые события переводятся без изменения пользовательского текста", () => {
-  assert.equal(translate("en", "Моё рабочее место"), "My Workspace");
-  assert.equal(translate("ru", "Моё рабочее место"), "Моё рабочее место");
+  assert.equal(translate("en", "Копия Orbit"), "Orbit backup");
+  assert.equal(translate("ru", "Копия Orbit"), "Копия Orbit");
   assert.equal(
     translate("en", "Файлов: {0}. На них ничего не ссылается", { "0": "2" }),
     "Files: 2. Nothing refers to them",

@@ -1,9 +1,9 @@
 {
   "name": "my-workspace",
-  "productName": "MyWorkspace",
+  "productName": "Orbit",
   "version": "0.2.0",
   "description": "Личное рабочее пространство с локальными досками и карточками",
-  "author": "MyWorkspace",
+  "author": "Orbit",
   "license": "UNLICENSED",
   "private": true,
   "main": "dist-electron/main.cjs",

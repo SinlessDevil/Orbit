@@ -4,7 +4,7 @@ const path = require("node:path");
 const root = path.resolve(__dirname, ".."),
   exe =
     process.env.ROOM_TEST_EXE ||
-    path.join(root, "out", "MyWorkspace-win32-x64", "MyWorkspace.exe");
+    path.join(root, "out", "Orbit-win32-x64", "Orbit.exe");
 const dataDir = path.join(root, "work", "packaged-test-" + Date.now());
 require("./helpers/cleanup.cjs").removeOnPass(dataDir);
 const launch = () =>

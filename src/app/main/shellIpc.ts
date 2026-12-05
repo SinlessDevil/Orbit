@@ -106,9 +106,9 @@ export function registerShellIpc(deps: {
       title: t("Сохранить резервную копию"),
       defaultPath: path.join(
         folder,
-        "MyWorkspace-" + new Date().toISOString().slice(0, 10) + ".room.zip",
+        "Orbit-" + new Date().toISOString().slice(0, 10) + ".room.zip",
       ),
-      filters: [{ name: t("Копия MyWorkspace"), extensions: ["zip"] }],
+      filters: [{ name: t("Копия Orbit"), extensions: ["zip"] }],
     });
     if (result.canceled || !result.filePath) return null;
     await deps.writeBackup(result.filePath);
@@ -118,7 +118,7 @@ export function registerShellIpc(deps: {
     const result = await dialog.showOpenDialog(deps.window(), {
       title: t("Восстановить из резервной копии"),
       properties: ["openFile"],
-      filters: [{ name: t("Копия MyWorkspace"), extensions: ["zip"] }],
+      filters: [{ name: t("Копия Orbit"), extensions: ["zip"] }],
     });
     if (result.canceled) return false;
     const confirm = await dialog.showMessageBox(deps.window(), {

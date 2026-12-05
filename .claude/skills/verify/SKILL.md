@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Choose and run the right checks for a change in My Workspace (build, unit tests, Electron scenarios, screenshots, packaged EXE) and report what was and was not verified. Use before saying a task is done, before committing, or when the user asks to test or rebuild the exe.
+description: Choose and run the right checks for a change in Orbit (formerly My Workspace) (build, unit tests, Electron scenarios, screenshots, packaged EXE) and report what was and was not verified. Use before saying a task is done, before committing, or when the user asks to test or rebuild the exe.
 ---
 
 # Verify a change
@@ -35,11 +35,11 @@ A UI scenario that fails once and passes on rerun is not "flaky" by default: rer
 New scenarios build on `scripts/helpers/app.cjs` (launch on isolated data, dialogs, close handshake, memory) and its section helpers (`tasks.cjs`, `design.cjs`).
 
 ## 3. Rebuilding the EXE
-1. `Get-Process MyWorkspace` must return nothing. If the app is running, ask the user to close it — never kill it.
+1. `Get-Process Orbit` must return nothing (before the rename the process was `MyWorkspace`). If the app is running, ask the user to close it — never kill it.
 2. Never `cd` into `out/` (a shell inside it locks the folder).
 3. `npm run package`, then on the packaged build:
    - `node scripts/packaged-test.cjs`
-   - `ROOM_TEST_EXE=<abs path to out/MyWorkspace-win32-x64/MyWorkspace.exe> node scripts/worlds-test.cjs` (also accepted by language and preview tests)
+   - `ROOM_TEST_EXE=<abs path to out/Orbit-win32-x64/Orbit.exe> node scripts/worlds-test.cjs` (also accepted by language and preview tests)
 
 ## 4. Report
 State exactly which commands ran and passed, which were skipped and why, and whether the EXE was rebuilt. A successful build does not update the user's EXE.

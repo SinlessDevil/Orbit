@@ -31,7 +31,7 @@ export async function writeMarkdownExport(
 ) {
   const folder = freshFolder(
     parent,
-    "MyWorkspace notes " + new Date().toISOString().slice(0, 10),
+    "Orbit notes " + new Date().toISOString().slice(0, 10),
   );
   await fsp.mkdir(folder, { recursive: true });
   for (const f of exported.files) {

@@ -1,4 +1,6 @@
-# My Workspace — 0.2.0
+# Orbit — 0.2.0
+
+Orbit (formerly My Workspace) is the app's name since 0.2.0; the repository, the data folder and internal identifiers keep the old one.
 
 A personal Windows desktop application. Boards, cards, and attachments are stored on this computer. The working project is located at `A:\MyWorkspace`.
 
@@ -12,7 +14,7 @@ The application uses **TypeScript**, which adds checked types to JavaScript; it 
 
 ## Launch
 
-Open **My Workspace** on the desktop, or run `out\MyWorkspace-win32-x64\MyWorkspace.exe`. Windows `.lnk` shortcuts are local files excluded from Git; removing them from version control does not remove the installed desktop shortcut.
+Open **Orbit** on the desktop, or run `out\Orbit-win32-x64\Orbit.exe`. Windows `.lnk` shortcuts are local files excluded from Git; removing them from version control does not remove the installed desktop shortcut.
 
 1. Choose Russian or English on the welcome screen and click **Get started**.
 2. In **Tasks**, create a board, add cards to its lists, and open a card for text, checklists and attachments.
