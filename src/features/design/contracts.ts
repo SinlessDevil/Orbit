@@ -62,6 +62,19 @@ export interface DesignAgentRequest {
 /** The window's answer: each call's result in order, or the error. */
 export type DesignAgentReply =
   { id: string; results: unknown[] } | { id: string; error: string };
+/** A small copy of an image the editor shows at a distance, asked for by the
+ *  SHA-256 of the image's bytes and the copy's longest edge. */
+export interface DesignImagePreviewKey {
+  hash: string;
+  edge: number;
+}
+export interface DesignImagePreview {
+  /** The copy as the editor encoded it (WebP or PNG). */
+  bytes: Uint8Array;
+  /** The size of the original image. */
+  originalWidth: number;
+  originalHeight: number;
+}
 export interface DesignClient {
   load(): Promise<DesignSnapshot>;
   execute(command: DesignCommand): Promise<DesignSnapshot>;
@@ -83,6 +96,13 @@ export interface DesignClient {
   onAgentRequest(callback: (request: DesignAgentRequest) => void): () => void;
   /** Answers an agent request. */
   agentReply(reply: DesignAgentReply): Promise<void>;
+  /** A kept copy of an image for the editor; null if there is none yet. */
+  imagePreview(key: DesignImagePreviewKey): Promise<DesignImagePreview | null>;
+  /** Keeps a copy the editor made, for the next opening (a cache). */
+  keepImagePreview(
+    key: DesignImagePreviewKey,
+    preview: DesignImagePreview,
+  ): Promise<void>;
 }
 declare global {
   interface Window {

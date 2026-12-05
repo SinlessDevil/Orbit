@@ -71,6 +71,10 @@ export function useDesignEditor({
     let cancelled = false;
     const current = createDesignFrame(() => iframe.contentWindow, {
       onSave: keep,
+      // Image copies kept between openings; the app validates them.
+      onImagePreview: (hash, edge) => client.imagePreview({ hash, edge }),
+      onKeepImagePreview: (hash, edge, preview) =>
+        client.keepImagePreview({ hash, edge }, preview),
       onEdited: (value) => {
         edited.current = value;
         setUnsaved(value);

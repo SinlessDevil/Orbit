@@ -14,6 +14,7 @@ import { applyPanels } from "./panels.mjs";
 import { applyPrototype } from "./prototype.mjs";
 import { applyAgents } from "./agents.mjs";
 import { applyTiles, applyPreviewQueue } from "./tiles.mjs";
+import { applyPreviewCache } from "./previewCache.mjs";
 
 /**
  * Applies every change to the checkout at `root`. Throws on the first missing
@@ -30,5 +31,6 @@ export function applyChanges(root, options = {}) {
   applyAgents(ed);
   applyTiles(ed);
   applyPreviewQueue(ed);
+  applyPreviewCache(ed);
   return ed.failures;
 }

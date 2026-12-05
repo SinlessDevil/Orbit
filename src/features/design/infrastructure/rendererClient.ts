@@ -13,5 +13,7 @@ export function createDesignClient(bridge: DesignClient): DesignClient {
     editorAvailable: () => bridge.editorAvailable(),
     onAgentRequest: (callback) => bridge.onAgentRequest(callback),
     agentReply: (reply) => bridge.agentReply(reply),
+    imagePreview: (key) => bridge.imagePreview(key),
+    keepImagePreview: (key, preview) => bridge.keepImagePreview(key, preview),
   };
 }

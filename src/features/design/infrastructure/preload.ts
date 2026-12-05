@@ -21,6 +21,9 @@ export function exposeDesign() {
       };
     },
     agentReply: (reply) => ipcRenderer.invoke("design:agent-reply", reply),
+    imagePreview: (key) => ipcRenderer.invoke("design:image-preview", key),
+    keepImagePreview: (key, preview) =>
+      ipcRenderer.invoke("design:keep-image-preview", key, preview),
   };
   contextBridge.exposeInMainWorld("design", Object.freeze(api));
 }

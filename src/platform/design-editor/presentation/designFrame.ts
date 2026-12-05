@@ -1,8 +1,9 @@
 // Page side of the bundled editor's embed protocol. The
 // editor runs in an iframe on room-design://editor and talks to our page with
 // postMessage: we ask it to connect, open a .fig, export the open one and run
-// one of its tools on it (agents); it asks us to save a .fig (Ctrl+S) and
-// tells us when edits are unsaved.
+// one of its tools on it (agents); it asks us to save a .fig (Ctrl+S), for
+// the image copies kept between openings and to keep new ones, and tells us
+// when edits are unsaved.
 export const DESIGN_EDITOR_ORIGIN = "room-design://editor";
 /** The editor's address: it answers only the page origin it was given and
  *  shows the app's interface language. */
@@ -21,16 +22,33 @@ type Message = {
   openpencil?: unknown;
   id?: unknown;
   method?: unknown;
-  params?: { file?: unknown } | null;
+  params?: Record<string, unknown> | null;
   reply?: unknown;
   result?: { file?: unknown } | null;
   error?: unknown;
   event?: unknown;
   data?: { edited?: unknown } | null;
 };
+/** An image copy the editor shows at a distance (see DesignImagePreview). */
+export interface DesignFramePreview {
+  bytes: Uint8Array;
+  originalWidth: number;
+  originalHeight: number;
+}
 export interface DesignFrameHandlers {
   /** The user saved in the editor (Ctrl+S); resolve once the file is kept. */
   onSave(bytes: Uint8Array): Promise<void>;
+  /** A kept copy of the image with this SHA-256 and edge, or null. */
+  onImagePreview?(
+    hash: string,
+    edge: number,
+  ): Promise<DesignFramePreview | null>;
+  /** Keeps a copy the editor made. */
+  onKeepImagePreview?(
+    hash: string,
+    edge: number,
+    preview: DesignFramePreview,
+  ): Promise<void>;
   /** The open document has, or no longer has, unsaved edits. */
   onEdited(edited: boolean): void;
 }
@@ -96,24 +114,44 @@ export function createDesignFrame(
       else request?.resolve(m.result);
     } else if (m.event === "edited" && typeof m.data?.edited === "boolean")
       handlers.onEdited(m.data.edited);
-    else if (typeof m.id === "string" && m.method === "save") {
-      const id = m.id,
-        file = m.params?.file;
-      if (!(file instanceof Blob))
-        return post({ reply: id, error: "save got bad arguments" });
-      void file
-        .arrayBuffer()
-        .then((buffer) => handlers.onSave(new Uint8Array(buffer)))
-        .then(
-          () => post({ reply: id, result: {} }),
-          (error: unknown) =>
-            post({
-              reply: id,
-              error: error instanceof Error ? error.message : String(error),
-            }),
-        );
-    } else if (typeof m.id === "string")
-      post({ reply: m.id, error: String(m.method) + " is not available" });
+    else if (typeof m.id === "string") {
+      const work = answer(String(m.method), m.params ?? {});
+      const id = m.id;
+      if (!work)
+        return post({ reply: id, error: m.method + " is not available" });
+      void work.then(
+        (result) => post({ reply: id, result }),
+        (error: unknown) =>
+          post({
+            reply: id,
+            error: error instanceof Error ? error.message : String(error),
+          }),
+      );
+    }
+  };
+  /** The editor's requests we answer; null for one we do not. */
+  const answer = (
+    method: string,
+    params: Record<string, unknown>,
+  ): Promise<object> | null => {
+    const { file, hash, edge, preview } = params;
+    if (method === "save")
+      return file instanceof Blob
+        ? file
+            .arrayBuffer()
+            .then((buffer) => handlers.onSave(new Uint8Array(buffer)))
+            .then(() => ({}))
+        : Promise.reject(new Error("save got bad arguments"));
+    if (typeof hash !== "string" || typeof edge !== "number") return null;
+    if (method === "imagePreview" && handlers.onImagePreview)
+      return handlers
+        .onImagePreview(hash, edge)
+        .then((kept) => ({ preview: kept }));
+    if (method === "keepImagePreview" && handlers.onKeepImagePreview)
+      return handlers
+        .onKeepImagePreview(hash, edge, preview as DesignFramePreview)
+        .then(() => ({}));
+    return null;
   };
   host.addEventListener("message", onMessage);
   return {

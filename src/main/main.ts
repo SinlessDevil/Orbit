@@ -28,6 +28,7 @@ import { createTasksService } from "../features/tasks/infrastructure/createTasks
 import { registerTasksIpc } from "../features/tasks/infrastructure/registerIpc";
 import { registerWorldIpc } from "../features/worlds/infrastructure/registerIpc";
 import { registerDesignIpc } from "../features/design/infrastructure/registerIpc";
+import { createImagePreviewCache } from "../features/design/infrastructure/imagePreviewCache";
 import { createDesignEditorAgent } from "../features/design/infrastructure/editorAgent";
 import { registerNotesIpc } from "../features/notes/infrastructure/registerIpc";
 import {
@@ -156,6 +157,11 @@ function registerIpc() {
     t,
     () => path.join(designEditorDir(), "index.html"),
     designAgent,
+    createImagePreviewCache(
+      path.join(DATA, "runtime", "design-image-previews"),
+      undefined,
+      log,
+    ),
   );
   registerTasksIpc({
     register: guard.handle,
