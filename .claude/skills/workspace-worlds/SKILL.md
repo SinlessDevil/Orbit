@@ -82,6 +82,13 @@ Example (fragment):
 }
 ```
 
+## 5a. Images on stars
+
+Stars can carry images from this computer (concept art, UI sprites, screenshots): `worlds_attach_images { starId, paths: ["C:\...\map.png"], cover? }` — absolute paths to PNG, JPEG, WEBP or GIF, up to 30 per call; the files are copied and the originals stay. In 3D the first eight float around the star, cover first; the first new image becomes the cover when the star has none.
+- Attach where an image explains the star: a chapter → its map, a sticker set → the stickers, a character list → the portraits. Not every star needs one.
+- Up to 8 are shown around a star, so pick the most telling ones and put the cover first.
+- Images go on stars that exist: create the tree first, then attach.
+
 ## 6. Check and report
 
 1. `worlds_get { worldId, withText: false }` — check the tree is as planned.
@@ -95,11 +102,12 @@ Example (fragment):
 | "перепиши текст", "переименуй", "покрась" | `worlds_update_star` (text replaces the old one — read it first with `worlds_get`) |
 | "перенеси звезду в другую ветку" | `worlds_update_star { parentId }` |
 | "свяжи X и Y" | `worlds_link { worldId, links }` |
+| "добавь картинки к звезде" | `worlds_attach_images { starId, paths }` |
 | "удали мир" | `worlds_update { archived: true }` — restorable; say so |
 | "удали звезду" | Agents do not delete stars: move it under a `Отброшено` branch with `worlds_update_star { parentId }`, or ask the user to delete it in the app |
 
 ## Tools
 
 Read: `workspace_overview`, `worlds_list`, `worlds_get { worldId, withText }`.
-Write: `worlds_create`, `worlds_add_stars`, `worlds_update_star`, `worlds_link`, `worlds_update`.
+Write: `worlds_create`, `worlds_add_stars`, `worlds_update_star`, `worlds_link`, `worlds_attach_images`, `worlds_update`.
 This guide over MCP: `workspace_guide { section: "worlds" }`.

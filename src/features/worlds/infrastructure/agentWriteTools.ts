@@ -1,6 +1,9 @@
 // Agent tools that change Worlds (MCP): a whole world from a tree of stars
-// in one call, branches under a star, links by star title, edits, moves.
-// Worlds are archived, never deleted; stars are not deleted by agents.
+// in one call, branches under a star, links by star title, edits, moves,
+// images attached to a star. Worlds are archived, never deleted; stars are
+// not deleted by agents.
+import fs from "node:fs";
+import path from "node:path";
 import { z } from "zod";
 import { agentTool, type AgentTool } from "../../../platform/agents/contracts";
 import type { WorldsService } from "../application/service";
@@ -40,6 +43,19 @@ const links = z
     }),
   )
   .max(200);
+
+const IMAGE_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".webp", ".gif"]);
+/** Local images by absolute path, checked before anything is copied. */
+function checkImages(paths: readonly string[]) {
+  for (const file of paths) {
+    if (!path.isAbsolute(file))
+      throw new Error("Нужен абсолютный путь к изображению: " + file);
+    if (!IMAGE_EXTENSIONS.has(path.extname(file).toLowerCase()))
+      throw new Error("Нужен файл PNG, JPEG, WEBP или GIF: " + file);
+    if (!fs.statSync(file, { throwIfNoEntry: false })?.isFile())
+      throw new Error("Файл не найден: " + file);
+  }
+}
 
 export function worldsWriteTools(worlds: () => WorldsService): AgentTool[] {
   return [
@@ -98,6 +114,52 @@ export function worldsWriteTools(worlds: () => WorldsService): AgentTool[] {
       readOnly: false,
       changes: "worlds",
       run: ({ worldId, links: plan }) => linkStars(worlds(), worldId, plan),
+    }),
+    agentTool({
+      name: "worlds_attach_images",
+      title: "Attach images to a star",
+      description:
+        "Copies images from this computer (absolute paths to PNG, JPEG, WEBP or GIF; the originals stay) and attaches them to a star, as the star's files. In 3D they float around the star (the first eight, cover first) and the star's panel lists them. The first new image becomes the cover when the star has none, unless `cover` is false. Returns the star's attachments.",
+      input: z.object({
+        starId: id,
+        paths: z
+          .array(z.string().min(3).max(1000))
+          .min(1)
+          .max(30)
+          .describe("Absolute paths to images."),
+        cover: z
+          .boolean()
+          .optional()
+          .describe("Make the first new image the cover (default: if none)."),
+      }),
+      readOnly: false,
+      changes: "worlds",
+      run: async ({ starId, paths, cover }) => {
+        checkImages(paths);
+        const before = new Set(
+          worlds()
+            .load()
+            .attachments.map((a) => a.id),
+        );
+        const state = await worlds().importFiles(starId, paths);
+        const added = state.attachments.filter(
+          (a) => a.nodeId === starId && !before.has(a.id),
+        );
+        const star = state.nodes.find((n) => n.id === starId);
+        if (added[0] && (cover === true || (cover !== false && !star?.coverId)))
+          worlds().execute({
+            type: "attachment.cover",
+            nodeId: starId,
+            attachmentId: added[0].id,
+          });
+        const after = worlds().load();
+        return {
+          attachments: after.attachments
+            .filter((a) => a.nodeId === starId)
+            .map((a) => ({ id: a.id, name: a.name })),
+          coverId: after.nodes.find((n) => n.id === starId)?.coverId ?? null,
+        };
+      },
     }),
     agentTool({
       name: "worlds_update",

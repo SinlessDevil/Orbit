@@ -539,6 +539,82 @@ test("Agent tools: notes with checklists, labels and links; a world from a tree"
   }
 });
 
+test("worlds_attach_images attaches local images to a star, the first as its cover", async () => {
+  const { worldsWriteTools } =
+    await import("../src/features/worlds/infrastructure/agentWriteTools");
+  const dir = path.resolve("work", "agent-images-" + randomUUID());
+  const store = openTasks(path.join(dir, "data"));
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    const png = path.join(dir, "map.png"),
+      jpg = path.join(dir, "sticker.jpg");
+    fs.writeFileSync(png, "png");
+    fs.writeFileSync(jpg, "jpg");
+    let next = 0;
+    const stored: FileStoragePort = {
+      ...files,
+      ingest: async (source) => ({
+        hash: String(++next).padStart(64, "0"),
+        name: path.basename(source),
+        size: 3,
+        mime: "image/png",
+        hasPreview: false,
+      }),
+    };
+    const worlds = new WorldsService(
+      new SqliteWorldsRepository(store.db),
+      stored,
+      randomUUID,
+      () => new Date().toISOString(),
+    );
+    const tools = worldsWriteTools(() => worlds);
+    const run = async (name: string, input: object) => {
+      const tool = tools.find((t) => t.name === name)!;
+      return (await tool.run(tool.input.parse(input))) as never;
+    };
+    const { rootId } = (await run("worlds_create", { title: "Игра" })) as {
+      rootId: string;
+    };
+    await assert.rejects(
+      run("worlds_attach_images", { starId: rootId, paths: ["map.png"] }),
+      /абсолютный путь/,
+    );
+    await assert.rejects(
+      run("worlds_attach_images", {
+        starId: rootId,
+        paths: [path.join(dir, "notes.txt")],
+      }),
+      /PNG, JPEG/,
+    );
+    await assert.rejects(
+      run("worlds_attach_images", {
+        starId: rootId,
+        paths: [png, path.join(dir, "missing.png")],
+      }),
+      /не найден/,
+    );
+    assert.equal(worlds.load().attachments.length, 0, "nothing is copied");
+    const result = (await run("worlds_attach_images", {
+      starId: rootId,
+      paths: [png, jpg],
+    })) as { attachments: { id: string; name: string }[]; coverId: string };
+    assert.deepEqual(
+      result.attachments.map((a) => a.name),
+      ["map.png", "sticker.jpg"],
+    );
+    assert.equal(result.coverId, result.attachments[0].id);
+    // A star that has a cover keeps it unless asked.
+    const more = (await run("worlds_attach_images", {
+      starId: rootId,
+      paths: [jpg],
+    })) as { coverId: string };
+    assert.equal(more.coverId, result.attachments[0].id);
+  } finally {
+    store.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("design_import accepts only an existing .fig by absolute path", async () => {
   const { designWriteTools } =
     await import("../src/features/design/infrastructure/agentWriteTools");
