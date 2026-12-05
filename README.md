@@ -6,9 +6,9 @@ A personal Windows desktop application. Boards, cards, and attachments are store
 
 **Tasks** organizes work into boards and cards. **Notes** keeps standalone everyday notes with checklists and progress, templates, `[[links]]` to notes, task cards and world stars, version history, labels, files, archive, trash and Markdown export/import. **Worlds** (formerly Constellations) lays out a game world — scenarios, mechanics and ideas, like a game design document — as connected stars with text and images in a navigable 3D space. All three share local files, backups and a Russian/English interface, with the dark Orbit visual style.
 
-[Launch](#launch) · [Screenshots](#screenshots) · [Features](#implemented-capabilities) · [Architecture](#current-architecture) · [Development](#development) · [Agent tools](#agent-skills-and-tools) · [Sources](#sources) · [Roadmap](docs/ROADMAP.ru.md)
+[Launch](#launch) · [Screenshots](#screenshots) · [Features](#implemented-capabilities) · [Architecture](#current-architecture) · [Development](#development) · [Agent tools](#agent-skills-and-tools) · [Sources](#sources)
 
-This README is the project map: the actual structure, data ownership, startup, and extension approach. Mandatory development rules live in [AGENTS.md](AGENTS.md); implemented capabilities are tracked in [docs/FEATURES.md](docs/FEATURES.md).
+This README is the project map: the actual structure, data ownership, startup, and extension approach. Mandatory development rules live in [AGENTS.md](AGENTS.md); implemented capabilities are listed in [Implemented capabilities](#implemented-capabilities).
 
 The application uses **TypeScript**, which adds checked types to JavaScript; it is not Java. React components build the interface, while Electron provides a desktop window and access to local system capabilities. Keep this README and the agent rules in English.
 
@@ -29,13 +29,13 @@ All modes use the same **Archive** action above Settings in the sidebar footer. 
 
 The interface supports **Russian / English**. The language selector is available on the welcome screen and under **Settings**. The choice persists. Existing board/list names and user-authored notes are not translated; a new board's starter lists use the selected language.
 
-Language and board filters use the shared dark Orbit listbox with mouse and keyboard control. Escape cancels navigation, Enter/Space confirm, and Tab confirms and moves focus. See [shared control behavior and responsibilities](docs/UI-CONTROLS.md).
+Language and board filters use the shared dark Orbit listbox with mouse and keyboard control. Escape cancels navigation, Enter/Space confirm, and Tab confirms and moves focus. The control is `src/app/presentation/Select.tsx`: it renders the options and reports a confirmed choice, and never touches settings or storage itself.
 
 Normal use does not require Codex, Node.js, or a terminal to be running. Closing the last window terminates the application; it does not remain in the tray or run background tasks.
 
 ## Screenshots
 
-Actual application screens captured with isolated demonstration data, rather than the original design mockups.
+Actual application screens in English, captured on isolated demonstration data rather than taken from the design mockups.
 
 | Tasks | Notes | Worlds |
 | --- | --- | --- |
@@ -43,28 +43,41 @@ Actual application screens captured with isolated demonstration data, rather tha
 
 | Worlds as a document | Design |
 | --- | --- |
-| ![The same world read as a numbered design document with links and images](docs/screenshots/worlds-document.png) | ![The bundled design editor with a drawn layer](docs/screenshots/design.png) |
+| ![The same world read as a numbered design document with links and images](docs/screenshots/worlds-document.png) | ![The bundled design editor with a board of the app screens](docs/screenshots/design.png) |
 
-Captured with `scripts/orbit-compare.cjs` (Tasks and Welcome), `scripts/notes-demo.cjs`, `scripts/space-demo.cjs` (3D and Document) and `scripts/design-test.cjs` (Design) on isolated demo data.
+All of them are made by `node scripts/readme-screens.cjs` (after `npm run build`): it seeds an English demo board, notes and a game world and writes `docs/screenshots/`; the Design shot is a board built from the other screenshots (needs the editor build and `work/op`).
 
 ![Welcome screen](docs/screenshots/welcome.png)
 
 ## Implemented capabilities
 
-- A welcome screen with an option to open boards directly.
-- Multiple boards, favorites, renaming, and archiving.
-- Custom lists, renaming, archiving, and list drag and drop.
-- Card creation and drag and drop within and between lists.
-- A full card editor: formatted text, checklists, labels, due date, completion, personal notes, and activity history.
-- Images and files: file picker, drag and drop, clipboard image paste, viewing, and card covers.
-- Card templates and copying. New tasks start with unchecked checklist items.
-- Search by title and description, plus completion and label filters.
-- Card, list, and board archives with restoration; confirmed permanent card deletion directly from the editor or archive.
-- Data on disk by category, each stored file counted once: main data, archive and trash, change history, unused files, cache, runtime files and backups; clearing the history, the cache (previews rebuilt from the originals), unused files and chosen backups.
-- Full ZIP backup and restoration. Restoration automatically backs up the previous state first.
-- Separate idea spaces with a real 3D scene, orbit/pan/zoom, fly-to-node, draggable stars, branches and extra links.
-- Rich idea text, images/files, covers, a full reading view, search, favorites and a space archive.
-- Optional flat map, using the same node data and relationships.
+What works today and what checks it (the commands are in [Build and additional checks](#build-and-additional-checks)). The 3D scene renders on demand with no idle animation; images and text stay local and user data is never packaged. These are functional checks, not a security audit.
+
+| Area | Capabilities | Verification |
+| --- | --- | --- |
+| Local shell | Electron window, SQLite, no background/tray process after close | Development and packaged lifecycle checks |
+| Sidebar and layout | The left column is resized by dragging its edge or with arrow keys (200–420 px, double-click for 272), the width is kept in the settings; a narrow column shows the sections as icons; a narrow window gives it at most a third of its width; the four sections fit a 900 px window; boards and worlds are renamed from the list by a double click or the right-click menu (which also marks them favorite); a long section name stays on one line | `tests/tasks-invariants.test.ts` (range, default, kept after reopening), `scripts/sidebar-test.cjs`, `scripts/layout-screens.cjs`; the list rename and menu in `scripts/sidebar-test.cjs` |
+| Tasks | Multiple boards, favorites, custom lists, readable card/list drag and drop, archive/restoration and permanent deletion from the editor or archive | Model tests and Electron scenarios |
+| Task content | Rich text, checklists, labels, due dates, independent completion, personal notes/activity | Model tests and Electron scenarios |
+| Templates | Copy text/checklists/labels/attachments; reset task completion | Model and UI checks |
+| Notes | Standalone notes: quick capture line, rich-text editor (Tiptap JSON), optional title, colors, labels with colors and counters, pin, drag/keyboard reorder, grid/list layout, search with highlights, image/file attachments with cover, archive, trash with restore and permanent delete (only from trash, manual emptying); blank new notes are discarded on close | `tests/notes.test.ts` invariants (migration 2 → 3, sections, lifecycle, labels, attachment references), `tests/note-selectors.test.ts`, `scripts/notes-test.cjs` |
+| Design | Design documents in the bundled open-source design editor (MIT, `.fig` format) inside the app: create, open, draw, autosave 1.5 s after an edit and on Ctrl+S, edits kept when leaving the section or closing the window, rename, archive, trash with restore and permanent delete, import/export `.fig`, search; card thumbnails from the picture each saved `.fig` carries; save history (at most every 10 minutes, 30 per design) with restore; offline (no network in the editor frame); Orbit colors and the app language inside the editor; menus and settings trimmed to one embedded offline document; Figma-like layout: dark dotted canvas for new designs (a page on Figma's light default opens dark too), one header row, Design and Prototype tabs only, no comments, icons, minimap or rulers by default; a main menu button (≡) with nested submenus instead of the menubar; Find layers (Ctrl+F) by name and text with Select all / Rename and Replace / Replace all in text layers (styles kept, one undo step); local styles of the file with nothing selected; the computer's fonts; a fast wheel zoom shows no empty areas on designs with many images (tiles stay as stand-ins while image previews sharpen); image previews are kept between openings, so a design with many images reopens faster (a bounded cache in `data/runtime`, outside backups); Prototype tab: "on click, navigate to" a top-level frame (stored as Figma stores it; links keep their targets across saves) and a click-through preview; agents (MCP) read and change a design's layers with the editor's own tools (`design_inspect`, `design_edit`; the design opens in the window, an edit is one new version) | `tests/design-agent.test.ts` (requests to the window, call checks, local images), `tests/design-image-previews.test.ts` (kept previews, damaged files, size limit), `scripts/design-agent-test.cjs` (a real MCP client edits and reads layers in the window; a failing call keeps nothing); `tests/design.test.ts` (migrations 4 → 6 keep Tasks/Worlds/Notes, file versions, history interval and restore, trash rules, references incl. history, previews, import limits, backup validation, list selectors), frame policy (permissions, downloads, frame navigation); `tests/design-editor-build.test.mjs` (theme from tokens, anchored edits); `scripts/design-test.cjs` (editing), `scripts/design-files-test.cjs` (files, trash, frame limits, styles, find/replace, prototype links), `scripts/design-memory.cjs` (editor memory is released) — all need `npm run build:design-editor` |
+| Links between sections | `[[` in notes, task descriptions and star texts links a note, task card, world star or design; the chip shows the live title and state (done, archived, deleted) and opens the target in its section | `tests/links.test.ts` (documents accept links, task description and star text keep a design link, resolve/search), `scripts/links-test.cjs` |
+| Notes 2 | Checklists in text with progress on the card; built-in and own templates; `[[links]]` to notes, task cards and world stars with live titles and "Linked from"; automatic version history with restore; Markdown export (frontmatter, attachments) and import (labels, links, local images) | `tests/notes.test.ts` (schema 4, templates, history), `tests/note-selectors.test.ts`, `tests/notes-markdown.test.ts`, `scripts/notes-features-test.cjs` |
+| Idea spaces | Multiple spaces, favorites, archive and restoration; shared Archive button in the sidebar footer and the same side-panel layout as Tasks | Model and packaged UI checks |
+| Worlds | Real WebGL 3D scene with nebulae, glowing stars, branch-colored glowing links (selected branch highlighted), glass label pills, all shown under their stars and scaled by distance (nearer on top) and floating image attachments; stars drawn together (about ten draw calls per frame for hundreds of stars) and labels that move without repainting, so orbiting and zooming a large world stay smooth; baked procedural nebula sky, twinkling stars and optional "Living space" (dust, asteroids, shooting stars, branch particles; ≤30 fps, paused when hidden/unfocused/reduced motion); "Arrange" force layout saved atomically with undo; orbit/pan/zoom, fly to selection, draggable spheres with persisted XYZ; three views — 3D, 2D and Document (the open branch read as a numbered design document with each star's text, images, files and links both ways, built from the stars; a heading opens its star) | Packaged Electron test projects a node through the saved camera and drags the actual sphere |
+| Idea structure | Main star, child nodes, nested subsystems, parent changes, additional links, subtree deletion | Cycle/cross-space/root-protection/deletion tests; UI branch navigation |
+| Navigation | Search titles/text, node list, branch breadcrumbs, optional flat map | Electron scenarios |
+| Reading | Shared formatted editor, side reader and expanded reading view | Text persistence and UI scenarios |
+| Files | Native chooser, native File drop, clipboard images, SHA-256 deduplication, previews, covers and viewing | Tasks UI, file I/O test and idea image scenarios |
+| HTML previews | Attach a self-contained `.html` to a card or idea and preview it at phone/tablet/desktop width, offline and sandboxed | `scripts/preview-test.cjs` checks scripts run while app bridges, parent, storage, network and non-HTML blobs are unreachable |
+| Storage | Reference registry covers every section, including archived data and history; data on disk by category (main data, archive and trash, history, unused, cache, runtime, backups), each file counted once; clear history (content, completion and current files stay), clear cache (previews rebuilt), remove unused files, delete chosen backups; per section, delete the archive and trash for good or all data (typed name), each after an automatic backup | `tests/data-removal.test.ts` (each section's archive.purge/data.clear, backup first, shared files kept), `tests/data-usage.test.ts` (categories cover the references, one count per file, history clearing keeps content and shared files, cache rebuild, backup names), `scripts/data-test.cjs`, cleanup/backup UI checks |
+| Agents (MCP) | Claude Code / Codex reach the sections through `scripts/mcp.cjs` (`.mcp.json`); the running app serves read tools for Tasks, Worlds, Notes and Design and a workspace overview on 127.0.0.1 with a token; writing for every section — Tasks (a board from a plan in one transaction, cards, edits, checklists, moves, archive), Notes (notes with checklists, labels and links), Worlds (a world from a tree of stars, branches, links, moves, images on stars — attach, detach, choose the cover — archive), Design (import a `.fig`, rename, archive, read and change layers with the editor's own tools) — with each section's screen reloading; section guides (`workspace-*` skills, `workspace_guide`); closed app: "open the app"; Settings switch (on by default) | `tests/agents.test.ts`, `tests/design-agent.test.ts`; `scripts/agents-test.cjs` (real MCP client, a board made by the agent appears in the window, Settings switch, closed app), `scripts/design-agent-test.cjs` (layers of a design) |
+| Backups | Format-2 ZIP contains both systems; full restoration, automatic before-restore backup | Round trips with idea images and data changes |
+| Compatibility | Schema-1 to schema-2 migration preserves Tasks, saves pre-migration database; format-1 restore supported | Dedicated compatibility scenario on isolated legacy fixtures |
+| Localization | RU/EN labels, dark keyboard-controlled language listbox, editor controls, events/dialogs and persisted choice; user content unchanged | Language and Worlds UI checks |
+| Lifecycle | Flush both save queues and camera state before closing; no remaining application processes | Immediate-close and process-exit checks for Tasks and 3D in packaged EXE |
+| Isolation | Sandbox/context isolation, no renderer Node API, sender checks, validated commands, blocked outgoing HTTP/WS | Existing Electron isolation checks preserved |
 
 ## Tasks View interaction update
 
@@ -181,7 +194,8 @@ MyWorkspace/
 ├─ CLAUDE.md                       imports AGENTS.md for Claude Code
 ├─ .github/workflows/verify.yml    CI: build + unit tests on Windows
 ├─ README.md                       architecture and project workflow
-├─ docs/FEATURES.md                 feature status
+├─ docs/design/orbit/              Orbit design references (style guide and screen mockups, images)
+├─ docs/screenshots/               README screenshots
 ├─ src/
 │  ├─ main/
 │  │  ├─ main.ts                    main composition root: paths, database, modules, protocols, IPC, window, restore swap
@@ -327,7 +341,7 @@ Create directories together with their implementations. Infrastructure requiring
 3. Implement the rule in Domain/Application and concrete persistence in Infrastructure. Schema changes need compatibility, migration, and a backup before transforming existing data.
 4. Assemble dependencies in the composition root and expose a restricted IPC method. Do not instantiate persistence services in React components.
 5. Add the ViewModel and composed Views, RU/EN, loading state, and error presentation. Reuse shared editing and attachment capabilities through their contracts; extract the current task-bound implementation behind an adapter first if another system needs it.
-6. Verify affected invariants and behavior, then update this README and `docs/FEATURES.md`.
+6. Verify affected invariants and behavior, then update this README (its capabilities table included).
 
 For a small existing feature change, extract the affected responsibility next to its current module. A new calendar does not need another task database, and a new label does not require restructuring every layer.
 
@@ -382,7 +396,7 @@ npm run make      # package the application and portable ZIP
 | `node scripts/language-test.cjs` | RU/EN, keyboard listbox, viewport bounds, failed save/retry, persisted choice and dialog titles |
 | `node scripts/io-test.cjs` | Image paste and importing a real File through drag and drop |
 | `node scripts/space-background-test.cjs` | Rendered sky at maximum zoom, reverse view and long pan; accepts `ROOM_TEST_EXE` |
-| `node scripts/notes-demo.cjs <name>` | Seeds demo notes and captures the Notes grid for the README |
+| `node scripts/readme-screens.cjs` | The README screenshots in English on isolated demo data: Welcome, Tasks, Notes, Worlds 3D and document, Design (a board of the other shots) into `docs/screenshots/` |
 | `node scripts/notes-features-test.cjs` | Notes templates and checklist progress, `[[links]]` to notes and task cards, backlinks, version restore, saving/using templates, Markdown export/import |
 | `npm run build:design-editor` | Builds the pinned editor release with our changes into `design-editor/` (needs Git and Bun 1.4.4) |
 | `node scripts/design-test.cjs` | Design editing: Orbit look and trimmed menus, draw + autosave, edits kept when leaving the section, card thumbnail, reopen after restart, history restore; screenshots in `work/screens/design` |

@@ -14,4 +14,4 @@ Order matters; each step has one home.
 5. **Strings** — every new message and label in both languages: English in `src/shared/translations/tasks.ts` (merged into the `english` map of `src/shared/i18n.ts`). `tests/tasks-invariants.test.ts` fails if a service error has no English text.
 6. **ViewModel/View** — call `act("<name>", payload)` from a hook or component under `src/features/tasks/{presentation,ui}`; derived screen data in `presentation/*Selectors.ts`, not inline in JSX. A control committed asynchronously (checkbox, toggle) shows its new value locally until the command settles.
 7. **Tests** — one test per rule in `tests/tasks-invariants.test.ts` using `openTasks(dir)` from `tests/helpers/openTasks.ts`; pure rules in `tests/tasks-domain.test.ts`. Test the invariant (order, ownership, rollback, preserved data), not the implementation.
-8. **Verify and document** — run the `verify` skill; update README/FEATURES when a contract, path or capability changes.
+8. **Verify and document** — run the `verify` skill; update the README when a contract, path or capability changes.

@@ -2,7 +2,7 @@
 
 Orbit is the app formerly called My Workspace: the repository (`A:\MyWorkspace`), the data folder and internal identifiers (`MYWORKSPACE_DATA_DIR`, `window.workspace`, the `my-workspace` MCP server, the Electron app name and the backup manifest) keep the old name on purpose. The visible name comes from `src/shared/brand.ts`.
 
-These instructions apply to the entire repository. Read `README.md` before making changes and `docs/FEATURES.md` for feature status. The README describes the actual architecture and its intended evolution; this file defines working rules. Direct user instructions take precedence.
+These instructions apply to the entire repository. Read `README.md` before making changes; its "Implemented capabilities" table is the feature status. The README describes the actual architecture and its intended evolution; this file defines working rules. Direct user instructions take precedence.
 
 Write `AGENTS.md` and `README.md` in English. Chat responses and user-facing reports follow the user's language.
 
@@ -84,7 +84,7 @@ A Tasks command goes through these places, in this order:
 2. Invariant test in `tests/tasks-invariants.test.ts` via `tests/helpers/openTasks.ts` (one test per rule, isolated `work/` directory); pure rules in `tests/tasks-domain.test.ts`.
 3. Views in `features/tasks/ui` call `act("<operation>", payload)` via `TasksContext`; screen data comes from `presentation/*Selectors.ts` or hooks, not inline filters in JSX.
 4. New user-visible strings in both languages: the Russian phrase is the key, the English text goes into the owning part of `src/shared/translations/` (`tasks`, `notes`, `worlds` or `common`).
-5. README/FEATURES update when a contract, path, or capability changes.
+5. README update (the capabilities table included) when a contract, path, or capability changes.
 
 ## Glossary for Unity developers
 
@@ -106,12 +106,12 @@ A Tasks command goes through these places, in this order:
 
 A task is finished only when every applicable item holds:
 
-- [ ] `npm run verify` passes (build + unit tests); for UI, files, localization or lifecycle changes the relevant Electron scenario from `docs/FEATURES.md` also passes.
+- [ ] `npm run verify` passes (build + unit tests); for UI, files, localization or lifecycle changes the relevant Electron scenario (README "Build and additional checks", or the `verify` skill) also passes.
 - [ ] New system strings exist in Russian and English.
 - [ ] Persistence changes have invariant tests; migrations preserve existing data.
 - [ ] `data/` and the user's database were not opened, modified, or committed.
 - [ ] No unrelated system, dependency version, global style, or schema was changed.
-- [ ] README/FEATURES reflect changed paths, contracts, or capabilities; planned work is not described as implemented.
+- [ ] README reflects changed paths, contracts, or capabilities; planned work is not described as implemented.
 - [ ] The report states what was verified and what was not.
 
 ## Verification and Git
