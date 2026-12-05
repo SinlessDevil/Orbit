@@ -1,10 +1,10 @@
-// Decorative constellation around the Welcome card: the app's directions as
-// linked star nodes with preview images. Not interactive (aria-hidden); Notes
-// and Ideas are shown as concepts, they are not sections of the app yet.
-// Geometry is relative to the screen center, measured on the reference
-// docs/design/orbit/02-welcome.png; styles live in 02-welcome-orbits.css.
+// Decorative constellation around the Welcome card: the app's four sections
+// (Tasks, Notes, Worlds, Design) as linked star nodes with preview images. Not
+// interactive (aria-hidden). Geometry is relative to the screen center,
+// measured on the reference docs/design/orbit/02-welcome.png at 1440px and
+// wider; narrower windows scale the whole scene down (02-welcome-orbits.css).
 import { useId } from "react";
-import { CheckSquare, FileText, Lightbulb, Orbit } from "lucide-react";
+import { CheckSquare, FileText, Orbit, PenTool } from "lucide-react";
 import { useTranslator } from "../platform/localization/presentation/LanguageProvider";
 import { arcPath, BloomDefs, OrbitStar } from "./OrbitBackdrop";
 import mountains from "./assets/orbit/mountains.webp";
@@ -54,140 +54,142 @@ export function WelcomeOrbits() {
   const id = useId().replace(/:/g, "");
   return (
     <div className="welcome-orbits" aria-hidden="true">
-      <svg className="welcome-sky" focusable="false">
-        <defs>
-          <BloomDefs id={id} />
-          <linearGradient
-            id={id + "-ring"}
-            gradientUnits="userSpaceOnUse"
-            x1="-460"
-            y1="-460"
-            x2="460"
-            y2="460"
-          >
-            <stop offset="0" className="arc-dim" />
-            <stop offset="0.35" className="arc-mint-dim" />
-            <stop offset="0.6" className="arc-dim" />
-            <stop offset="1" className="arc-violet" />
-          </linearGradient>
-          <linearGradient
-            id={id + "-crest"}
-            gradientUnits="userSpaceOnUse"
-            x1="-130"
-            y1="0"
-            x2="130"
-            y2="0"
-          >
-            <stop offset="0" className="arc-fade" />
-            <stop offset="0.5" className="arc-mint" />
-            <stop offset="1" className="arc-fade" />
-          </linearGradient>
-          <radialGradient id={id + "-mint"}>
-            <stop offset="0" className="haze-mint" />
-            <stop offset="1" className="bloom-out" />
-          </radialGradient>
-          <radialGradient id={id + "-violet"}>
-            <stop offset="0" className="haze-violet" />
-            <stop offset="1" className="bloom-out" />
-          </radialGradient>
-          <radialGradient id={id + "-blue"}>
-            <stop offset="0" className="haze-blue" />
-            <stop offset="1" className="bloom-out" />
-          </radialGradient>
-        </defs>
-        <svg x="50%" y="50%" overflow="visible">
-          <ellipse
-            cx={0}
-            cy={-300}
-            rx={190}
-            ry={70}
-            fill={`url(#${id}-mint)`}
-          />
-          <ellipse
-            cx={-520}
-            cy={10}
-            rx={110}
-            ry={110}
-            fill={`url(#${id}-blue)`}
-          />
-          <ellipse
-            cx={360}
-            cy={-318}
-            rx={70}
-            ry={70}
-            fill={`url(#${id}-blue)`}
-          />
-          <ellipse
-            cx={470}
-            cy={60}
-            rx={200}
-            ry={170}
-            fill={`url(#${id}-violet)`}
-          />
-          <circle r={371} cy={-9} className="welcome-ring" />
-          <circle
-            r={451}
-            cy={-9}
-            className="welcome-ring strong"
-            stroke={`url(#${id}-ring)`}
-          />
-          <circle r={655} cy={-9} className="welcome-ring faint" />
-          <path
-            d={arcPath(0, 200, 494, -102, -78)}
-            stroke={`url(#${id}-crest)`}
-            className="orbit-line"
-          />
-          <path
-            d={arcPath(0, 200, 494, -99, -81)}
-            stroke={`url(#${id}-crest)`}
-            className="orbit-line-glow"
-          />
-          <g className="welcome-links">
-            {LINES.map((d) => (
-              <path key={d} d={d} className="constellation-line" />
-            ))}
-            {NODES.map((n) => (
-              <OrbitStar
-                key={`${n.x},${n.y}`}
-                x={n.x}
-                y={n.y}
-                tone={n.tone}
-                size={n.size}
-                glow={n.glow}
-                bloomId={id}
-              />
-            ))}
-          </g>
+      <div className="welcome-orbits-scene">
+        <svg className="welcome-sky" focusable="false">
+          <defs>
+            <BloomDefs id={id} />
+            <linearGradient
+              id={id + "-ring"}
+              gradientUnits="userSpaceOnUse"
+              x1="-460"
+              y1="-460"
+              x2="460"
+              y2="460"
+            >
+              <stop offset="0" className="arc-dim" />
+              <stop offset="0.35" className="arc-mint-dim" />
+              <stop offset="0.6" className="arc-dim" />
+              <stop offset="1" className="arc-violet" />
+            </linearGradient>
+            <linearGradient
+              id={id + "-crest"}
+              gradientUnits="userSpaceOnUse"
+              x1="-130"
+              y1="0"
+              x2="130"
+              y2="0"
+            >
+              <stop offset="0" className="arc-fade" />
+              <stop offset="0.5" className="arc-mint" />
+              <stop offset="1" className="arc-fade" />
+            </linearGradient>
+            <radialGradient id={id + "-mint"}>
+              <stop offset="0" className="haze-mint" />
+              <stop offset="1" className="bloom-out" />
+            </radialGradient>
+            <radialGradient id={id + "-violet"}>
+              <stop offset="0" className="haze-violet" />
+              <stop offset="1" className="bloom-out" />
+            </radialGradient>
+            <radialGradient id={id + "-blue"}>
+              <stop offset="0" className="haze-blue" />
+              <stop offset="1" className="bloom-out" />
+            </radialGradient>
+          </defs>
+          <svg x="50%" y="50%" overflow="visible">
+            <ellipse
+              cx={0}
+              cy={-300}
+              rx={190}
+              ry={70}
+              fill={`url(#${id}-mint)`}
+            />
+            <ellipse
+              cx={-520}
+              cy={10}
+              rx={110}
+              ry={110}
+              fill={`url(#${id}-blue)`}
+            />
+            <ellipse
+              cx={360}
+              cy={-318}
+              rx={70}
+              ry={70}
+              fill={`url(#${id}-blue)`}
+            />
+            <ellipse
+              cx={470}
+              cy={60}
+              rx={200}
+              ry={170}
+              fill={`url(#${id}-violet)`}
+            />
+            <circle r={371} cy={-9} className="welcome-ring" />
+            <circle
+              r={451}
+              cy={-9}
+              className="welcome-ring strong"
+              stroke={`url(#${id}-ring)`}
+            />
+            <circle r={655} cy={-9} className="welcome-ring faint" />
+            <path
+              d={arcPath(0, 200, 494, -102, -78)}
+              stroke={`url(#${id}-crest)`}
+              className="orbit-line"
+            />
+            <path
+              d={arcPath(0, 200, 494, -99, -81)}
+              stroke={`url(#${id}-crest)`}
+              className="orbit-line-glow"
+            />
+            <g className="welcome-links">
+              {LINES.map((d) => (
+                <path key={d} d={d} className="constellation-line" />
+              ))}
+              {NODES.map((n) => (
+                <OrbitStar
+                  key={`${n.x},${n.y}`}
+                  x={n.x}
+                  y={n.y}
+                  tone={n.tone}
+                  size={n.size}
+                  glow={n.glow}
+                  bloomId={id}
+                />
+              ))}
+            </g>
+          </svg>
         </svg>
-      </svg>
-      <span className="orbit-tile tile-tasks">
-        <img src={mountains} alt="" draggable={false} />
-      </span>
-      <span className="orbit-tile tile-space">
-        <img src={leaves} alt="" draggable={false} />
-      </span>
-      <span className="orbit-tile tile-notes">
-        <img src={galaxy} alt="" draggable={false} />
-      </span>
-      <span className="orbit-tile tile-ideas">
-        <img src={dunes} alt="" draggable={false} />
-      </span>
-      <span className="orbit-chip chip-tasks">
-        <CheckSquare size={16} />
-        {translateText("Задачи")}
-      </span>
-      <span className="orbit-chip chip-space">
-        <Orbit size={16} />
-        {translateText("Миры")}
-      </span>
-      <span className="orbit-chip chip-notes violet">
-        <FileText size={16} />
-        {translateText("Заметки")}
-      </span>
-      <span className="orbit-chip chip-ideas violet">
-        <Lightbulb size={16} />
-        {translateText("Идеи")}
-      </span>
+        <span className="orbit-tile tile-tasks">
+          <img src={mountains} alt="" draggable={false} />
+        </span>
+        <span className="orbit-tile tile-space">
+          <img src={leaves} alt="" draggable={false} />
+        </span>
+        <span className="orbit-tile tile-notes">
+          <img src={galaxy} alt="" draggable={false} />
+        </span>
+        <span className="orbit-tile tile-design">
+          <img src={dunes} alt="" draggable={false} />
+        </span>
+        <span className="orbit-chip chip-tasks">
+          <CheckSquare size={16} />
+          {translateText("Задачи")}
+        </span>
+        <span className="orbit-chip chip-space">
+          <Orbit size={16} />
+          {translateText("Миры")}
+        </span>
+        <span className="orbit-chip chip-notes violet">
+          <FileText size={16} />
+          {translateText("Заметки")}
+        </span>
+        <span className="orbit-chip chip-design violet">
+          <PenTool size={16} />
+          {translateText("Дизайн")}
+        </span>
+      </div>
     </div>
   );
 }

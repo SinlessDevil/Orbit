@@ -7,6 +7,15 @@
   z-index: -1;
   pointer-events: none;
 }
+/* The scene the constellation is drawn in, scaled around the screen center:
+   1 at 1440px and wider, smaller steps below so the tiles and chips keep
+   clear of the card instead of disappearing. */
+.welcome-orbits-scene {
+  position: absolute;
+  inset: 0;
+  transform: scale(var(--orbit-scale, 1));
+  transform-origin: 50% 50%;
+}
 .welcome-sky {
   position: absolute;
   inset: 0;
@@ -54,7 +63,7 @@
   left: calc(50% + 493px);
   top: calc(50% - 273px);
 }
-.tile-ideas {
+.tile-design {
   left: calc(50% + 601px);
   top: calc(50% + 72px);
 }
@@ -94,12 +103,27 @@
   left: calc(50% + 496px);
   top: calc(50% - 94px);
 }
-.chip-ideas {
+.chip-design {
   left: calc(50% + 473px);
   top: calc(50% + 172px);
 }
-/* The composition needs about 1440px; narrower windows keep only rings. */
+/* The composition is measured at 1440px; narrower windows scale it down in
+   steps, and below 1120px (where the chips would reach the card) only the
+   rings stay. */
 @media (max-width: 1440px) {
+  .welcome-orbits {
+    --orbit-scale: 0.88;
+  }
+}
+@media (max-width: 1280px) {
+  .welcome-orbits {
+    --orbit-scale: 0.78;
+  }
+}
+@media (max-width: 1120px) {
+  .welcome-orbits {
+    --orbit-scale: 1;
+  }
   .orbit-tile,
   .orbit-chip,
   .welcome-links {
