@@ -1,6 +1,8 @@
-// Orbit brand mark: a nucleus with two crossing orbits and a satellite at
-// the end of the rising orbit (proportions of docs/design/orbit/02-welcome.png).
-// Decorative; colors come from `currentColor` and CSS.
+// Orbit brand mark: a nucleus with two thin orbits crossing at +-40 degrees and
+// a satellite on the rising orbit a little before its end (proportions of the
+// brand tile in docs/design/orbit/01-style-guide.png, which is also the app
+// icon: scripts/make-icon.py). Decorative; colors come from `currentColor` and
+// CSS.
 export function BrandMark({ size = 20 }: { size?: number }) {
   return (
     <svg
@@ -15,22 +17,22 @@ export function BrandMark({ size = 20 }: { size?: number }) {
         cx="16"
         cy="16"
         rx="14.4"
-        ry="5.4"
+        ry="6.9"
         stroke="currentColor"
-        strokeWidth="1.35"
-        transform="rotate(35 16 16)"
+        strokeWidth="1.15"
+        transform="rotate(40 16 16)"
       />
       <ellipse
         cx="16"
         cy="16"
         rx="14.4"
-        ry="5.4"
+        ry="6.9"
         stroke="currentColor"
-        strokeWidth="1.35"
-        transform="rotate(-35 16 16)"
+        strokeWidth="1.15"
+        transform="rotate(-40 16 16)"
       />
-      <circle cx="16" cy="16" r="2.7" fill="currentColor" />
-      <circle cx="27.6" cy="7.9" r="1.7" fill="currentColor" />
+      <circle cx="16" cy="16" r="3" fill="currentColor" />
+      <circle cx="26.3" cy="6.1" r="1.85" fill="currentColor" />
     </svg>
   );
 }

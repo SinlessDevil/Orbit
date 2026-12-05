@@ -212,7 +212,7 @@ MyWorkspace/
 │  └─ renderer/
 │     ├─ main.tsx                   App composition root: loading, mode, panels; composes Tasks, Notes, Worlds and Design
 │     ├─ AppSidebar.tsx             brand, mode switch, system navigation slot, archive/settings
-│     ├─ BrandMark.tsx              Orbit brand mark (SVG, currentColor)
+│     ├─ BrandMark.tsx              Orbit brand mark (SVG, currentColor), drawn after the brand tile that is the app icon
 │     ├─ OrbitBackdrop.tsx          decorative SVG orbits, stars and bloom (main area, sidebar)
 │     ├─ WelcomeOrbits.tsx          decorative Welcome constellation of the four sections; drawn 1:1 from 1440 x 760, scaled continuously by the shorter side below (welcomeOrbitLayout.ts), tiles and chips fade out before they reach the card
 │     ├─ assets/orbit/              local Welcome preview images (cropped from docs/design/orbit)
@@ -446,7 +446,7 @@ Everything an AI agent (Claude Code, Codex, ...) can use when working on this re
 | `node scripts/orbit-compare.cjs <name>` | Welcome and a reference-like Tasks board at the Orbit reference size, side-by-side `compare-*.png` |
 | `node scripts/ui-screens.cjs <name>` | Screenshots of Welcome, board, card and 3D into `work/screens/<name>` |
 | `node scripts/space-demo.cjs <name>` | Populated idea space screenshots: 3D overview, a hub, the arranged layout and the document view |
-| `powershell -File scripts/make-icon.ps1` | Regenerates `assets/app.ico` (Orbit logo tile: dark green surface, bevel, glow and atom; 16–256 px, drawn 4x and scaled down) |
+| `python -I scripts/make-icon.py [--preview <png>]` | Regenerates `assets/app.ico` from the Orbit brand tile of `docs/design/orbit/01-style-guide.png` itself: the tile is cut out of the mockup, the panel around it becomes transparent and its mint light a soft halo; 16–32 px without the halo (local, Pillow) |
 
 ### Built-in Claude Code commands worth using
 
