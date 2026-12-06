@@ -471,6 +471,10 @@ Projects whose code or ideas the application uses (to be completed):
 
 - Design editor: [OpenPencil](https://github.com/open-pencil/open-pencil), MIT — built from source with our changes; its license ships as `design-editor/LICENSE-OpenPencil.txt`.
 
+## License
+
+Orbit is released under the [MIT License](LICENSE). Bundled third-party code keeps its own license (see Sources).
+
 ## Agent skills and tools
 
 Everything an AI agent (Claude Code, Codex, ...) can use when working on this repository. Project skills live in `.claude/skills/<name>/SKILL.md`; Claude Code loads them automatically, other agents should read the matching file before such a task.
