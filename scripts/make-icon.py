@@ -106,6 +106,14 @@ def write_icns() -> None:
     x0, _, x1, _ = RIM
     side = round(MAC_TILE * (x1 - x0 + 2 * HALO) / (x1 - x0))
     art = cut(True, side)
+    # The halo has a faint floor (the panel is not one flat color) that shows
+    # as a square on dark backgrounds such as a disk image window: drop it and
+    # let the light fade out before the edge of the cut.
+    alpha = art.getchannel("A").point(lambda v: 0 if v < 24 else v)
+    fade = tile_mask(side, (side - MAC_TILE) * 0.25).filter(
+        ImageFilter.GaussianBlur((side - MAC_TILE) * 0.2)
+    )
+    art.putalpha(ImageChops.multiply(alpha, fade))
     canvas = Image.new("RGBA", (MAC_CANVAS, MAC_CANVAS), (0, 0, 0, 0))
     at = (MAC_CANVAS - side) // 2
     canvas.alpha_composite(art, (at, at))

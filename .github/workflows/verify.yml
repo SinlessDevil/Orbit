@@ -57,8 +57,27 @@ jobs:
         run: node scripts/notes-test.cjs
       - name: All sections on one profile
         run: node scripts/suite-test.cjs
+      # The disk image window layout (scripts/make-dmg.cjs).
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r scripts/dmg-requirements.txt
       - name: Package, sign ad hoc, make the disk image
         run: npm run make
+      - name: Screenshot of the disk image window in Finder
+        continue-on-error: true
+        run: |
+          hdiutil attach out/make/dmg/arm64/*.dmg
+          open /Volumes/Orbit
+          sleep 6
+          mkdir -p work
+          screencapture -x work/dmg-window.png
+          hdiutil detach /Volumes/Orbit -force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dmg-window-screenshot
+          path: work/dmg-window.png
+          retention-days: 14
       - name: Packaged app
         run: node scripts/packaged-test.cjs
       - uses: actions/upload-artifact@v4

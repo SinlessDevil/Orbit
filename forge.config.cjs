@@ -23,6 +23,8 @@ module.exports = {
       /\.lnk$/,
       /^\/\.room-home$/,
       /^\/src($|\/)/,
+      // Disk image background (scripts/make-dmg.cjs), not part of the app.
+      /^\/assets\/dmg($|\/)/,
       /^\/scripts($|\/)/,
       /^\/tests($|\/)/,
       /^\/data($|\/)/,
