@@ -58,20 +58,40 @@ module.exports = {
         });
       }
     },
+    // macOS disk image out/make/dmg/<arch>/Orbit-<version>-<arch>.dmg (volume
+    // "Orbit"), next to the ZIP: drag Orbit into Applications. Not notarized
+    // (see postPackage); data goes to ~/Library/Application Support/MyWorkspace.
+    postMake: async (_config, results) => {
+      const done = new Set();
+      for (const result of results) {
+        if (result.platform !== "darwin" || done.has(result.arch)) continue;
+        done.add(result.arch);
+        const { makeDmg } = require("./scripts/make-dmg.cjs");
+        result.artifacts.push(
+          makeDmg({
+            app: path.join(
+              __dirname,
+              "out",
+              `Orbit-darwin-${result.arch}`,
+              "Orbit.app",
+            ),
+            out: path.join(
+              __dirname,
+              "out",
+              "make",
+              "dmg",
+              result.arch,
+              `Orbit-${version}-${result.arch}.dmg`,
+            ),
+            volume: "Orbit",
+          }),
+        );
+      }
+      return results;
+    },
   },
   makers: [
     { name: "@electron-forge/maker-zip", platforms: ["win32", "darwin"] },
-    {
-      // macOS disk image Orbit-<version>-arm64.dmg (volume "Orbit"): drag
-      // Orbit into Applications. Not notarized (see postPackage); data goes
-      // to ~/Library/Application Support/MyWorkspace/data.
-      name: "@electron-forge/maker-dmg",
-      platforms: ["darwin"],
-      config: {
-        icon: path.join(__dirname, "assets", "app.icns"),
-        format: "ULFO",
-      },
-    },
     {
       // Per-user installer (Squirrel.Windows): %LOCALAPPDATA%\Orbit, Start
       // menu and desktop shortcuts, uninstall from "Installed apps". The
