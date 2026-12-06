@@ -44,6 +44,10 @@ jobs:
       # The Design section's bundled editor (not in Git); needs Bun.
       - run: npm i -g bun@1.4.4
       - run: npm run build:design-editor
+        env:
+          # The editor's package build needs more than Node's default heap
+          # on the 7 GB macOS runner.
+          NODE_OPTIONS: --max-old-space-size=6144
       - run: npm run build
       - name: Dock lifecycle (close, reopen, Quit)
         run: node scripts/dock-test.cjs
