@@ -4,6 +4,7 @@
 import { app, net, protocol } from "electron";
 import fs from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import {
   HASH_PATTERN,
   IMAGE_MIMES,
@@ -27,8 +28,7 @@ export function registerAppProtocol(deps: {
   log: (error: unknown) => void;
 }) {
   const notFound = () => new Response("Not found", { status: 404 });
-  const serve = (file: string) =>
-    net.fetch("file:///" + file.replace(/\\/g, "/"));
+  const serve = (file: string) => net.fetch(pathToFileURL(file).href);
   protocol.handle("room", async (request) => {
     try {
       const u = new URL(request.url);

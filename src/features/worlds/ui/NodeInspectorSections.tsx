@@ -17,6 +17,7 @@ import {
 } from "../../../platform/localization/presentation/LanguageProvider";
 import { thumbnailUrl } from "../../../platform/files/presentation/media";
 import { isHtmlPreviewable } from "../../../platform/preview/contracts";
+import { shortcut } from "../../../app/presentation/platform";
 
 export function NodeAttachments({
   vm,
@@ -106,7 +107,9 @@ export function NodeAttachments({
         </div>
       ) : (
         <p className="world-drop-hint">
-          {t("Перетащите сюда файлы или вставьте картинку через Ctrl+V.")}
+          {t("Перетащите сюда файлы или вставьте картинку через {paste}.", {
+            paste: shortcut("V"),
+          })}
         </p>
       )}
       <div className="world-file-actions">

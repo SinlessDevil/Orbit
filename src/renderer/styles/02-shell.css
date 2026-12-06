@@ -12,6 +12,10 @@
   user-select: none;
   -webkit-app-region: drag;
 }
+/* macOS: room for the traffic lights (mainWindow trafficLightPosition). */
+.window-titlebar.is-mac {
+  padding-left: 80px;
+}
 /* Small logo tile in the title strip, same material as the sidebar brand. */
 .titlebar-mark {
   display: grid;

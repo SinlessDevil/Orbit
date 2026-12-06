@@ -12,7 +12,7 @@ export interface DataDirInput {
   packaged: boolean;
   /** Folder of the EXE (packaged) or the app (development). */
   appRoot: string;
-  /** The user's roaming application data folder (%APPDATA%). */
+  /** Electron's appData: %APPDATA% on Windows, ~/Library/Application Support on macOS. */
   appData: string;
 }
 

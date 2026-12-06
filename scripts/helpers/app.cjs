@@ -17,6 +17,21 @@ const SECTIONS = {
 };
 
 /**
+ * Closes the window as the user does, through the app's close handshake
+ * (saves first), and waits for the process to end. On macOS the app stays in
+ * the Dock without a window, so it is then quit as with Cmd+Q.
+ */
+async function closeWindow(app) {
+  const exited = app.waitForEvent("close");
+  await app.evaluate(({ app, BrowserWindow }) => {
+    const win = BrowserWindow.getAllWindows()[0];
+    if (process.platform === "darwin") win.once("closed", () => app.quit());
+    win.close();
+  });
+  await exited;
+}
+
+/**
  * One app session. `section` is opened after the welcome screen; `dataDir`
  * reuses a directory (another scenario's data), otherwise a fresh one is made
  * and removed when the run passes (helpers/cleanup.cjs).
@@ -46,11 +61,7 @@ function createSession(name, { section, dataDir } = {}) {
     s.page.getByRole("button", { name: SECTIONS[key], exact: true }).click();
   /** Closes the window through the app's close handshake (saves first). */
   s.close = async () => {
-    const closed = s.app.waitForEvent("close");
-    await s.app.evaluate(({ BrowserWindow }) => {
-      BrowserWindow.getAllWindows()[0].close();
-    });
-    await closed;
+    await closeWindow(s.app);
     s.app = null;
   };
   s.restart = async (options) => {
@@ -129,4 +140,4 @@ function running(pid) {
   }
 }
 
-module.exports = { createSession, running, root, SECTIONS };
+module.exports = { createSession, closeWindow, running, root, SECTIONS };

@@ -52,8 +52,8 @@ export const notesEnglish: Record<string, string> = {
   "Цвет заметки": "Note color",
   "Метки заметки": "Note labels",
   "Меток пока нет.": "No labels yet.",
-  "Перетащите файлы сюда или вставьте картинку из буфера (Ctrl+V).":
-    "Drop files here or paste an image (Ctrl+V).",
+  "Перетащите файлы сюда или вставьте картинку из буфера ({paste}).":
+    "Drop files here or paste an image ({paste}).",
   "Сделать обложкой": "Use as cover",
   "Убрать обложку": "Remove cover",
   "Удалить вложение ": "Delete attachment ",

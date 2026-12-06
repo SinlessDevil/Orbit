@@ -6,6 +6,7 @@
 import { app, net, protocol } from "electron";
 import fs from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 export const DESIGN_SCHEME = "room-design";
 export const DESIGN_SCHEME_PRIVILEGES = {
@@ -56,7 +57,7 @@ export function registerDesignProtocol(log: (error: unknown) => void) {
         if (path.extname(file)) return notFound();
         file = path.join(base, "index.html");
       }
-      const response = await net.fetch("file:///" + file.replace(/\\/g, "/"));
+      const response = await net.fetch(pathToFileURL(file).href);
       const headers = new Headers(response.headers);
       headers.set("Content-Security-Policy", DESIGN_CSP);
       if (file.endsWith(".wasm"))

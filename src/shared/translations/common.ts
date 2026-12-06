@@ -127,8 +127,8 @@ export const commonEnglish: Record<string, string> = {
     "Your current data is automatically backed up before restoring.",
   "Перед заменой приложение сохранит полную резервную копию текущих данных.":
     "The app will create a full backup of your current data before replacing it.",
-  "Перетащите сюда файлы или вставьте картинку через Ctrl+V.":
-    "Drop files here or paste an image with Ctrl+V.",
+  "Перетащите сюда файлы или вставьте картинку через {paste}.":
+    "Drop files here or paste an image with {paste}.",
   "Повреждён идентификатор вложения.":
     "The attachment identifier is corrupted.",
   Повторить: "Retry",
@@ -236,4 +236,18 @@ export const commonEnglish: Record<string, string> = {
   "Очистить архив": "Clear archive",
   "Удалить всё…": "Delete everything…",
   "Не выбран ни один раздел.": "No section was chosen.",
+  // macOS application menu (src/app/main/appMenu.ts).
+  "О программе {name}": "About {name}",
+  "Скрыть {name}": "Hide {name}",
+  "Скрыть остальные": "Hide Others",
+  "Показать все": "Show All",
+  "Завершить {name}": "Quit {name}",
+  Правка: "Edit",
+  Вырезать: "Cut",
+  Вставить: "Paste",
+  "Выбрать все": "Select All",
+  Окно: "Window",
+  Свернуть: "Minimize",
+  Масштаб: "Zoom",
+  "Все окна — на передний план": "Bring All to Front",
 };

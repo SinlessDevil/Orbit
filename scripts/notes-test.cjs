@@ -193,11 +193,7 @@ async function confirm(name, submit) {
     await page.screenshot({
       path: path.join(root, "work", "tested-notes-editor.png"),
     });
-    const closed = app.waitForEvent("close");
-    await app.evaluate(({ BrowserWindow }) => {
-      BrowserWindow.getAllWindows()[0].close();
-    });
-    await closed;
+    await require("./helpers/app.cjs").closeWindow(app);
     app = null;
     await launch();
     s = await load();

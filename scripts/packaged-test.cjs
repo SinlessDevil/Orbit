@@ -4,7 +4,7 @@ const path = require("node:path");
 const root = path.resolve(__dirname, ".."),
   exe =
     process.env.ROOM_TEST_EXE ||
-    path.join(root, "out", "Orbit-win32-x64", "Orbit.exe");
+    require("./helpers/packaged.cjs").packagedApp(path.join(root, "out")).exe;
 const dataDir = path.join(root, "work", "packaged-test-" + Date.now());
 require("./helpers/cleanup.cjs").removeOnPass(dataDir);
 const launch = () =>
@@ -47,11 +47,7 @@ const launch = () =>
     const pids = await app.evaluate(({ app }) =>
       app.getAppMetrics().map((m) => m.pid),
     );
-    const closed = app.waitForEvent("close");
-    await app.evaluate(({ BrowserWindow }) =>
-      BrowserWindow.getAllWindows()[0].close(),
-    );
-    await closed;
+    await require("./helpers/app.cjs").closeWindow(app);
     app = null;
     app = await launch();
     page = await app.firstWindow();
@@ -83,7 +79,7 @@ const launch = () =>
       "A process remained after closing",
     );
     console.log(
-      "OK: packaged EXE, immediate-close persistence, complete process exit.",
+      "OK: packaged app, immediate-close persistence, complete process exit.",
     );
   } finally {
     if (app) await app.close();

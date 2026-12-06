@@ -15,6 +15,7 @@ import {
   Redo2,
   Heading2,
 } from "lucide-react";
+import { isLinkModifier } from "../../../app/presentation/platform";
 
 /** A toolbar button a section adds for its own editor features. */
 export interface EditorAction {
@@ -81,7 +82,7 @@ export function RichTextEditor({
         },
         handleClickOn: (_view, _pos, node, _nodePos, event) => {
           const target = (event.target as HTMLElement).closest("a");
-          if (target && event.ctrlKey) {
+          if (target && isLinkModifier(event)) {
             event.preventDefault();
             onOpenLink(target.href);
             return true;

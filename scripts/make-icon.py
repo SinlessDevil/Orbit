@@ -1,4 +1,4 @@
-"""Build assets/app.ico from the Orbit brand tile of the style guide.
+"""Build assets/app.ico and assets/app.icns from the Orbit brand tile.
 
 The icon is the "Brand snapshot" tile of docs/design/orbit/01-style-guide.png
 itself, cut out of the mockup: the tile with its rim stays as it is, and the
@@ -6,7 +6,10 @@ dark panel around it becomes transparent while the mint light around the tile
 is kept as a soft halo (its alpha comes from how much brighter it is than the
 panel). The mockup tile is 134 x 129 px, so it is made square and resampled;
 16-32 px use the tile without the halo, so the atom stays as large as it can.
-Runs locally with Pillow; nothing is uploaded.
+The macOS icon (app.icns) follows Apple's icon grid: a 1024 px canvas with
+the tile about 824 px wide in its middle and the halo in the margin, so macOS
+shows it at the size of other apps instead of framing it. Runs locally with
+Pillow; nothing is uploaded.
 
 Usage:
   python -I scripts/make-icon.py [--preview PNG]
@@ -22,6 +25,8 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "docs" / "design" / "orbit" / "01-style-guide.png"
 TARGET = ROOT / "assets" / "app.ico"
+TARGET_ICNS = ROOT / "assets" / "app.icns"
+MAC_CANVAS, MAC_TILE = 1024, 824  # Apple's icon grid
 
 # The tile's rim in the style guide (outer edge of the bright line), measured
 # on the 1491 x 1055 image, and how far the light around it is kept.
@@ -96,6 +101,17 @@ def write_ico(images: list[Image.Image]) -> None:
     TARGET.write_bytes(header + entries + b"".join(blobs))
 
 
+def write_icns() -> None:
+    """The tile at MAC_TILE px with its halo, centered on the macOS canvas."""
+    x0, _, x1, _ = RIM
+    side = round(MAC_TILE * (x1 - x0 + 2 * HALO) / (x1 - x0))
+    art = cut(True, side)
+    canvas = Image.new("RGBA", (MAC_CANVAS, MAC_CANVAS), (0, 0, 0, 0))
+    at = (MAC_CANVAS - side) // 2
+    canvas.alpha_composite(art, (at, at))
+    canvas.save(TARGET_ICNS, "ICNS")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--preview", help="also write the 256 px image here")
@@ -106,9 +122,11 @@ def main() -> None:
         art = cut(size >= 48, max(size * 4, 512))
         images.append(art.resize((size, size), Image.LANCZOS))
     write_ico(images)
+    write_icns()
     if args.preview:
         images[-1].save(args.preview)
     print(f"Wrote {TARGET.relative_to(ROOT)} ({', '.join(map(str, SIZES))} px)")
+    print(f"Wrote {TARGET_ICNS.relative_to(ROOT)} ({MAC_CANVAS} px canvas)")
 
 
 if __name__ == "__main__":

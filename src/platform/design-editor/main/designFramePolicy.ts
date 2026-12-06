@@ -6,7 +6,7 @@
 //   origin), always through a save dialog;
 // - stay on its own origin: a child frame opens the editor or an HTML preview
 //   and then navigates only within that origin.
-import { dialog, type BrowserWindow } from "electron";
+import { dialog, type BrowserWindow, type DownloadItem } from "electron";
 import {
   isAllowedFrameNavigation,
   isEditorDownload,
@@ -29,7 +29,7 @@ export function guardDesignFrame(win: BrowserWindow) {
     )
       event.preventDefault();
   });
-  session.on("will-download", (_event, item) => {
+  const onDownload = (_event: unknown, item: DownloadItem) => {
     if (!isEditorDownload(item.getURL()) || win.isDestroyed())
       return item.cancel();
     // Asked here (not by Electron's default) so the choice is explicit.
@@ -38,5 +38,9 @@ export function guardDesignFrame(win: BrowserWindow) {
     });
     if (target) item.setSavePath(target);
     else item.cancel();
-  });
+  };
+  session.on("will-download", onDownload);
+  // The session outlives the window (macOS reopens one from the Dock); a
+  // closed window's handler would cancel the new window's downloads.
+  win.on("closed", () => session.off("will-download", onDownload));
 }

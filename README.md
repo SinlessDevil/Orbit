@@ -2,7 +2,7 @@
 
 Orbit (formerly My Workspace) is the app's name since 0.2.0; the repository, the data folder and internal identifiers keep the old one.
 
-A personal Windows desktop application. Boards, cards, and attachments are stored on this computer. The working project is located at `A:\MyWorkspace`.
+A personal desktop application for Windows and macOS (Apple Silicon), built from one codebase. Boards, cards, and attachments are stored on this computer. The working project is located at `A:\MyWorkspace` on Windows.
 
 **Tasks** organizes work into boards and cards. **Notes** keeps standalone everyday notes with checklists and progress, templates, `[[links]]` to notes, task cards and world stars, version history, labels, files, archive, trash and Markdown export/import. **Worlds** (formerly Constellations) lays out a game world — scenarios, mechanics and ideas, like a game design document — as connected stars with text and images in a navigable 3D space. All three share local files, backups and a Russian/English interface, with the dark Orbit visual style.
 
@@ -14,7 +14,7 @@ The application uses **TypeScript**, which adds checked types to JavaScript; it 
 
 ## Launch
 
-Install Orbit with `Orbit-<version>-Setup.exe` from the project's GitHub Releases and open it from the Start menu (see [Windows installer and releases](#windows-installer-and-releases)), or, in this repository, run `out\Orbit-win32-x64\Orbit.exe`. Windows `.lnk` shortcuts are local files excluded from Git; removing them from version control does not remove the installed desktop shortcut.
+Install Orbit from the project's GitHub Releases: on Windows `Orbit-<version>-Setup.exe`, opened from the Start menu (see [Windows installer and releases](#windows-installer-and-releases)); on a Mac `Orbit-<version>-arm64.dmg`, dragged into Applications (see [macOS disk image](#macos-disk-image)). In this repository, run `out\Orbit-win32-x64\Orbit.exe` or `out/Orbit-darwin-arm64/Orbit.app`. Windows `.lnk` shortcuts are local files excluded from Git; removing them from version control does not remove the installed desktop shortcut.
 
 1. Choose Russian or English on the welcome screen and click **Get started**.
 2. In **Tasks**, create a board, add cards to its lists, and open a card for text, checklists and attachments.
@@ -31,7 +31,7 @@ The interface supports **Russian / English**. The language selector is available
 
 Language and board filters use the shared dark Orbit listbox with mouse and keyboard control. Escape cancels navigation, Enter/Space confirm, and Tab confirms and moves focus. The control is `src/app/presentation/Select.tsx`: it renders the options and reports a confirmed choice, and never touches settings or storage itself.
 
-Normal use does not require Codex, Node.js, or a terminal to be running. Closing the last window terminates the application; it does not remain in the tray or run background tasks.
+Normal use does not require Codex, Node.js, or a terminal to be running. On Windows, closing the last window terminates the application; it does not remain in the tray or run background tasks. On macOS, as Mac apps do, Orbit stays in the Dock after its window closes (everything is saved by then, the window and its renderer are gone); clicking the Dock icon opens a new window and **Quit Orbit** (Cmd+Q) ends it. Shortcuts written in the interface follow the system (⌘V on a Mac, Ctrl+V on Windows), and links in rich text open with Cmd+click on a Mac.
 
 ## Screenshots
 
@@ -76,7 +76,8 @@ What works today and what checks it (the commands are in [Build and additional c
 | Backups | Format-2 ZIP contains both systems; full restoration, automatic before-restore backup | Round trips with idea images and data changes |
 | Compatibility | Schema-1 to schema-2 migration preserves Tasks, saves pre-migration database; format-1 restore supported | Dedicated compatibility scenario on isolated legacy fixtures |
 | Localization | RU/EN labels, dark keyboard-controlled language listbox, editor controls, events/dialogs and persisted choice; user content unchanged | Language and Worlds UI checks |
-| Lifecycle | Flush both save queues and camera state before closing; no remaining application processes | Immediate-close and process-exit checks for Tasks and 3D in packaged EXE |
+| Lifecycle | Flush both save queues and camera state before closing; no remaining application processes after quitting; on macOS the app stays in the Dock without a window, reopens one from the Dock and quits through the same close handshake (Cmd+Q) | Immediate-close and process-exit checks for Tasks and 3D in the packaged app; `scripts/dock-test.cjs` on macOS (close keeps the app, Dock reopens on the same data, Quit saves a pending edit and leaves no process) |
+| macOS | One codebase with Windows: the menu bar (app, Edit, Window menus, RU/EN) gives Cmd+C/V/X/Z/A, Cmd+Q/H/W/M; traffic lights in the Orbit title strip; data in `~/Library/Application Support/MyWorkspace/data`; `Orbit-<version>-arm64.dmg` and a ZIP for Apple Silicon, ad-hoc signed, not notarized; CI builds and tests it on every push | `.github/workflows/verify.yml` `macos-app` job: Electron scenarios (`dock-test`, `ui-test`, `notes-test`, `suite-test`), `npm run make`, `scripts/packaged-test.cjs`; the DMG is kept as the run's artifact. By hand on a Mac: first launch, the menus, clipboard, drag and drop, 3D, the Design editor |
 | Windows installer | `Orbit-<version>-Setup.exe` (Squirrel.Windows) installs for the current user without administrator rights, adds Start menu and desktop shortcuts, appears in "Installed apps" and uninstalls from there; data stays in `%APPDATA%\MyWorkspace\data` through install, update and uninstall; a pushed `v*` tag builds the installer and ZIP and attaches them to a draft GitHub Release; not code-signed | `tests/installer.test.ts` (data folder outside the program folder, installer events); by hand on the built installer: install (shortcuts, entry with icon), `scripts/packaged-test.cjs` on the installed EXE, update 0.2.0 → 0.2.1 keeps a board, default data folder, uninstall keeps data |
 | Isolation | Sandbox/context isolation, no renderer Node API, sender checks, validated commands, blocked outgoing HTTP/WS | Existing Electron isolation checks preserved |
 
@@ -193,8 +194,8 @@ Renderer does not import `fs`, SQLite, or main-process modules. Preload exposes 
 MyWorkspace/
 ├─ AGENTS.md                       project development rules
 ├─ CLAUDE.md                       imports AGENTS.md for Claude Code
-├─ .github/workflows/verify.yml    CI: build + unit tests on Windows
-├─ .github/workflows/release.yml   tag v* → installer + ZIP on a draft GitHub Release
+├─ .github/workflows/verify.yml    CI: build + unit tests on Windows and macOS, the macOS app (scenarios, package, DMG)
+├─ .github/workflows/release.yml   tag v* → Windows installer + ZIP and macOS DMG + ZIP on a draft GitHub Release
 ├─ README.md                       architecture and project workflow
 ├─ docs/design/orbit/              Orbit design references (style guide and screen mockups, images)
 ├─ docs/screenshots/               README screenshots
@@ -349,7 +350,7 @@ For a small existing feature change, extract the affected responsibility next to
 
 ## Storage
 
-All working data lives in one data directory: `A:\MyWorkspace\data` for this repository (development and its `out\` build), `%APPDATA%\MyWorkspace\data` for an installed copy (see [Data directory](#data-directory)):
+All working data lives in one data directory: `A:\MyWorkspace\data` for this repository (development and its `out\` build), `%APPDATA%\MyWorkspace\data` for an installed copy on Windows and `~/Library/Application Support/MyWorkspace/data` on macOS (see [Data directory](#data-directory)):
 
 | Path | Contents |
 | --- | --- |
@@ -381,6 +382,8 @@ npm run test:ui   # Electron integration scenarios
 npm run test:suite # the four sections together on one demo profile
 npm run make      # package the application, the installer and a portable ZIP
 ```
+
+On a Mac the same commands run in Terminal from the repository folder (`cd` to it instead of `Set-Location`); `npm run make` there builds the macOS app, DMG and ZIP. `.npmrc` keeps the npm cache in `.cache/npm` of the repository on both systems.
 
 `scripts\io-test.cjs` verifies image paste and native File drag and drop. It restores the clipboard's previous contents. Tests use separate databases under `work`, not the user's `data` directory, including the packaged test.
 
@@ -414,10 +417,11 @@ npm run make      # package the application, the installer and a portable ZIP
 | `node scripts/worlds-data-test.cjs` | Worlds data: worlds, favorites, archive, backup/cleanup/restore, last keystroke on close, no process left, restart and RU/EN |
 | `node scripts/tasks-view-test.cjs` / `tasks-view-keyboard-test.cjs` | Tasks view: inline lists, failed save/move, dialogs and drag; keyboard, filters, archive, autoscroll, narrow layout, checklist transfer, scroll restore |
 | `node scripts/compatibility-test.cjs` | Existing schema-1 data migration and restoring a format-1 backup |
-| `node scripts/packaged-test.cjs` | Packaged EXE, immediate-close saves and complete process exit; isolated data only |
+| `node scripts/packaged-test.cjs` | Packaged app (`out/Orbit-<platform>-<arch>`, `scripts/helpers/packaged.cjs`), immediate-close saves and complete process exit; isolated data only |
+| `node scripts/dock-test.cjs` | macOS only (skips elsewhere): closing the window keeps the app, the Dock reopens a window on the same data, Quit saves a pending edit and leaves no process |
 | `node scripts/quick-fixes-test.cjs` | Settings/sidebar, readable card/list drag/drop and pending completion, failures/retry, direct deletion/restart; accepts `ROOM_TEST_EXE` |
 | `npm run package` | Source checking/building and standalone EXE packaging |
-| `npm run make` | The same steps plus the installer (`out\make\squirrel.windows\x64\Orbit-<version>-Setup.exe`) and a portable ZIP (`out\make\zip\win32\x64\`) through Electron Forge |
+| `npm run make` | The same steps plus, on Windows, the installer (`out\make\squirrel.windows\x64\Orbit-<version>-Setup.exe`) and a portable ZIP (`out\make\zip\win32\x64\`); on macOS the disk image (`out/make/dmg/arm64/Orbit-<version>-arm64.dmg`) and a ZIP (`out/make/zip/darwin/arm64/`) through Electron Forge |
 
 `scripts/language-test.cjs`, `scripts/worlds-test.cjs` and the scenarios built on `scripts/helpers/app.cjs` (shared launch on isolated data, dialogs, close handshake, memory; section helpers `tasks.cjs`, `design.cjs`) support `ROOM_TEST_EXE`: when set, it tests the selected packaged `.exe`; otherwise it tests the local development build. An isolated data directory is supplied through `MYWORKSPACE_DATA_DIR`. A passed run removes its folders under `work/` (`scripts/helpers/cleanup.cjs`; `npm test` removes what the run added); a failed run keeps them, and `MYWORKSPACE_KEEP_TEST_DATA=1` keeps them always. `work/op` (the design editor checkout) and the screenshots in `work/screens` stay.
 
@@ -430,8 +434,8 @@ Documentation checks do not require launching the application. For source change
 `resolveDataDir()` (`src/app/main/paths.ts`, rule in `src/app/main/installation.ts`) decides it once at startup, in this order:
 
 1. `MYWORKSPACE_DATA_DIR`, if set (tests, experiments under `work/`; an installed copy can be pointed elsewhere with it too).
-2. `<root>\data`, where `<root>` is the nearest folder holding the `.room-home` marker, up to 7 levels above the app: the repository, so development and `out\Orbit-win32-x64\Orbit.exe` use `A:\MyWorkspace\data`.
-3. A packaged copy without the marker (the installed app, an unpacked ZIP): `%APPDATA%\MyWorkspace\data` (Roaming). It is outside the program folder `%LOCALAPPDATA%\Orbit`, which the installer replaces on every update and removes on uninstall, so installing, updating and uninstalling keep the user's data; removing it is a separate, manual step.
+2. `<root>\data`, where `<root>` is the nearest folder holding the `.room-home` marker, up to 7 levels above the app: the repository, so development and `out\Orbit-win32-x64\Orbit.exe` (or `out/Orbit-darwin-arm64/Orbit.app`) use the repository's `data`.
+3. A packaged copy without the marker (the installed app, an unpacked ZIP): `%APPDATA%\MyWorkspace\data` (Roaming) on Windows, `~/Library/Application Support/MyWorkspace/data` on macOS (Electron's `appData` on each system). It is outside the program folder `%LOCALAPPDATA%\Orbit`, which the installer replaces on every update and removes on uninstall, so installing, updating and uninstalling keep the user's data; removing it is a separate, manual step.
 4. Development without the marker: `<app>\data`.
 
 Electron's own files (`userData`, session, crash dumps) live in `<data>\runtime`, so the single-instance lock follows the data directory. The installed copy does not see this repository's data; to move data into it, use a ZIP backup and restore in Settings. The internal name stays `MyWorkspace` (the `%APPDATA%` folder, `MYWORKSPACE_DATA_DIR`, the backup manifest), while the program, its shortcuts and its "Installed apps" entry are called Orbit. Build artifacts and user storage must remain separate.
@@ -454,10 +458,20 @@ The installer is **not code-signed**. Windows SmartScreen shows "Windows protect
 
 1. Raise `version` in `package.json` (and the `# Orbit — <version>` heading here), run `npm install` so `package-lock.json` follows, commit on `main`.
 2. Tag the commit with the same version and push it: `git tag v0.3.0`, `git push origin main v0.3.0`.
-3. `.github/workflows/release.yml` runs on `windows-latest`: checks that the tag equals `v` + `package.json` version, `npm ci`, builds the design editor (Bun 1.4.4), `npm run verify`, `npm run make`, and creates a **draft** GitHub Release for the tag with `Orbit-<version>-Setup.exe` and the ZIP attached and generated notes (a re-run uploads the files again).
+3. `.github/workflows/release.yml` runs on `windows-latest` and `macos-latest`: checks that the tag equals `v` + `package.json` version, `npm ci`, builds the design editor (Bun 1.4.4), `npm run verify`, `npm run make`, and creates a **draft** GitHub Release for the tag with the installers attached and generated notes (a re-run uploads the files again).
 4. Open the draft under Releases on GitHub, edit the notes and **Publish release**.
 
+The workflow builds each system on its own runner (`windows-latest`, `macos-latest`) and a last job attaches all four files (Windows `Setup.exe` and ZIP, macOS DMG and ZIP) to the one draft.
+
 The same installer can be built locally with `npm run make` (close the running `out\` app first: packaging replaces `out\Orbit-win32-x64`). To try an installed copy without touching real data, set `MYWORKSPACE_DATA_DIR` to a folder under `work\` in the shell that runs `Setup.exe` and the installed `Orbit.exe`, and uninstall afterwards.
+
+### macOS disk image
+
+On a Mac (Apple Silicon), `npm run make` builds `Orbit-<version>-arm64.dmg` with Electron Forge's DMG maker and a ZIP of `Orbit.app` (`forge.config.cjs`). The window, menu and lifecycle differences live in a few platform checks in main (`src/app/main/mainWindow.ts` title bar, `appMenu.ts`, `appLifetime.ts`) and in `src/app/presentation/platform.ts` for the renderer's wording and modifier keys; the rest of the code is shared with Windows. The icon is `assets/app.icns` from `scripts/make-icon.py` (Apple's 1024 px grid).
+
+- Install: open the DMG and drag Orbit into Applications. There is no updater; a newer DMG replaces the app the same way, and the data stays in `~/Library/Application Support/MyWorkspace/data`.
+- The app is **ad-hoc signed and not notarized** (no Apple Developer account). Apple Silicon runs no unsigned app, so `postPackage` in `forge.config.cjs` signs it with `codesign --sign -`. macOS still blocks the first launch of a downloaded copy: open Orbit once, then **System Settings → Privacy & Security → Open Anyway** (or, in Terminal, `xattr -dr com.apple.quarantine /Applications/Orbit.app`). Notarization would need an Apple Developer ID (`osxSign` and `osxNotarize` in `packagerConfig`); none is configured.
+- To move data from Windows, make a ZIP backup in Settings there and restore it in Settings on the Mac.
 
 ### Sources of the development rules
 

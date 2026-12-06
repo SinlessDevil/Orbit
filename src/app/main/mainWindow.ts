@@ -1,11 +1,29 @@
 // The single app window: security settings, navigation/permission/network
 // lockdown, and the close handshake (renderer flushes saves, main waits for
 // active operations, then the window really closes).
-import { BrowserWindow, ipcMain } from "electron";
+import {
+  BrowserWindow,
+  ipcMain,
+  type BrowserWindowConstructorOptions,
+  type IpcMainEvent,
+} from "electron";
 import path from "node:path";
 import { isAppSender, isAppUrl } from "./ipcGuard";
 import { registerPreviewKeyboard } from "../../platform/preview/main/registerPreviewKeyboard";
 import { guardDesignFrame } from "../../platform/design-editor/main/designFramePolicy";
+
+/**
+ * Windows draws its caption buttons on the right in Orbit colors; macOS keeps
+ * the traffic lights on the left, centered in the 32 px strip.
+ */
+function titleBarOptions(): BrowserWindowConstructorOptions {
+  if (process.platform === "darwin")
+    return { titleBarStyle: "hidden", trafficLightPosition: { x: 12, y: 10 } };
+  return {
+    titleBarStyle: "hidden",
+    titleBarOverlay: { color: "#0d121b", symbolColor: "#9aa3b2", height: 32 },
+  };
+}
 
 export function createMainWindow(deps: {
   title: string;
@@ -26,9 +44,8 @@ export function createMainWindow(deps: {
     title: deps.title,
     autoHideMenuBar: true,
     // Orbit title bar: the renderer draws its own strip (WindowTitleBar);
-    // Windows keeps native caption buttons, drawn in Orbit colors.
-    titleBarStyle: "hidden",
-    titleBarOverlay: { color: "#0d121b", symbolColor: "#9aa3b2", height: 32 },
+    // the system keeps its native window buttons over it.
+    ...titleBarOptions(),
     webPreferences: {
       preload: path.join(deps.preloadDir, "preload.cjs"),
       nodeIntegration: false,
@@ -68,12 +85,15 @@ export function createMainWindow(deps: {
     }
     finishClose();
   });
-  ipcMain.on("shell:ready-close", (event) => {
-    if (isAppSender(event, win)) {
+  const onReadyClose = (event: IpcMainEvent) => {
+    if (!win.isDestroyed() && isAppSender(event, win)) {
       frontendReady = true;
       finishClose();
     }
-  });
+  };
+  ipcMain.on("shell:ready-close", onReadyClose);
+  // On macOS the app outlives its window and may open a new one.
+  win.on("closed", () => ipcMain.off("shell:ready-close", onReadyClose));
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   win.webContents.on("will-navigate", (e, url) => {
     if (!isAppUrl(url)) e.preventDefault();

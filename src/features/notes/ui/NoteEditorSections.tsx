@@ -23,6 +23,7 @@ import { isHtmlPreviewable } from "../../../platform/preview/contracts";
 import { ImageLightbox } from "../../../platform/files/ui/ImageLightbox";
 import { HtmlPreviewDialog } from "../../../platform/preview/ui/HtmlPreviewDialog";
 import { colorName } from "./noteColors";
+import { shortcut } from "../../../app/presentation/platform";
 
 export function NoteColorPicker({ note }: { note: Note }) {
   const vm = useNotesModel(),
@@ -126,7 +127,10 @@ export function NoteAttachments({
       </h3>
       {files.length === 0 ? (
         <p className="notes-hint">
-          {t("Перетащите файлы сюда или вставьте картинку из буфера (Ctrl+V).")}
+          {t(
+            "Перетащите файлы сюда или вставьте картинку из буфера ({paste}).",
+            { paste: shortcut("V") },
+          )}
         </p>
       ) : (
         <div className="note-attachment-grid">

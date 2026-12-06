@@ -23,6 +23,7 @@ npm run format          # fix formatting if the check fails
 | Design section, editor build, editor frame | `node scripts/design-test.cjs`, `node scripts/design-files-test.cjs`, `node scripts/design-memory.cjs` (need `npm run build:design-editor`) |
 | Links between sections | `node scripts/links-test.cjs` |
 | Several sections at once, storage, backup, lifecycle | `npm run test:suite` (all four sections on one demo profile) |
+| macOS window, menu, Dock lifecycle | `node scripts/dock-test.cjs` (macOS only; CI job `macos-app` runs it with the other macOS scenarios) |
 | Clipboard paste, native file drop | `node scripts/io-test.cjs` |
 | Migrations, schema, backup format, restore | `node scripts/compatibility-test.cjs` |
 | HTML previews, CSP, protocols | `node scripts/preview-test.cjs` |
@@ -34,12 +35,13 @@ A UI scenario that fails once and passes on rerun is not "flaky" by default: rer
 
 New scenarios build on `scripts/helpers/app.cjs` (launch on isolated data, dialogs, close handshake, memory) and its section helpers (`tasks.cjs`, `design.cjs`).
 
-## 3. Rebuilding the EXE
+## 3. Rebuilding the packaged app (EXE on Windows, Orbit.app on macOS)
 1. `Get-Process Orbit` must return nothing (before the rename the process was `MyWorkspace`). If the app is running, ask the user to close it — never kill it.
 2. Never `cd` into `out/` (a shell inside it locks the folder).
 3. `npm run package`, then on the packaged build:
    - `node scripts/packaged-test.cjs`
-   - `ROOM_TEST_EXE=<abs path to out/Orbit-win32-x64/Orbit.exe> node scripts/worlds-test.cjs` (also accepted by language and preview tests)
+   - `ROOM_TEST_EXE=<abs path to out/Orbit-win32-x64/Orbit.exe> node scripts/worlds-test.cjs` (also accepted by language and preview tests; on macOS the path is `out/Orbit-darwin-arm64/Orbit.app/Contents/MacOS/Orbit`)
+4. On macOS: quit the running Orbit (Cmd+Q, not only closing its window: it stays in the Dock) before packaging.
 
 ## 4. Report
 State exactly which commands ran and passed, which were skipped and why, and whether the EXE was rebuilt. A successful build does not update the user's EXE.

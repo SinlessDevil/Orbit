@@ -8,6 +8,7 @@ import { useWorkspace } from "../../presentation/TasksContext";
 import { useState } from "react";
 import { isHtmlPreviewable } from "../../../../platform/preview/contracts";
 import { HtmlPreviewDialog } from "../../../../platform/preview/ui/HtmlPreviewDialog";
+import { shortcut } from "../../../../app/presentation/platform";
 export function AttachmentsSection({
   editor,
   onView,
@@ -122,7 +123,8 @@ export function AttachmentsSection({
       ) : (
         <div className="attachment-empty">
           {translateText(
-            "Перетащите сюда файлы или вставьте картинку через Ctrl+V.",
+            "Перетащите сюда файлы или вставьте картинку через {paste}.",
+            { paste: shortcut("V") },
           )}
         </div>
       )}

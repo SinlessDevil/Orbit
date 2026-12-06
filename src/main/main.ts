@@ -49,6 +49,8 @@ import {
 } from "../platform/backup/main/backupArchive";
 import { APP_NAME } from "../shared/brand";
 import { answerInstallerEvent } from "../app/main/installerEvents";
+import { installAppMenu } from "../app/main/appMenu";
+import { manageAppLifetime } from "../app/main/appLifetime";
 
 // Started by the Windows installer: answer it and quit before touching data.
 if (answerInstallerEvent()) process.exit(0);
@@ -78,6 +80,27 @@ let db: DatabaseSync,
   agents: ReturnType<typeof createAgentAccess> | null = null;
 const win = () => mainWindow?.win ?? null;
 const window = () => win() as BrowserWindow;
+
+function openWindow() {
+  mainWindow = createMainWindow({
+    title: APP_NAME,
+    preloadDir: __dirname,
+    isIdle: () => guard.state.active === 0,
+    log,
+  });
+  mainWindow.win.on("closed", () => {
+    mainWindow = null;
+  });
+}
+/** The macOS menu follows the interface language. */
+function installMenu() {
+  installAppMenu({
+    appName: APP_NAME,
+    version: app.getVersion(),
+    t: (message, values) =>
+      translate(tasks?.language() || "ru", message, values),
+  });
+}
 
 function openStore() {
   db = openWorkspaceDatabase(DATA);
@@ -176,7 +199,10 @@ function registerIpc() {
     files: () => modules.files,
     window,
     t,
-    onSettingsChanged: () => win()?.setTitle(APP_NAME),
+    onSettingsChanged: () => {
+      win()?.setTitle(APP_NAME);
+      installMenu();
+    },
   });
   registerShellIpc({
     guard,
@@ -254,12 +280,18 @@ async function backupBeforeMigration(existed: boolean, database: DatabaseSync) {
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
+  let started = false;
   app.on("second-instance", () => {
     const w = win();
     if (w) {
       if (w.isMinimized()) w.restore();
       w.focus();
-    }
+    } else if (started) openWindow();
+  });
+  manageAppLifetime({
+    started: () => started,
+    hasWindow: () => mainWindow !== null,
+    openWindow,
   });
   app
     .whenReady()
@@ -272,15 +304,9 @@ if (!app.requestSingleInstanceLock()) {
       modules = composeModules(db, DATA, log, blankDesign);
       registerProtocols();
       registerIpc();
-      mainWindow = createMainWindow({
-        title: APP_NAME,
-        preloadDir: __dirname,
-        isIdle: () => guard.state.active === 0,
-        log,
-      });
-      mainWindow.win.on("closed", () => {
-        mainWindow = null;
-      });
+      installMenu();
+      openWindow();
+      started = true;
       // Agents (MCP) reach the sections through scripts/mcp.cjs.
       agents = createAgentAccess({
         dataDir: DATA,
@@ -302,7 +328,6 @@ if (!app.requestSingleInstanceLock()) {
       dialog.showErrorBox(t("Не удалось открыть рабочее место"), String(e));
       app.quit();
     });
-  app.on("window-all-closed", () => app.quit());
   app.on("will-quit", () => {
     void agents?.stop();
     try {

@@ -69,7 +69,14 @@ const npmPrefix = execFileSync("npm", ["prefix", "-g"], {
   shell: true,
   encoding: "utf8",
 }).trim();
-const bunDir = path.join(npmPrefix, "node_modules", "bun", "bin");
+// Global packages: <prefix>\node_modules and commands in <prefix> on Windows,
+// <prefix>/lib/node_modules and <prefix>/bin on macOS and Linux.
+const windows = process.platform === "win32",
+  globalModules = windows
+    ? path.join(npmPrefix, "node_modules")
+    : path.join(npmPrefix, "lib", "node_modules"),
+  globalBin = windows ? npmPrefix : path.join(npmPrefix, "bin");
+const bunDir = path.join(globalModules, "bun", "bin");
 if (
   !fs.existsSync(path.join(bunDir, "bun.exe")) &&
   !fs.existsSync(path.join(bunDir, "bun"))
@@ -77,7 +84,7 @@ if (
   throw new Error("Bun is not installed. Run: npm i -g bun@1.4.4");
 const env = {
   ...process.env,
-  PATH: bunDir + path.delimiter + npmPrefix + path.delimiter + process.env.PATH,
+  PATH: bunDir + path.delimiter + globalBin + path.delimiter + process.env.PATH,
   MYWORKSPACE_PREBUILT_WASM: "1",
   VITE_OPENPENCIL_CLOUD: "off",
   VITE_MYWORKSPACE: "1",

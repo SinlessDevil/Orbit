@@ -1,7 +1,8 @@
 name: release
 
-# A pushed tag v<version> builds the Windows installer and the portable ZIP
-# and attaches them to a draft GitHub Release; publishing it stays manual.
+# A pushed tag v<version> builds the Windows installer and portable ZIP and
+# the macOS disk image and ZIP, then attaches all of them to one draft GitHub
+# Release; publishing it stays manual.
 on:
   push:
     tags: ["v*"]
@@ -10,10 +11,17 @@ permissions:
   contents: write
 
 jobs:
-  windows:
-    runs-on: windows-latest
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            files: out/make/squirrel.windows/x64/*-Setup.exe out/make/zip/win32/x64/*.zip
+          - os: macos-latest
+            files: out/make/dmg/arm64/*.dmg out/make/zip/darwin/arm64/*.zip
+    runs-on: ${{ matrix.os }}
     env:
-      # .npmrc keeps the npm cache on the local A: drive; runners have none.
+      # Runners keep the npm cache outside the checkout (see .npmrc).
       npm_config_cache: ${{ github.workspace }}/.cache/npm
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
     steps:
@@ -36,16 +44,34 @@ jobs:
       - run: npm run build:design-editor
       - run: npm run verify
       - run: npm run make
-      - name: Draft release with the installer and ZIP
+      - name: Collect the installers
         shell: bash
+        run: |
+          mkdir -p release
+          cp ${{ matrix.files }} release/
+          ls -l release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.os }}
+          path: release/*
+
+  draft:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
+      - name: Draft release with the installers
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          files=(out/make/squirrel.windows/x64/*-Setup.exe out/make/zip/win32/x64/*.zip)
-          ls -l "${files[@]}"
+          ls -l release
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
+            gh release upload "$GITHUB_REF_NAME" release/* --clobber
           else
-            gh release create "$GITHUB_REF_NAME" "${files[@]}" --draft \
+            gh release create "$GITHUB_REF_NAME" release/* --draft \
               --title "Orbit $GITHUB_REF_NAME" --generate-notes
           fi
