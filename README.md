@@ -1,4 +1,4 @@
-# Orbit — 0.2.1
+# Orbit — 0.3.0
 
 Orbit (formerly My Workspace) is the app's name since 0.2.0; the repository, the data folder and internal identifiers keep the old one.
 
