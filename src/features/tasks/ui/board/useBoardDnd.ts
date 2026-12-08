@@ -19,6 +19,31 @@ import { useTranslator } from "../../../../platform/localization/presentation/La
 
 type Drag = { kind: string; id: string; width: number };
 
+/** A pointer in the gap between two cards of a list means the card below it.
+ *  The list itself is the container droppable, and dnd-kit takes the scroll
+ *  containers for autoscroll from the ancestors of the hovered node, without
+ *  the node itself: resolving gaps to the container would stop scrolling a
+ *  long list each time a gap passes under a still pointer. Below the last
+ *  card the container stays the target (drop at the end). */
+function cardBelowPointer(
+  args: Parameters<CollisionDetection>[0],
+  containerId: string | number,
+) {
+  const pointer = args.pointerCoordinates;
+  const listId = args.droppableContainers.find((d) => d.id === containerId)
+    ?.data.current?.listId;
+  if (!pointer || !listId) return null;
+  let best: { id: string | number; top: number } | null = null;
+  for (const d of args.droppableContainers) {
+    if (d.data.current?.kind !== "card" || d.data.current.listId !== listId)
+      continue;
+    const rect = args.droppableRects.get(d.id);
+    if (rect && rect.top >= pointer.y && (!best || rect.top < best.top))
+      best = { id: d.id, top: rect.top };
+  }
+  return best && { id: best.id };
+}
+
 /** Temporary presentation order; one command on drop, none on cancellation. */
 export function useBoardDnd(boardId: string) {
   const { data, act } = useWorkspace();
@@ -51,7 +76,9 @@ export function useBoardDnd(boardId: string) {
       return closestCenter({ ...args, droppableContainers: containers });
     const hits = pointerWithin({ ...args, droppableContainers: containers });
     const cards = hits.filter((hit) => String(hit.id).startsWith("card:"));
-    return cards.length ? cards : hits;
+    if (cards.length) return cards;
+    const gap = hits.length ? cardBelowPointer(args, hits[0].id) : null;
+    return gap ? [gap] : hits;
   };
   const cancel = () => {
     if (!settling.current) {

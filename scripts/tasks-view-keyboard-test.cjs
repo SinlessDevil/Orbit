@@ -112,15 +112,28 @@ s.run(
     }, doingId);
     await page.reload();
     await tile().waitFor();
+    // Columns slide in on load; measure where they settle, not mid-animation,
+    // or the pointer ends below the list.
+    await page
+      .locator(".board-canvas")
+      .evaluate((el) =>
+        Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)),
+      );
     const a = await tile().boundingBox(),
       area = await doing.locator(".column-cards").boundingBox();
     await page.mouse.move(a.x + 50, a.y + 15);
     await page.mouse.down();
     await page.mouse.move(a.x + 65, a.y + 15, { steps: 4 });
     await page.mouse.move(area.x + 70, area.y + area.height - 5, { steps: 24 });
+    // A still pointer near the bottom keeps scrolling to the end of the list,
+    // also while the gaps between cards pass under it.
     await expect
-      .poll(() => doing.locator(".column-cards").evaluate((e) => e.scrollTop))
-      .toBeGreaterThan(10);
+      .poll(() =>
+        doing
+          .locator(".column-cards")
+          .evaluate((e) => e.scrollHeight - e.clientHeight - e.scrollTop),
+      )
+      .toBeLessThan(2);
     await page.screenshot({
       path: path.join(root, "work", "tasks-view-drag.png"),
     });
