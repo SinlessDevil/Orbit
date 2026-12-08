@@ -27,6 +27,7 @@ export function Column({
   cards,
   onTemplates,
   disabled = false,
+  filtered = false,
   total,
   draggingId,
 }: {
@@ -34,6 +35,8 @@ export function Column({
   cards: Card[];
   onTemplates: () => void;
   disabled?: boolean;
+  /** A board filter hides some cards; new ones may not show. */
+  filtered?: boolean;
   total: number;
   draggingId?: string;
 }) {
@@ -172,7 +175,7 @@ export function Column({
           <NewCardForm
             listId={list.id}
             listTitle={list.title}
-            filtered={disabled}
+            filtered={filtered}
             onDone={() => {
               const canvas =
                 document.querySelector<HTMLElement>(".board-canvas");

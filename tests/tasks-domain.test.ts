@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dropIndex, placeAt } from "../src/features/tasks/domain/ordering";
+import {
+  dropIndex,
+  moveInOrder,
+  placeAt,
+} from "../src/features/tasks/domain/ordering";
 import {
   isTasksCommandName,
   parseTasksCommand,
@@ -53,6 +57,67 @@ test("Контракт команд: известные имена, валида
       color: "pink",
     }),
   );
+});
+
+test("moveInOrder: перетаскивание по отфильтрованной доске не сдвигает скрытые карточки", () => {
+  // h1, h2, h3 are hidden by a label filter; a, b, c, x are visible.
+  const order = { todo: ["a", "h1", "b", "h2", "c"], done: ["h3", "x"] };
+  // Within a list: up lands before the card, down lands after it.
+  assert.deepEqual(moveInOrder(order, "c", "todo", "b").todo, [
+    "a",
+    "h1",
+    "c",
+    "b",
+    "h2",
+  ]);
+  assert.deepEqual(moveInOrder(order, "a", "todo", "b").todo, [
+    "h1",
+    "b",
+    "a",
+    "h2",
+    "c",
+  ]);
+  // To another list: above or below the hovered card, or onto the list's end.
+  const above = moveInOrder(order, "b", "done", "x");
+  assert.deepEqual(above.todo, ["a", "h1", "h2", "c"]);
+  assert.deepEqual(above.done, ["h3", "b", "x"]);
+  assert.deepEqual(moveInOrder(order, "b", "done", "x", true).done, [
+    "h3",
+    "x",
+    "b",
+  ]);
+  assert.deepEqual(moveInOrder(order, "a", "done", null).done, [
+    "h3",
+    "x",
+    "a",
+  ]);
+  // No change keeps the same object; unknown cards and lists are ignored.
+  assert.equal(moveInOrder(order, "c", "todo", null), order);
+  assert.equal(moveInOrder(order, "b", "todo", "b"), order);
+  assert.equal(moveInOrder(order, "zz", "todo", "a"), order);
+  assert.equal(moveInOrder(order, "a", "gone", null), order);
+});
+
+test("visibleInOrder: порядок перетаскивания через фильтр по метке", async () => {
+  const { visibleInOrder } =
+    await import("../src/features/tasks/presentation/boardSelectors");
+  const card = (id: string) =>
+    ({ id, title: id, description: "", done: false }) as never;
+  const data = {
+    cards: ["a", "h", "b"].map(card),
+    cardLabels: [
+      { cardId: "a", labelId: "bug" },
+      { cardId: "b", labelId: "bug" },
+    ],
+  } as never;
+  const ids = (labelId: string) =>
+    visibleInOrder(data, ["b", "h", "a"], {
+      search: "",
+      status: "all",
+      labelId,
+    }).map((c) => c.id);
+  assert.deepEqual(ids("bug"), ["b", "a"]);
+  assert.deepEqual(ids(""), ["b", "h", "a"]);
 });
 
 test("Фильтр доски: статус, метка и поиск по тексту описания", async () => {

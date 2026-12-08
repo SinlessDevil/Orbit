@@ -14,9 +14,9 @@ import {
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { useWorkspace } from "../../presentation/TasksContext";
 import { activeCards, activeLists } from "../../presentation/boardSelectors";
+import { moveInOrder, type BoardOrder } from "../../domain/ordering";
 import { useTranslator } from "../../../../platform/localization/presentation/LanguageProvider";
 
-type Projection = Record<string, string[]>;
 type Drag = { kind: string; id: string; width: number };
 
 /** Temporary presentation order; one command on drop, none on cancellation. */
@@ -24,13 +24,13 @@ export function useBoardDnd(boardId: string) {
   const { data, act } = useWorkspace();
   const t = useTranslator();
   const [drag, setDrag] = useState<Drag | null>(null);
-  const [projection, setProjection] = useState<Projection | null>(null);
-  const projected = useRef<Projection | null>(null);
+  const [projection, setProjection] = useState<BoardOrder | null>(null);
+  const projected = useRef<BoardOrder | null>(null);
   const [saving, setSaving] = useState(false);
   const [listOrder, setListOrder] = useState<string[] | null>(null);
   const settling = useRef(false);
   const activeGesture = useRef(false);
-  const update = (value: Projection | null) => {
+  const update = (value: BoardOrder | null) => {
     projected.current = value;
     setProjection(value);
   };
@@ -88,28 +88,16 @@ export function useBoardDnd(boardId: string) {
       return;
     const current = projected.current;
     const targetList = over.data.current?.listId as string | undefined;
-    const id = active.data.current.cardId as string;
-    if (!current || !targetList || !current[targetList]) return;
-    const sourceList = Object.keys(current).find((list) =>
-      current[list].includes(id),
+    if (!current || !targetList) return;
+    const rect = active.rect.current.translated;
+    const next = moveInOrder(
+      current,
+      active.data.current.cardId as string,
+      targetList,
+      (over.data.current?.cardId as string | undefined) ?? null,
+      Boolean(rect && rect.top > over.rect.top + over.rect.height / 2),
     );
-    if (!sourceList) return;
-    const targetCard = over.data.current?.cardId as string | undefined;
-    let index = targetCard
-      ? current[targetList].indexOf(targetCard)
-      : current[targetList].length;
-    if (sourceList !== targetList && targetCard) {
-      const rect = active.rect.current.translated;
-      if (rect && rect.top > over.rect.top + over.rect.height / 2) index++;
-    }
-    const next = {
-      ...current,
-      [sourceList]: current[sourceList].filter((c) => c !== id),
-    };
-    const target = [...next[targetList]];
-    target.splice(Math.min(index, target.length), 0, id);
-    next[targetList] = target;
-    if (JSON.stringify(next) !== JSON.stringify(current)) update(next);
+    if (next !== current) update(next);
   };
   const finish = async (e: DragEndEvent) => {
     const d = e.active.data.current;

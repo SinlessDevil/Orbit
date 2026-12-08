@@ -15,8 +15,6 @@ export const tasksEnglish: Record<string, string> = {
     "Items can only be moved within the same card.",
   "Переместить пункт ": "Move item ",
   "Сбросить фильтры": "Clear filters",
-  "Фильтр включён. Для перемещения используйте меню карточки или сбросьте фильтры.":
-    "Filters are active. Use the card menu to move cards, or clear filters.",
   "Карточки скрыты фильтром": "Cards hidden by filters",
   "Свернуть колонку": "Collapse list",
   "Развернуть колонку": "Expand list",

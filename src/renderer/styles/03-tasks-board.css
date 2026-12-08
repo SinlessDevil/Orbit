@@ -189,11 +189,6 @@
 .column-cards[hidden] {
   display: none;
 }
-.filter-notice {
-  margin: 0 28px 12px;
-  font-size: 13px;
-  color: var(--gray-13);
-}
 .quick-card-layer {
   z-index: 65;
 }

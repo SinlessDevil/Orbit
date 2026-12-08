@@ -56,3 +56,16 @@ export const boardTaskCount = (data: Snapshot, boardId: string) =>
     (sum, list) => sum + activeCards(data, list.id).length,
     0,
   );
+
+/** The cards of `ids` (a list's order during a drag) that pass the filter. */
+export const visibleInOrder = (
+  data: Snapshot,
+  ids: readonly string[],
+  filter: BoardFilter,
+) =>
+  ids
+    .map((id) => data.cards.find((c) => c.id === id))
+    .filter(
+      (card): card is Card =>
+        Boolean(card) && cardMatches(card!, filter, data.cardLabels),
+    );

@@ -10,12 +10,12 @@ import {
   horizontalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { Plus } from "lucide-react";
-import { useTranslator as useT } from "../../../platform/localization/presentation/LanguageProvider";
 import { useWorkspace } from "../presentation/TasksContext";
 import {
   activeCards,
   activeLists,
   visibleCards,
+  visibleInOrder,
 } from "../presentation/boardSelectors";
 import { Column } from "./board/Column";
 import { useBoardDnd } from "./board/useBoardDnd";
@@ -33,7 +33,6 @@ export function BoardCanvas({
   labelId: string;
   onTemplates: (listId: string) => void;
 }) {
-  const translateText = useT();
   const { data, act, ask } = useWorkspace();
 
   const dnd = useBoardDnd(boardId);
@@ -42,6 +41,7 @@ export function BoardCanvas({
     : activeLists(data, boardId);
   const viewport = useBoardViewport(boardId);
   const reducedMotion = useReducedMotion();
+  const filter = { search, status, labelId };
   const filtered = Boolean(search || status !== "all" || labelId);
   const card = data.cards.find((c) => c.id === dnd.drag?.id);
   const dragList = lists.find((l) => l.id === dnd.drag?.id);
@@ -56,13 +56,6 @@ export function BoardCanvas({
       onDragEnd={dnd.finish}
       onDragCancel={dnd.cancel}
     >
-      {filtered && (
-        <p className="filter-notice">
-          {translateText(
-            "Фильтр включён. Для перемещения используйте меню карточки или сбросьте фильтры.",
-          )}
-        </p>
-      )}
       <div ref={viewport} className="board-canvas" aria-busy={dnd.saving}>
         <SortableContext
           items={lists.map((l) => "list:" + l.id)}
@@ -73,14 +66,13 @@ export function BoardCanvas({
               key={list.id}
               list={list}
               cards={
-                !filtered && dnd.projection
-                  ? dnd.projection[list.id].map((id) =>
-                      data.cards.find((c) => c.id === id)!,
-                    )
-                  : visibleCards(data, list.id, { search, status, labelId })
+                dnd.projection
+                  ? visibleInOrder(data, dnd.projection[list.id], filter)
+                  : visibleCards(data, list.id, filter)
               }
               total={activeCards(data, list.id).length}
-              disabled={filtered || dnd.saving}
+              disabled={dnd.saving}
+              filtered={filtered}
               draggingId={dnd.drag?.id}
               onTemplates={() => onTemplates(list.id)}
             />

@@ -33,3 +33,41 @@ export function dropIndex(
     return targetIds.filter((id) => id !== draggedId).length;
   return Math.max(0, targetIds.indexOf(overCardId));
 }
+
+/** Card order of every list on a board while a card is being dragged. */
+export type BoardOrder = Readonly<Record<string, readonly string[]>>;
+
+/**
+ * Moves `cardId` within a drag's board order next to `overCardId` in
+ * `targetListId` (or to the end of that list when `overCardId` is null).
+ * `below` places it after the card it hovers in another list. The order holds
+ * every active card, also those a board filter hides, so hidden cards keep
+ * their places and the result is the order to commit. Returns `order` itself
+ * when nothing changes.
+ */
+export function moveInOrder(
+  order: BoardOrder,
+  cardId: string,
+  targetListId: string,
+  overCardId: string | null,
+  below = false,
+): BoardOrder {
+  const target = order[targetListId];
+  const sourceListId = Object.keys(order).find((list) =>
+    order[list].includes(cardId),
+  );
+  if (!target || !sourceListId || overCardId === cardId) return order;
+  let index = overCardId === null ? target.length : target.indexOf(overCardId);
+  if (index < 0) return order;
+  if (sourceListId !== targetListId && overCardId !== null && below) index++;
+  const next: Record<string, readonly string[]> = {
+    ...order,
+    [sourceListId]: order[sourceListId].filter((id) => id !== cardId),
+  };
+  next[targetListId] = placeAt(next[targetListId], cardId, index);
+  return Object.keys(next).every(
+    (list) => next[list].join("\n") === order[list].join("\n"),
+  )
+    ? order
+    : next;
+}
