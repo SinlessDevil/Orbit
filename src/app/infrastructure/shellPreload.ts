@@ -26,6 +26,7 @@ export function exposeShell() {
     restore: () => ipcRenderer.invoke("shell:restore"),
     agents: () => ipcRenderer.invoke("shell:agents"),
     setAgents: (enabled) => ipcRenderer.invoke("shell:set-agents", enabled),
+    reportError: (report) => ipcRenderer.invoke("shell:report-error", report),
     onDataChanged: (callback) => {
       const listener = (_: unknown, section: unknown) => {
         if (

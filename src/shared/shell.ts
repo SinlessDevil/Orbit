@@ -12,6 +12,14 @@ import type {
   AgentSection,
 } from "../platform/agents/contracts";
 
+/** An error the page could not handle, written to data/runtime/app.log. */
+export interface PageErrorReport {
+  message: string;
+  stack?: string;
+  /** React components above the one that failed to render. */
+  componentStack?: string;
+}
+
 /** After removing data: the new usage and the backup made just before. */
 export interface RemovalResult {
   usage: DataUsage;
@@ -43,6 +51,8 @@ export interface ShellBridge {
   setAgents(enabled: boolean): Promise<AgentAccessStatus>;
   /** An agent changed a section's data; returns the unsubscribe. */
   onDataChanged(callback: (section: AgentSection) => void): () => void;
+  /** Records an error of the page in the application log. */
+  reportError(report: PageErrorReport): Promise<void>;
   /** Runs before the window closes (pending saves); returns the unsubscribe. */
   onClosing(callback: () => Promise<void>): () => void;
 }

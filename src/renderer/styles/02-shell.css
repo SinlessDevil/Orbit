@@ -188,3 +188,33 @@
   color: var(--muted);
   font-size: 13px;
 }
+/* Recovery screen of PageErrorBoundary: the page failed to render. */
+.page-error {
+  display: grid;
+  gap: 14px;
+  align-content: center;
+  justify-items: start;
+  max-width: 560px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 32px;
+  color: var(--text);
+}
+.page-error h1 {
+  margin: 0;
+  font-size: 22px;
+}
+.page-error p {
+  margin: 0;
+  color: var(--muted);
+}
+.page-error pre {
+  max-width: 100%;
+  margin: 0;
+  padding: 10px 12px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  white-space: pre-wrap;
+}

@@ -5,6 +5,10 @@ import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { LoaderCircle, PanelsTopLeft } from "lucide-react";
 import { ApplicationProviders } from "../app/presentation/ApplicationProviders";
+import {
+  PageErrorBoundary,
+  reportPageErrors,
+} from "../app/presentation/PageErrorBoundary";
 import { SaveCoordinator } from "../app/presentation/SaveCoordinator";
 import { PromptDialog, usePrompt } from "../app/presentation/PromptDialog";
 import { Toast } from "../app/presentation/Toast";
@@ -251,4 +255,9 @@ function App() {
     </WorkspaceContext.Provider>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+reportPageErrors();
+createRoot(document.getElementById("root")!).render(
+  <PageErrorBoundary>
+    <App />
+  </PageErrorBoundary>,
+);

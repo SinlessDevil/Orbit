@@ -16,6 +16,7 @@ export function registerShellIpc(deps: {
   dataDir: string;
   window: () => BrowserWindow;
   t: (message: string) => string;
+  log: (entry: unknown) => void;
   stats: () => StorageStats;
   removeUnusedFiles: () => Promise<void>;
   dataUsage: () => DataUsage;
@@ -37,6 +38,16 @@ export function registerShellIpc(deps: {
     if (!["https:", "http:", "mailto:"].includes(parsed.protocol))
       throw new Error(t("Этот тип ссылки запрещён."));
     await shell.openExternal(parsed.toString());
+  });
+  const pageError = z
+    .object({
+      message: z.string().max(4000),
+      stack: z.string().max(20000).optional(),
+      componentStack: z.string().max(20000).optional(),
+    })
+    .strict();
+  register("shell:report-error", async (report) => {
+    deps.log({ event: "page-error", ...pageError.parse(report) });
   });
   register("shell:storage", deps.stats);
   register("shell:open-data", async () => {

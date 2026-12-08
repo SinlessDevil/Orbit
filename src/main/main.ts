@@ -111,6 +111,10 @@ function t(message: string) {
   return translate(tasks?.language() || "ru", message);
 }
 const log = createAppLog(path.join(DATA, "runtime"));
+// A crashed GPU process leaves the window black without any page error.
+app.on("child-process-gone", (_e, details) =>
+  log({ event: "child-process-gone", ...details }),
+);
 const blankDesign = () => path.join(designEditorDir(), "blank.fig");
 // Agents' calls on a design's layers run in the window's editor.
 const designAgent = createDesignEditorAgent({
@@ -209,6 +213,7 @@ function registerIpc() {
     dataDir: DATA,
     window,
     t,
+    log,
     ...createDataServices({
       dataDir: DATA,
       db: () => db,

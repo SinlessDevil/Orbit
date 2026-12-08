@@ -23,6 +23,8 @@ module.exports = {
       /\.lnk$/,
       /^\/\.room-home$/,
       /^\/src($|\/)/,
+      // Source maps of the page stay local (vite.config.ts).
+      /^\/dist\/.*\.map$/,
       // Disk image background (scripts/make-dmg.cjs), not part of the app.
       /^\/assets\/dmg($|\/)/,
       /^\/scripts($|\/)/,
@@ -31,6 +33,8 @@ module.exports = {
       /^\/work($|\/)/,
       /^\/\.cache($|\/)/,
       /^\/\.git($|\/)/,
+      // Agent settings and session worktrees (.claude/worktrees) are not the app.
+      /^\/\.claude($|\/)/,
       /^\/out($|\/)/,
       /^\/node_modules($|\/)/,
       /^\/\.npmrc$/,

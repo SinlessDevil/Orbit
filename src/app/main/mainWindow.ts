@@ -105,7 +105,10 @@ export function createMainWindow(deps: {
     { urls: ["http://*/*", "https://*/*", "ws://*/*", "wss://*/*"] },
     (_details, callback) => callback({ cancel: true }),
   );
-  win.webContents.on("render-process-gone", (_e, details) => deps.log(details));
+  win.webContents.on("render-process-gone", (_e, details) =>
+    deps.log({ event: "render-process-gone", ...details }),
+  );
+  win.on("unresponsive", () => deps.log({ event: "window-unresponsive" }));
   win.loadURL("room://app/index.html");
   return { win, finishClose };
 }

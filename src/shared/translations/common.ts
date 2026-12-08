@@ -1,6 +1,10 @@
 // English for Shell, shared platform (files, editor, preview, backup, localization) and phrases used by several systems.
 // Keys are the Russian phrases used in t("…"); keep both languages together.
 export const commonEnglish: Record<string, string> = {
+  "Что-то пошло не так": "Something went wrong",
+  "Окно не смогло отрисоваться. Данные сохранены; ошибка записана в журнал приложения.":
+    "The window could not be drawn. Your data is saved; the error was written to the application log.",
+  "Перезагрузить окно": "Reload window",
   "Заменить задачи, заметки и миры данными из копии?":
     "Replace tasks, notes and worlds with data from the backup?",
   "Ничего не найдено": "Nothing found",
