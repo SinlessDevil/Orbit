@@ -24,6 +24,8 @@ export interface LinkPlan {
 
 type Run = (input: unknown) => string[];
 
+/** Creates the stars depth first (a star, its branch, then the next star),
+ *  with a stack instead of recursion. */
 function addTree(
   run: Run,
   spaceId: string,
@@ -31,7 +33,14 @@ function addTree(
   stars: readonly StarPlan[],
   made: { id: string; title: string }[],
 ) {
-  for (const star of stars) {
+  const pending: { star: StarPlan; parentId: string }[] = [];
+  const later = (list: readonly StarPlan[], parentId: string) => {
+    for (let i = list.length - 1; i >= 0; i--)
+      pending.push({ star: list[i], parentId });
+  };
+  later(stars, parentId);
+  while (pending.length) {
+    const { star, parentId } = pending.pop()!;
     const id = run({
       type: "node.create",
       spaceId,
@@ -44,7 +53,7 @@ function addTree(
       patch.document = markdownToDocument(star.text, { link: explicitLink });
     if (star.color) patch.color = star.color;
     if (Object.keys(patch).length) run({ type: "node.update", id, ...patch });
-    addTree(run, spaceId, id, star.children ?? [], made);
+    later(star.children ?? [], id);
   }
 }
 

@@ -65,9 +65,17 @@ export function moveInOrder(
     [sourceListId]: order[sourceListId].filter((id) => id !== cardId),
   };
   next[targetListId] = placeAt(next[targetListId], cardId, index);
-  return Object.keys(next).every(
-    (list) => next[list].join("\n") === order[list].join("\n"),
-  )
-    ? order
-    : next;
+  return sameBoardOrder(next, order) ? order : next;
+}
+
+/** Two board orders hold the same lists with the same cards in the same order. */
+export function sameBoardOrder(a: BoardOrder, b: BoardOrder): boolean {
+  const lists = Object.keys(a);
+  return (
+    lists.length === Object.keys(b).length &&
+    lists.every(
+      (list) =>
+        b[list] !== undefined && a[list].join("\n") === b[list].join("\n"),
+    )
+  );
 }

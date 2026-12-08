@@ -115,6 +115,13 @@ const log = createAppLog(path.join(DATA, "runtime"));
 app.on("child-process-gone", (_e, details) =>
   log({ event: "child-process-gone", ...details }),
 );
+// A promise nobody waits for must not end the app; it is recorded instead.
+process.on("unhandledRejection", (reason) =>
+  log({
+    event: "unhandled-rejection",
+    reason: reason instanceof Error ? reason.stack : String(reason),
+  }),
+);
 const blankDesign = () => path.join(designEditorDir(), "blank.fig");
 // Agents' calls on a design's layers run in the window's editor.
 const designAgent = createDesignEditorAgent({

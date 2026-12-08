@@ -6,24 +6,12 @@ import type { StorageStats } from "../contracts";
 import { referencedHashes, type FileReferenceSource } from "./references";
 import { HASH_PATTERN } from "./LocalFileStorage";
 import { removeFilesIfUnused } from "./dataMaintenance";
+import { folderSize } from "./dataUsage";
 
 export interface StorageContext {
   dataDir: string;
   db: DatabaseSync;
   sources: readonly FileReferenceSource[];
-}
-
-function sumFiles(folder: string): number {
-  if (!fs.existsSync(folder)) return 0;
-  let bytes = 0;
-  for (const e of fs.readdirSync(folder, { withFileTypes: true })) {
-    const p = path.join(folder, e.name);
-    try {
-      if (e.isFile()) bytes += fs.statSync(p).size;
-      else if (e.isDirectory() && !e.isSymbolicLink()) bytes += sumFiles(p);
-    } catch {}
-  }
-  return bytes;
 }
 
 export function storageStats(
@@ -40,10 +28,10 @@ export function storageStats(
     (s, n) => s + (fs.existsSync(file(n)) ? fs.statSync(file(n)).size : 0),
     0,
   );
-  const attachments = sumFiles(file("attachments")),
-    previews = sumFiles(file("previews")),
-    runtime = sumFiles(file("runtime")) + sumFiles(file("opened")),
-    backups = sumFiles(file("backups"));
+  const attachments = folderSize(file("attachments")),
+    previews = folderSize(file("previews")),
+    runtime = folderSize(file("runtime")) + folderSize(file("opened")),
+    backups = folderSize(file("backups"));
   const referenced = referencedHashes(ctx.db, ctx.sources);
   let unused = 0,
     unusedCount = 0;

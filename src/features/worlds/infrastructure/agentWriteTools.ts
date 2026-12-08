@@ -31,14 +31,43 @@ const text = z
   .describe(
     "The star's text, Markdown: paragraphs, # headings, - / 1. lists, > quotes, **bold**, *italic*, [links](https://…), [[card|note|star|design:<id>|Title]] links.",
   );
-const star: z.ZodType<StarPlan> = z.lazy(() =>
-  z.object({
+/** Levels of stars one plan may hold, and stars in all: an agent cannot make
+ *  the check recurse without end or the layout run for minutes. */
+export const MAX_PLAN_DEPTH = 12,
+  MAX_PLAN_STARS = 1000;
+const TOO_DEEP = "Слишком глубокое дерево звёзд: не больше 12 уровней.",
+  TOO_MANY = "Слишком много звёзд за один вызов: не больше 1000.";
+// Built level by level from the deepest (no z.lazy), so checking a plan
+// never goes deeper than MAX_PLAN_DEPTH, whatever an agent sends.
+let star: z.ZodType<StarPlan> = z.object({
+  title,
+  text: text.optional(),
+  color: color.optional(),
+  children: z.array(z.unknown()).max(0, TOO_DEEP).optional(),
+}) as z.ZodType<StarPlan>;
+for (let level = 1; level < MAX_PLAN_DEPTH; level++)
+  star = z.object({
     title,
     text: text.optional(),
     color: color.optional(),
     children: z.array(star).max(60).optional(),
-  }),
-);
+  });
+/** Stars of a plan in all, counted without recursion. */
+function starCount(stars: readonly StarPlan[]) {
+  let count = 0;
+  const pending = [...stars];
+  while (pending.length) {
+    count++;
+    pending.push(...(pending.pop()!.children ?? []));
+  }
+  return count;
+}
+const stars = (min: number) =>
+  z
+    .array(star)
+    .min(min)
+    .max(60)
+    .refine((list) => starCount(list) <= MAX_PLAN_STARS, TOO_MANY);
 const links = z
   .array(
     z.object({
@@ -72,7 +101,7 @@ export function worldsWriteTools(worlds: () => WorldsService): AgentTool[] {
       input: z.object({
         title,
         text: text.optional(),
-        stars: z.array(star).max(60).optional(),
+        stars: stars(0).optional(),
         links: links.optional(),
       }),
       readOnly: false,
@@ -86,7 +115,7 @@ export function worldsWriteTools(worlds: () => WorldsService): AgentTool[] {
         "Adds stars (with their own children) under an existing star of a world, plus links by title, then lays the world out again. Returns the new ids.",
       input: z.object({
         parentId: id,
-        stars: z.array(star).min(1).max(60),
+        stars: stars(1),
         links: links.optional(),
       }),
       readOnly: false,

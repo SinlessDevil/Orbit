@@ -6,8 +6,23 @@ import type { ShellBridge } from "../../shared/shell";
 export function exposeShell() {
   let flushBeforeClose: () => Promise<void> = async () => {};
   ipcRenderer.on("shell:before-close", async () => {
-    await flushBeforeClose();
-    ipcRenderer.send("shell:ready-close");
+    // A save that fails (a broken design editor frame, a refused command)
+    // is written to the log, and the window still answers: otherwise main
+    // waits for ever and the window can never be closed.
+    try {
+      await flushBeforeClose();
+    } catch (error) {
+      await ipcRenderer
+        .invoke("shell:report-error", {
+          message:
+            "Saving before close failed: " + String(error).slice(0, 3000),
+          stack:
+            error instanceof Error ? error.stack?.slice(0, 20000) : undefined,
+        })
+        .catch(() => {});
+    } finally {
+      ipcRenderer.send("shell:ready-close");
+    }
   });
   const api: ShellBridge = {
     openExternal: (url) => ipcRenderer.invoke("shell:external", url),

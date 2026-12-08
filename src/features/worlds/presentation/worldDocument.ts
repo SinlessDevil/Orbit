@@ -72,19 +72,31 @@ export function worldDocument(
   if (!scope) return null;
   const children = childrenOf(nodes);
   const sections: DocumentSection[] = [];
-  const walk = (parent: IdeaNode, depth: number, prefix: string) =>
-    (children.get(parent.id) ?? []).forEach((node, i) => {
-      const number = prefix + (i + 1);
-      sections.push({
-        node,
-        depth,
-        number,
-        ...filesOf(node, attachments),
-        links: [],
-      });
-      walk(node, depth + 1, number + ".");
+  // Depth first in reading order: a star, then its branch, then the next
+  // star. A stack instead of recursion; a star met twice (a damaged parent
+  // chain) is not read again, so the walk always ends.
+  const seen = new Set([scope.id]);
+  type Step = { node: IdeaNode; depth: number; number: string };
+  const steps: Step[] = [];
+  const later = (parent: IdeaNode, depth: number, prefix: string) => {
+    const kids = children.get(parent.id) ?? [];
+    for (let i = kids.length - 1; i >= 0; i--)
+      steps.push({ node: kids[i], depth, number: prefix + (i + 1) });
+  };
+  later(scope, 1, "");
+  while (steps.length) {
+    const { node, depth, number } = steps.pop()!;
+    if (seen.has(node.id)) continue;
+    seen.add(node.id);
+    sections.push({
+      node,
+      depth,
+      number,
+      ...filesOf(node, attachments),
+      links: [],
     });
-  walk(scope, 1, "");
+    later(node, depth + 1, number + ".");
+  }
   const title: DocumentSection = {
     node: scope,
     depth: 0,

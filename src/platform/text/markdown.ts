@@ -29,7 +29,10 @@ function inline(nodes: Node[] = []): string {
     .join("");
 }
 
-function block(n: Node, indent = ""): string[] {
+const LISTS = new Set(["bulletList", "orderedList", "taskList"]);
+
+/** Lines of a block that holds no other blocks. */
+function leaf(n: Node, indent: string): string[] {
   switch (n.type) {
     case "paragraph":
       return [indent + inline(n.content)];
@@ -39,31 +42,85 @@ function block(n: Node, indent = ""): string[] {
           " " +
           inline(n.content),
       ];
-    case "blockquote":
-      return (n.content ?? []).flatMap((c) => block(c)).map((l) => "> " + l);
     case "codeBlock":
       return ["```", ...(inline(n.content) || "").split("\n"), "```"];
     case "horizontalRule":
       return ["---"];
-    case "bulletList":
-    case "orderedList":
-    case "taskList":
-      return (n.content ?? []).flatMap((item, i) => {
-        const marker =
-          n.type === "orderedList"
-            ? i + 1 + ". "
-            : n.type === "taskList"
-              ? item.attrs?.checked
-                ? "- [x] "
-                : "- [ ] "
-              : "- ";
-        const [first, ...rest] = (item.content ?? []).flatMap((c) =>
-          block(c, indent + "  "),
-        );
-        return [indent + marker + (first ?? "").trimStart(), ...rest];
-      });
     default:
       return [];
+  }
+}
+
+/** A quote or list being written: the blocks inside it and their lines. */
+interface Container {
+  node: Node;
+  /** Child blocks in order; `item` is the list item each belongs to. */
+  children: { node: Node; indent: string; item: number }[];
+  lines: string[][];
+}
+
+/** Lines of a quote or list once its children are written. */
+function finish({ node, children, lines }: Container, indent: string) {
+  if (node.type === "blockquote") return lines.flat().map((l) => "> " + l);
+  return (node.content ?? []).flatMap((item, i) => {
+    const marker =
+      node.type === "orderedList"
+        ? i + 1 + ". "
+        : node.type === "taskList"
+          ? item.attrs?.checked
+            ? "- [x] "
+            : "- [ ] "
+          : "- ";
+    const [first, ...rest] = lines.flatMap((l, c) =>
+      children[c].item === i ? l : [],
+    );
+    return [indent + marker + (first ?? "").trimStart(), ...rest];
+  });
+}
+
+/** Lines of one top-level block. Quotes and lists are written with a stack
+ *  of open containers (deepest last), not by recursion. */
+function block(root: Node): string[] {
+  const open = (node: Node, indent: string): Container & { indent: string } =>
+    node.type === "blockquote"
+      ? {
+          node,
+          indent,
+          lines: [],
+          children: (node.content ?? []).map((c) => ({
+            node: c,
+            indent: "",
+            item: 0,
+          })),
+        }
+      : {
+          node,
+          indent,
+          lines: [],
+          children: (node.content ?? []).flatMap((item, i) =>
+            (item.content ?? []).map((c) => ({
+              node: c,
+              indent: indent + "  ",
+              item: i,
+            })),
+          ),
+        };
+  const isContainer = (n: Node) =>
+    n.type === "blockquote" || LISTS.has(n.type ?? "");
+  if (!isContainer(root)) return leaf(root, "");
+  const stack = [open(root, "")];
+  for (;;) {
+    const top = stack[stack.length - 1];
+    const next = top.children[top.lines.length];
+    if (next) {
+      if (isContainer(next.node)) stack.push(open(next.node, next.indent));
+      else top.lines.push(leaf(next.node, next.indent));
+      continue;
+    }
+    const lines = finish(top, top.indent);
+    stack.pop();
+    if (!stack.length) return lines;
+    stack[stack.length - 1].lines.push(lines);
   }
 }
 

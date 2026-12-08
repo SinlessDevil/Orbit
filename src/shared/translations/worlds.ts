@@ -1,6 +1,10 @@
 // English for Worlds (idea spaces, stars, map, 3D view, inspector).
 // Keys are the Russian phrases used in t("…"); keep both languages together.
 export const worldsEnglish: Record<string, string> = {
+  "Слишком глубокое дерево звёзд: не больше 12 уровней.":
+    "The tree of stars is too deep: at most 12 levels.",
+  "Слишком много звёзд за один вызов: не больше 1000.":
+    "Too many stars in one call: at most 1000.",
   "Вложение не найдено.": "Attachment not found.",
   "Новый мир": "New world",
   "Название мира": "World name",

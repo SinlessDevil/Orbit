@@ -38,16 +38,26 @@ export interface DataUsageContext {
   sources: readonly DataUsageSource[];
 }
 
-/** Bytes of every file under a folder (0 when it does not exist). */
+/** Bytes of every file under a folder (0 when it does not exist). Links are
+ *  not followed; subfolders are walked with a list, not recursion. */
 export function folderSize(folder: string): number {
-  if (!fs.existsSync(folder)) return 0;
   let bytes = 0;
-  for (const e of fs.readdirSync(folder, { withFileTypes: true })) {
-    const p = path.join(folder, e.name);
+  const pending = [folder];
+  while (pending.length) {
+    const current = pending.pop()!;
+    let entries: fs.Dirent[];
     try {
-      if (e.isFile()) bytes += fs.statSync(p).size;
-      else if (e.isDirectory() && !e.isSymbolicLink()) bytes += folderSize(p);
-    } catch {}
+      entries = fs.readdirSync(current, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    for (const e of entries) {
+      const p = path.join(current, e.name);
+      try {
+        if (e.isFile()) bytes += fs.statSync(p).size;
+        else if (e.isDirectory() && !e.isSymbolicLink()) pending.push(p);
+      } catch {}
+    }
   }
   return bytes;
 }

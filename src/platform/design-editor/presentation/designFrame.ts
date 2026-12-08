@@ -91,11 +91,29 @@ export function createDesignFrame(
     if (frame && loaded(frame))
       frame.postMessage({ openpencil: 1, ...message }, DESIGN_EDITOR_ORIGIN);
   };
-  const call = (method: string, params: object = {}) =>
+  /** A request to the editor; with `timeoutMs` it is dropped (rejected and
+   *  forgotten) when no answer comes in time. */
+  const call = (method: string, params: object = {}, timeoutMs?: number) =>
     new Promise<unknown>((resolve, reject) => {
       if (disposed) return reject(new Error("Редактор закрыт."));
       const id = "mw-" + ++next;
-      pending.set(id, { resolve, reject });
+      const timer =
+        timeoutMs === undefined
+          ? undefined
+          : setTimeout(() => {
+              pending.delete(id);
+              reject(new Error("Редактор дизайна не отвечает."));
+            }, timeoutMs);
+      pending.set(id, {
+        resolve: (value) => {
+          clearTimeout(timer);
+          resolve(value);
+        },
+        reject: (error) => {
+          clearTimeout(timer);
+          reject(error);
+        },
+      });
       post({ id, method, params });
     });
   const onMessage = (e: MessageEvent) => {
@@ -158,16 +176,16 @@ export function createDesignFrame(
     async connect(timeoutMs = 20000) {
       const until = Date.now() + timeoutMs;
       while (!disposed) {
-        const answered = await Promise.race([
-          call("connect").then(() => true),
-          new Promise<false>((r) =>
-            setTimeout(() => r(false), CONNECT_ATTEMPT_MS),
-          ),
-        ]);
+        // Each unanswered attempt is dropped, so waiting leaves nothing behind.
+        const answered = await call("connect", {}, CONNECT_ATTEMPT_MS).then(
+          () => true,
+          () => false,
+        );
         if (answered) return;
         if (Date.now() > until)
           throw new Error("Редактор дизайна не отвечает.");
       }
+      throw new Error("Редактор закрыт.");
     },
     async open(bytes, name) {
       await call("open", {

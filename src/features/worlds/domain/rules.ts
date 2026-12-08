@@ -1,4 +1,5 @@
 import type { IdeaNode, Position3 } from "../contracts";
+import { documentText as plainDocumentText } from "../../../platform/text/document";
 export function descendantIds(
   nodes: readonly IdeaNode[],
   id: string,
@@ -56,15 +57,7 @@ export function childPosition(
     z: 0,
   };
 }
+/** Plain text of a star's document (search, labels); "" if unreadable. */
 export function documentText(document: string): string {
-  try {
-    const walk = (n: { text?: string; content?: unknown[] }): string =>
-      [
-        n.text || "",
-        ...(n.content || []).map((v) => walk(v as Parameters<typeof walk>[0])),
-      ].join(" ");
-    return walk(JSON.parse(document)).trim();
-  } catch {
-    return "";
-  }
+  return plainDocumentText(document).trim();
 }

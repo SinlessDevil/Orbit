@@ -45,29 +45,52 @@ function labelList(value = "") {
 }
 
 const SAFE_LINK = /^(https?:|mailto:)/i;
-/** Inline Markdown → Tiptap text nodes with marks. */
-function inline(
-  text: string,
-  resolve: LinkResolver,
-  files: string[],
-  marks: { type: string; attrs?: Record<string, string> }[] = [],
-): Node[] {
+const INLINE =
+  /(!?\[\[([^\]]+)\]\])|(!\[([^\]]*)\]\(([^)\s]+)\))|(\[([^\]]+)\]\(([^)\s]+)\))|(`([^`]+)`)|(\*\*([^*]+)\*\*)|(~~([^~]+)~~)|(\*([^*]+)\*|_([^_]+)_)/g;
+type Mark = { type: string; attrs?: Record<string, string> };
+
+/** A file path of a link; "50%.png" is not URL-encoded and stays as written. */
+function filePath(target: string) {
+  try {
+    return decodeURI(target);
+  } catch {
+    return target;
+  }
+}
+
+/** Inline Markdown → Tiptap text nodes with marks. An inner span (bold inside
+ *  a link...) is read before the rest of its parent: a stack, no recursion. */
+function inline(text: string, resolve: LinkResolver, files: string[]): Node[] {
   const out: Node[] = [];
-  const pattern =
-    /(!?\[\[([^\]]+)\]\])|(!\[([^\]]*)\]\(([^)\s]+)\))|(\[([^\]]+)\]\(([^)\s]+)\))|(`([^`]+)`)|(\*\*([^*]+)\*\*)|(~~([^~]+)~~)|(\*([^*]+)\*|_([^_]+)_)/g;
-  let last = 0,
-    m: RegExpExecArray | null;
-  const plain = (value: string) => {
-    if (value)
-      out.push({
-        type: "text",
+  const spans = [
+    { text, marks: [] as Mark[], last: 0, pattern: new RegExp(INLINE) },
+  ];
+  while (spans.length) {
+    const span = spans[spans.length - 1];
+    const { text, marks, pattern } = span;
+    const plain = (value: string) => {
+      if (value)
+        out.push({
+          type: "text",
+          text: value,
+          ...(marks.length ? { marks } : {}),
+        });
+    };
+    const m = pattern.exec(text);
+    if (!m) {
+      plain(text.slice(span.last));
+      spans.pop();
+      continue;
+    }
+    plain(text.slice(span.last, m.index));
+    span.last = m.index + m[0].length;
+    const inner = (value: string, mark: Mark) =>
+      spans.push({
         text: value,
-        ...(marks.length ? { marks } : {}),
+        marks: [...marks, mark],
+        last: 0,
+        pattern: new RegExp(INLINE),
       });
-  };
-  while ((m = pattern.exec(text))) {
-    plain(text.slice(last, m.index));
-    last = m.index + m[0].length;
     if (m[1]) {
       const target = resolve(m[2].split("|")[0].trim());
       if (target)
@@ -77,18 +100,13 @@ function inline(
         });
       else plain(m[2]);
     } else if (m[3]) {
-      if (!SAFE_LINK.test(m[5])) files.push(decodeURI(m[5]));
+      if (!SAFE_LINK.test(m[5])) files.push(filePath(m[5]));
       else plain(m[4] || m[5]);
     } else if (m[6]) {
       if (SAFE_LINK.test(m[8]))
-        out.push(
-          ...inline(m[7], resolve, files, [
-            ...marks,
-            { type: "link", attrs: { href: m[8] } },
-          ]),
-        );
+        inner(m[7], { type: "link", attrs: { href: m[8] } });
       else {
-        if (!/^[a-z]+:/i.test(m[8])) files.push(decodeURI(m[8]));
+        if (!/^[a-z]+:/i.test(m[8])) files.push(filePath(m[8]));
         plain(m[7]);
       }
     } else if (m[9])
@@ -97,21 +115,10 @@ function inline(
         text: m[10],
         marks: [...marks, { type: "code" }],
       });
-    else if (m[11])
-      out.push(...inline(m[12], resolve, files, [...marks, { type: "bold" }]));
-    else if (m[13])
-      out.push(
-        ...inline(m[14], resolve, files, [...marks, { type: "strike" }]),
-      );
-    else
-      out.push(
-        ...inline(m[16] ?? m[17], resolve, files, [
-          ...marks,
-          { type: "italic" },
-        ]),
-      );
+    else if (m[11]) inner(m[12], { type: "bold" });
+    else if (m[13]) inner(m[14], { type: "strike" });
+    else inner(m[16] ?? m[17], { type: "italic" });
   }
-  plain(text.slice(last));
   return out;
 }
 
@@ -212,7 +219,9 @@ export function markdownToNote(
       blocks.push({ type, content: items });
       continue;
     }
-    const para: string[] = [];
+    // The first line always belongs to the paragraph, so a line no rule above
+    // takes (a "#" heading broken by a lone \r or U+2028) cannot stall the loop.
+    const para = [lines[i++].trim()];
     while (
       i < lines.length &&
       lines[i].trim() &&

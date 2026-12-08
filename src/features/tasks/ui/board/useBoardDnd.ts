@@ -14,10 +14,16 @@ import {
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { useWorkspace } from "../../presentation/TasksContext";
 import { activeCards, activeLists } from "../../presentation/boardSelectors";
-import { moveInOrder, type BoardOrder } from "../../domain/ordering";
+import {
+  moveInOrder,
+  sameBoardOrder,
+  type BoardOrder,
+} from "../../domain/ordering";
 import { useTranslator } from "../../../../platform/localization/presentation/LanguageProvider";
 
 type Drag = { kind: string; id: string; width: number };
+/** A move back to the previous order sooner than this is a layout echo. */
+const FLIP_BACK_MS = 50;
 
 /** A pointer in the gap between two cards of a list means the card below it.
  *  The list itself is the container droppable, and dnd-kit takes the scroll
@@ -55,7 +61,15 @@ export function useBoardDnd(boardId: string) {
   const [listOrder, setListOrder] = useState<string[] | null>(null);
   const settling = useRef(false);
   const activeGesture = useRef(false);
+  // The order before the current one and when it changed: a move that only
+  // undoes the last one within a frame or two comes from the layout shifting
+  // under a still pointer, not from the user, and is skipped.
+  const previous = useRef<{ order: BoardOrder | null; at: number }>({
+    order: null,
+    at: 0,
+  });
   const update = (value: BoardOrder | null) => {
+    previous.current = { order: projected.current, at: performance.now() };
     projected.current = value;
     setProjection(value);
   };
@@ -124,7 +138,15 @@ export function useBoardDnd(boardId: string) {
       (over.data.current?.cardId as string | undefined) ?? null,
       Boolean(rect && rect.top > over.rect.top + over.rect.height / 2),
     );
-    if (next !== current) update(next);
+    if (next === current) return;
+    const { order, at } = previous.current;
+    if (
+      order &&
+      performance.now() - at < FLIP_BACK_MS &&
+      sameBoardOrder(next, order)
+    )
+      return;
+    update(next);
   };
   const finish = async (e: DragEndEvent) => {
     const d = e.active.data.current;

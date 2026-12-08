@@ -36,8 +36,9 @@ export function BoardCanvas({
   const { data, act, ask } = useWorkspace();
 
   const dnd = useBoardDnd(boardId);
+  // While a list move is saved; an agent may archive a list meanwhile.
   const lists = dnd.listOrder
-    ? dnd.listOrder.map((id) => data.lists.find((l) => l.id === id)!)
+    ? dnd.listOrder.flatMap((id) => data.lists.filter((l) => l.id === id))
     : activeLists(data, boardId);
   const viewport = useBoardViewport(boardId);
   const reducedMotion = useReducedMotion();

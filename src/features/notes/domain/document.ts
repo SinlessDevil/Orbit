@@ -30,9 +30,15 @@ function parse(document: string): Node | null {
     return null;
   }
 }
-function walk(node: Node, visit: (n: Node) => void) {
-  visit(node);
-  for (const c of node.content || []) walk(c, visit);
+/** Calls `visit` on every node in document order (a stack, no recursion). */
+function walk(root: Node, visit: (n: Node) => void) {
+  const pending = [root];
+  while (pending.length) {
+    const node = pending.pop()!;
+    visit(node);
+    const children = [...(node.content || [])];
+    for (let i = children.length - 1; i >= 0; i--) pending.push(children[i]);
+  }
 }
 
 const BLOCKS = new Set([
@@ -58,23 +64,33 @@ export function plainTextOf(document: string) {
     if (line) lines.push(line);
     line = "";
   };
-  const visit = (n: Node) => {
+  // Steps in reverse order on a stack: enter a node, or end a line.
+  const steps: (Node | "flush")[] = [root];
+  const later = (items: (Node | "flush")[]) => {
+    for (let i = items.length - 1; i >= 0; i--) steps.push(items[i]);
+  };
+  while (steps.length) {
+    const n = steps.pop()!;
+    if (n === "flush") {
+      flush();
+      continue;
+    }
     const block = n.type !== undefined && BLOCKS.has(n.type);
     if (block) flush();
     if (n.type === "taskItem") line += n.attrs?.checked ? "☑ " : "☐ ";
     if (n.type === "text") line += n.text || "";
     else if (n.type === "hardBreak") line += "\n";
     else if (n.type === "noteLink") line += String(n.attrs?.title || "");
-    for (const c of n.content || []) {
-      // A task item's paragraph continues the item's line.
-      if (n.type === "taskItem" && c.type === "paragraph") {
-        for (const i of c.content || []) visit(i);
-        flush();
-      } else visit(c);
-    }
-    if (block) flush();
-  };
-  visit(root);
+    later([
+      ...[...(n.content || [])].flatMap((c): (Node | "flush")[] =>
+        // A task item's paragraph continues the item's line.
+        n.type === "taskItem" && c.type === "paragraph"
+          ? [...(c.content || []), "flush"]
+          : [c],
+      ),
+      ...(block ? ["flush" as const] : []),
+    ]);
+  }
   flush();
   return lines
     .flatMap((l) => l.split("\n"))
