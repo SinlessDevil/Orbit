@@ -19,6 +19,8 @@ export function WorkspaceArchiveAction({
     notes = useNotesModel(),
     design = useDesignModel();
   const t = useTranslator();
+  // The library has no archive: its folders are the user's own files.
+  if (mode === "resources") return null;
   return (
     <>
       <button

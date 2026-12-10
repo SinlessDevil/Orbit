@@ -28,6 +28,8 @@ export interface RemovalResult {
 
 export interface ShellBridge {
   openExternal(url: string): Promise<void>;
+  /** Puts plain text on the clipboard (the page itself may not). */
+  copyText(text: string): Promise<void>;
   /** Disk usage totals (the older summary; Settings use dataUsage). */
   storage(): Promise<StorageStats>;
   openDataFolder(): Promise<void>;

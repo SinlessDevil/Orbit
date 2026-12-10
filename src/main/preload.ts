@@ -3,11 +3,13 @@ import type { Bridge } from "../shared/types";
 import { exposeWorlds } from "../features/worlds/infrastructure/preload";
 import { exposeNotes } from "../features/notes/infrastructure/preload";
 import { exposeDesign } from "../features/design/infrastructure/preload";
+import { exposeResources } from "../features/resources/infrastructure/preload";
 import { exposeHtmlPreview } from "../platform/preview/infrastructure/preload";
 import { exposeShell } from "../app/infrastructure/shellPreload";
 exposeWorlds();
 exposeNotes();
 exposeDesign();
+exposeResources();
 exposeHtmlPreview();
 exposeShell();
 const api: Bridge = {

@@ -166,6 +166,7 @@ export function dataUsage(ctx: DataUsageContext): DataUsage {
       opened: folderSize(file("opened")),
     },
     runtime: folderSize(file("runtime")),
+    library: folderSize(file("library")),
     backups,
   };
   usage.total =
@@ -174,6 +175,7 @@ export function dataUsage(ctx: DataUsageContext): DataUsage {
     usage.cache.previews +
     usage.cache.opened +
     usage.runtime +
+    usage.library +
     folderSize(file("backups"));
   return usage;
 }

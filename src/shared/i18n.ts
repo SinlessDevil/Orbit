@@ -3,6 +3,7 @@ import { tasksEnglish } from "./translations/tasks";
 import { worldsEnglish } from "./translations/worlds";
 import { notesEnglish } from "./translations/notes";
 import { designEnglish } from "./translations/design";
+import { resourcesEnglish } from "./translations/resources";
 export type Language = "ru" | "en";
 /** English for every Russian key, assembled from the per-system parts. */
 export const english: Record<string, string> = {
@@ -11,6 +12,7 @@ export const english: Record<string, string> = {
   ...worldsEnglish,
   ...notesEnglish,
   ...designEnglish,
+  ...resourcesEnglish,
 };
 export function localeFor(language: Language) {
   return language === "en" ? "en-US" : "ru-RU";

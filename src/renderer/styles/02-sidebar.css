@@ -50,8 +50,7 @@
  * keeps the icons and hides the labels visually (buttons keep their names). */
 .workspace-mode-nav {
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;
   padding: 0 1px 13px;
   border-bottom: 1px solid var(--gray-05);
@@ -74,6 +73,17 @@
   color: var(--gray-18);
   border-color: transparent;
   box-shadow: var(--mat-accent-shadow);
+}
+/* Resources: one wide button under the four sections. */
+.workspace-mode-nav .workspace-mode-wide {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  justify-content: center;
+  gap: 9px;
+  min-height: 40px;
+  margin-top: 4px;
+  border-color: var(--frost-04);
+  font-size: 13.5px;
 }
 .brand-orbit {
   filter: drop-shadow(0 0 3px var(--glow-04));
@@ -203,6 +213,9 @@
 @container sidebar (max-width: 239px) {
   .workspace-mode-nav button {
     min-height: 38px;
+  }
+  .workspace-mode-nav .workspace-mode-wide {
+    min-height: 32px;
   }
   .workspace-mode-label {
     position: absolute;

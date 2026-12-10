@@ -19,6 +19,10 @@ import {
 } from "../../features/design/infrastructure/SqliteDesignRepository";
 import { DesignService } from "../../features/design/application/service";
 import { createDesignFiles } from "../../features/design/infrastructure/designFiles";
+import path from "node:path";
+import { ResourcesService } from "../../features/resources/application/service";
+import { createLibraryStore } from "../../features/resources/infrastructure/fsLibraryStore";
+import { LIBRARY_FOLDER } from "../../features/resources/contracts";
 import { LocalFileStorage } from "../../platform/files/main/LocalFileStorage";
 import { taskFileReferences } from "../../features/tasks/infrastructure/fileReferences";
 import type { FileReferenceSource } from "../../platform/files/main/references";
@@ -49,6 +53,8 @@ export function composeModules(
   log: (error: unknown) => void,
   /** The bundled editor's empty document. */
   blankDesign: () => string,
+  /** The interface language (a new catalog's starter instruction). */
+  language: () => "ru" | "en",
 ) {
   const files = new LocalFileStorage(dataDir, log),
     repository = new SqliteWorldsRepository(db),
@@ -75,6 +81,11 @@ export function composeModules(
       designFiles,
       () => new Date().toISOString(),
       randomUUID,
+    ),
+    // Folders under data/library; no tables, not part of backups.
+    resources: new ResourcesService(
+      createLibraryStore(path.join(dataDir, LIBRARY_FOLDER)),
+      language,
     ),
   };
 }

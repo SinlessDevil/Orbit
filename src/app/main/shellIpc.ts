@@ -1,6 +1,6 @@
 // App-level IPC: external links, data folder, storage statistics and cleanup,
 // backup and restore. Exclusive operations coordinate through the IPC guard.
-import { dialog, shell, type BrowserWindow } from "electron";
+import { clipboard, dialog, shell, type BrowserWindow } from "electron";
 import fsp from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
@@ -38,6 +38,9 @@ export function registerShellIpc(deps: {
     if (!["https:", "http:", "mailto:"].includes(parsed.protocol))
       throw new Error(t("Этот тип ссылки запрещён."));
     await shell.openExternal(parsed.toString());
+  });
+  register("shell:copy-text", async (text) => {
+    clipboard.writeText(z.string().max(20000).parse(text));
   });
   const pageError = z
     .object({

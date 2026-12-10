@@ -7,6 +7,7 @@ import {
 } from "./SaveCoordinator";
 import { DesignProvider } from "../../features/design/presentation/DesignProvider";
 import { WorldsProvider } from "../../features/worlds/presentation/WorldsProvider";
+import { ResourcesProvider } from "../../features/resources/presentation/ResourcesProvider";
 import { LinkedSections, type SectionNavigation } from "./LinkedSections";
 import type { Language } from "../../shared/i18n";
 export function ApplicationProviders({
@@ -16,6 +17,7 @@ export function ApplicationProviders({
   worldsActive,
   notesActive,
   designActive,
+  resourcesActive,
   navigation,
   resetVersion,
   children,
@@ -26,6 +28,8 @@ export function ApplicationProviders({
   worldsActive: boolean;
   notesActive: boolean;
   designActive: boolean;
+  /** The library is read when its section is first shown. */
+  resourcesActive: boolean;
   navigation: SectionNavigation;
   resetVersion: number;
   children: ReactNode;
@@ -47,7 +51,9 @@ export function ApplicationProviders({
                 navigation={navigation}
                 key={resetVersion}
               >
-                {children}
+                <ResourcesProvider active={resourcesActive}>
+                  {children}
+                </ResourcesProvider>
               </LinkedSections>
             </DesignProvider>
           </WorldsProvider>

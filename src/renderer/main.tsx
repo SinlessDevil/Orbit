@@ -19,6 +19,8 @@ import { NotesWorkspace } from "../features/notes/ui/NotesWorkspace";
 import { WorldsWorkspace } from "../features/worlds/ui/WorldsWorkspace";
 import { DesignSidebar } from "../features/design/ui/DesignSidebar";
 import { DesignWorkspace } from "../features/design/ui/DesignWorkspace";
+import { ResourcesSidebar } from "../features/resources/ui/ResourcesSidebar";
+import { ResourcesWorkspace } from "../features/resources/ui/ResourcesWorkspace";
 import { useTasksController } from "../features/tasks/presentation/useTasksController";
 import { useBoardNavigation } from "../features/tasks/presentation/useBoardNavigation";
 import { WorkspaceContext } from "../features/tasks/presentation/TasksContext";
@@ -142,6 +144,8 @@ function App() {
         worldsActive={started}
         notesActive={started}
         designActive={started}
+        // Nothing links to the library: it is read when first opened.
+        resourcesActive={started && mode === "resources"}
         navigation={{
           toCard: (boardId, cardId) => {
             void changeMode("tasks");
@@ -194,6 +198,8 @@ function App() {
                 <NotesSidebar />
               ) : mode === "design" ? (
                 <DesignSidebar />
+              ) : mode === "resources" ? (
+                <ResourcesSidebar />
               ) : (
                 <WorldsSidebar />
               )}
@@ -204,6 +210,8 @@ function App() {
                 <WorldsWorkspace />
               ) : mode === "design" ? (
                 <DesignWorkspace />
+              ) : mode === "resources" ? (
+                <ResourcesWorkspace />
               ) : mode === "notes" ? (
                 <NotesWorkspace />
               ) : (

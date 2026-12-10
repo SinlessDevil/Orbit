@@ -3,6 +3,7 @@
 // sidebar shows the sections as icons (container query in 02-shell.css).
 import type { CSSProperties, ReactNode } from "react";
 import {
+  BookOpen,
   NotebookPen,
   Orbit,
   PanelsTopLeft,
@@ -15,7 +16,8 @@ import { APP_NAME } from "../shared/brand";
 import { SidebarOrbit } from "./OrbitBackdrop";
 import { useSidebarWidth } from "./useSidebarWidth";
 
-export type WorkspaceMode = "tasks" | "notes" | "worlds" | "design";
+export type WorkspaceMode =
+  "tasks" | "notes" | "worlds" | "design" | "resources";
 
 export function AppSidebar({
   mode,
@@ -95,6 +97,18 @@ export function AppSidebar({
         >
           <PenTool size={14} />
           {section("Дизайн")}
+        </button>
+        {/* The library spans the row: a place to take things from, not a
+            fifth kind of document. */}
+        <button
+          type="button"
+          className="workspace-mode-wide"
+          aria-pressed={mode === "resources"}
+          title={translateText("Ресурсы")}
+          onClick={() => onMode("resources")}
+        >
+          <BookOpen size={15} />
+          {section("Ресурсы")}
         </button>
       </nav>
       {children}

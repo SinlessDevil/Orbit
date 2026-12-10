@@ -26,6 +26,7 @@ export function exposeShell() {
   });
   const api: ShellBridge = {
     openExternal: (url) => ipcRenderer.invoke("shell:external", url),
+    copyText: (text) => ipcRenderer.invoke("shell:copy-text", text),
     storage: () => ipcRenderer.invoke("shell:storage"),
     openDataFolder: () => ipcRenderer.invoke("shell:open-data"),
     cleanStorage: () => ipcRenderer.invoke("shell:clean"),
@@ -48,7 +49,8 @@ export function exposeShell() {
           section === "tasks" ||
           section === "notes" ||
           section === "worlds" ||
-          section === "design"
+          section === "design" ||
+          section === "resources"
         )
           callback(section);
       };

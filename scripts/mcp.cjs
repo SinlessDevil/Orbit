@@ -117,7 +117,7 @@ const server = new Server(
   {
     capabilities: { tools: {} },
     instructions: [
-      "Tools for Orbit (formerly My Workspace), the user's local app with four sections: Tasks (Kanban boards), Notes, Worlds (ideas as constellations of stars) and Design (Figma-like .fig documents).",
+      "Tools for Orbit (formerly My Workspace), the user's local app with sections: Tasks (Kanban boards), Notes, Worlds (ideas as constellations of stars), Design (Figma-like .fig documents) and Resources (a library of reusable assets such as Unity VFX, kept as folders).",
       "Start with workspace_overview to see what exists and the interface language; write new content in that language unless the user asks otherwise.",
       "Before creating or changing anything in a section, read its guide with workspace_guide and follow it.",
       "Find ids with the list tools, read before changing, and refer to items by id. Deleting means archiving: nothing is removed for good.",

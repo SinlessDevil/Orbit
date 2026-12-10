@@ -1,6 +1,7 @@
 // room:// protocol: room://app/* serves the built renderer from dist/,
 // room://media/<sha256>[?preview=1] serves stored images (originals or
-// previews) and the PNG previews made for other files (design .fig pictures).
+// previews) and the PNG previews made for other files (design .fig pictures),
+// room://library/* the previews of the Resources library.
 import { app, net, protocol } from "electron";
 import fs from "node:fs";
 import path from "node:path";
@@ -25,6 +26,8 @@ export function registerAppProtocol(deps: {
   dataDir: string;
   /** Shared blob metadata lookup (file storage), undefined if unknown. */
   blob: (hash: string) => { mime: string; hasPreview: boolean } | undefined;
+  /** room://library/…: previews of the Resources library (features/resources). */
+  library: (url: URL, request: Request) => Promise<Response>;
   log: (error: unknown) => void;
 }) {
   const notFound = () => new Response("Not found", { status: 404 });
@@ -32,6 +35,7 @@ export function registerAppProtocol(deps: {
   protocol.handle("room", async (request) => {
     try {
       const u = new URL(request.url);
+      if (u.hostname === "library") return await deps.library(u, request);
       if (u.hostname === "media") {
         const hash = u.pathname.slice(1).replace(/\.png$/, "");
         if (!HASH_PATTERN.test(hash)) return notFound();

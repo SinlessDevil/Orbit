@@ -1,0 +1,71 @@
+---
+name: workspace-resources
+description: Find reusable assets in the user's Orbit app (formerly My Workspace) (Resources section, the library under data/library — Unity VFX first) through the my-workspace MCP tools and put a chosen one into a Unity project with all its materials, textures, meshes, shaders and scripts; change an item's tags and note; lay out new library items (folder + manifest.json + previews). Use when the user asks to "положи / интегрируй эффект в проект", "найди в библиотеке", "что у меня есть из партиклов", or pastes a request copied from an item's card.
+---
+
+# Resources in Orbit
+
+The **library** is ordinary folders in the data folder: `data/library/<catalog>/…`. A **catalog** (FX, later Models, Sounds) is one folder; an **item** is any folder below it that holds a `manifest.json`. Orbit only reads these folders and shows them; it never copies them into its database or backups. The folders are the source of truth.
+
+```
+data/library/FX/
+  catalog.json          { "title": "FX" }               (optional)
+  instruction.md        how to use this catalog — READ IT before integrating
+  _Shared/              files several items use, kept once (with .meta)
+  Cartoon FX/Electric Explosion/
+    manifest.json
+    preview.webm | preview.gif     poster.png
+    Electric Explosion.prefab (+ .meta)
+    Materials/…  Textures/…  Meshes/… (+ .meta)
+```
+
+## 0. Before anything
+
+1. `workspace_overview` shows `resources.path` and the catalogs. App not running → ask the user to open Orbit; access off → Settings → Agents (MCP).
+2. `resources_list { catalogId?, query? }` finds items (words must all appear in name, pack or tags). A request copied from the app names the item and the catalog.
+3. `resources_get { catalogId, itemId }` gives the item (files with `shared` and GUIDs), its absolute `folder`, the catalog's `sharedFolder` and `instruction`. Follow the instruction when it says something different from this guide.
+
+## 1. Put an item into a Unity project
+
+Ask which project if the user did not say (a folder with `Assets/` and `ProjectSettings/`). Then:
+
+1. **Pipeline.** Read `Packages/manifest.json` of the project: `com.unity.render-pipelines.universal` = URP, `.high-definition` = HDRP, neither = Built-in. If the item's `pipeline` differs, tell the user before copying (materials would be pink) and copy only if they agree.
+2. **Target.** Own files go to `Assets/FX/<item name>/` keeping their relative paths; shared files go to `Assets/FX/_Shared/<path>`. (Other catalogs: `Assets/<catalog>/…` unless the instruction says otherwise.)
+3. **Copy own files with their `.meta`** (the GUID lives there; without it every reference breaks). Do **not** copy `manifest.json`, the preview, poster or variant previews.
+4. **Shared files, by GUID.** For each file with `shared: true`: if any `.meta` under the project's `Assets/` already has `guid: <its guid>`, skip it (it is already there, maybe from another effect). Otherwise copy it with its `.meta` to `Assets/FX/_Shared/<path>`. A file with no GUID in the manifest: read it from its `.meta` in `_Shared`.
+5. **Never overwrite.** If a target path exists with a different GUID, stop for that file and report it. Two files with one GUID in a project break references.
+6. **Scripts.** A `.cs` file the item needs (e.g. a projectile mover) is copied like any other; if the project already has a class with that name, report it instead of copying.
+7. Unity imports the files when its window gets focus; nothing else to run. Report: the folder, how many files, which shared files were added or already present, anything skipped.
+
+If the Unity project is open in an editor connected through a Unity MCP, you may ask it to refresh the asset database; otherwise do not touch the editor.
+
+## 2. Changing an item
+
+`resources_update { catalogId, itemId, name?, pack?, pipeline?, duration?, loop?, ui?, movesByScript?, tags?, note? }` changes those fields in the item's `manifest.json` (other fields stay; an empty text or null clears one; `tags` replaces them all). Tags in the interface language, short, lower case: `огонь`, `взрыв`, `удар`, `UI`.
+
+## 3. Laying out new items (the lab)
+
+Prefer `resources_add { catalogId, name, pack?, pipeline?, duration?, loop?, ui?, movesByScript?, tags?, note?, assets?, preview?, poster? }` with absolute paths: Orbit copies the content of the `assets` folder (with `.meta`, hidden folders skipped, at most 20 000 files / 4 GB) into `<catalog>/<pack>/<name>/`, the preview as `preview.<ext>` and the poster as `poster.<ext>`, and writes the manifest with every file's kind and GUID. The user can do the same with **New resource** in the app. Shared files (`_Shared`, `shared: true`) are still laid out by hand.
+
+By hand, a new item is a folder with a `manifest.json` (UTF-8 JSON). Fields (all optional except `name`):
+
+| Field | Meaning |
+| --- | --- |
+| `format` | `1` |
+| `name` | Shown title |
+| `pack`, `packVersion`, `source` | Where it came from (Asset Store, a friend, a site) |
+| `prefab` | The main prefab, relative to the folder |
+| `pipeline` | `URP`, `Built-in`, `HDRP` |
+| `duration` (s), `loop`, `movesByScript`, `ui` | How it plays; `movesByScript` = a script moves it, the preview stands still; `ui` = made for a Canvas |
+| `tags`, `note` | Free |
+| `preview`, `poster` | Relative paths: preview `.webm`/`.mp4`/`.gif`/`.png`, poster a still `.png`/`.jpg` for the grid |
+| `variants` | `[{ "name", "prefab", "preview", "poster" }]` — colors or quality levels of one effect |
+| `files` | `[{ "path", "guid", "kind", "shared", "size" }]` — own files relative to the folder, shared ones relative to `_Shared`; `kind`: prefab, material, texture, mesh, shader, script, other |
+
+Paths never contain `..` or a drive; Orbit reports a folder whose manifest breaks a rule (the catalog shows "Folders not read") and skips it. Keep `.meta` files next to their assets. Unknown fields are kept when Orbit edits tags or the note.
+
+## Don'ts
+
+- Don't edit files in `data/library` other than through `resources_update`, unless you are the lab laying out items.
+- Don't copy without `.meta`, don't overwrite project files, don't change the project's pipeline or settings.
+- Don't put library files into git or Orbit backups.

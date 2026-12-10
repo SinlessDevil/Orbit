@@ -6,7 +6,8 @@
 import type { z } from "zod";
 
 /** Sections an agent's change can touch (the window reloads that one). */
-export type AgentSection = "tasks" | "notes" | "worlds" | "design";
+export type AgentSection =
+  "tasks" | "notes" | "worlds" | "design" | "resources";
 
 /** Version of the app ↔ bridge protocol (GET /v1/tools, POST /v1/call). */
 export const AGENT_PROTOCOL = 1;

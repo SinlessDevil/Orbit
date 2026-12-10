@@ -54,5 +54,7 @@ export interface DataUsage {
   cache: { previews: number; opened: number };
   /** Electron's own files and the error log; not cleaned here. */
   runtime: number;
+  /** The Resources library (data/library): its own folders, not backed up. */
+  library: number;
   backups: BackupFile[];
 }

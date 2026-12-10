@@ -1,0 +1,223 @@
+// The library on disk: data/library/<catalog>/… read with explicit stacks
+// (no recursion), bounded in depth and in the number of entries, and written
+// through a temporary file and a rename so a manifest is never half-written.
+import fsp from "node:fs/promises";
+import path from "node:path";
+import { randomUUID } from "node:crypto";
+import {
+  CATALOG_FILE,
+  INSTRUCTION_FILE,
+  MANIFEST_FILE,
+  SHARED_FOLDER,
+} from "../contracts";
+import { guidFromMeta, type FolderFile } from "../domain/manifest";
+import type { LibraryStore, RawCatalog, RawItem } from "../application/ports";
+
+/** How deep items may sit in a catalog (Pack/Effect/… ). */
+const MAX_DEPTH = 6;
+/** Entries one catalog may have before the rest is ignored. */
+const MAX_ENTRIES = 200_000;
+/** A manifest larger than this is not read (it is not a manifest). */
+const MAX_MANIFEST = 2 * 1024 * 1024;
+
+const isFolder = (name: string) => !name.startsWith(".");
+
+/** Every file below `dir`, relative to it with "/" separators. */
+async function filesBelow(dir: string, budget: { left: number }) {
+  const out: FolderFile[] = [];
+  const stack: string[] = [""];
+  while (stack.length && budget.left > 0) {
+    const rel = stack.pop()!;
+    const entries = await fsp
+      .readdir(path.join(dir, rel), { withFileTypes: true })
+      .catch(() => []);
+    for (const e of entries) {
+      if (--budget.left <= 0) break;
+      const child = rel ? rel + "/" + e.name : e.name;
+      if (e.isDirectory()) {
+        if (isFolder(e.name) && child.split("/").length <= MAX_DEPTH * 2)
+          stack.push(child);
+      } else if (e.isFile()) {
+        const size = await fsp
+          .stat(path.join(dir, child))
+          .then((s) => s.size)
+          .catch(() => 0);
+        out.push({ path: child, size });
+      }
+    }
+  }
+  return out.sort((a, b) => a.path.localeCompare(b.path));
+}
+
+async function readItem(dir: string, id: string, budget: { left: number }) {
+  const folder = path.join(dir, ...id.split("/"));
+  const file = path.join(folder, MANIFEST_FILE);
+  let manifest: RawItem["manifest"];
+  try {
+    const stat = await fsp.stat(file);
+    manifest =
+      stat.size > MAX_MANIFEST
+        ? { error: "manifest.json > 2 MB" }
+        : { text: await fsp.readFile(file, "utf8") };
+  } catch (e) {
+    manifest = { error: e instanceof Error ? e.message : String(e) };
+  }
+  return { id, manifest, files: await filesBelow(folder, budget) };
+}
+
+async function readCatalog(root: string, id: string): Promise<RawCatalog> {
+  const dir = path.join(root, id);
+  const budget = { left: MAX_ENTRIES };
+  const items: RawItem[] = [];
+  // Folders to look into for a manifest.json; an item's folder is not
+  // searched for further items.
+  const stack: string[] = [];
+  const top = await fsp.readdir(dir, { withFileTypes: true }).catch(() => []);
+  for (const e of top)
+    if (e.isDirectory() && isFolder(e.name) && e.name !== SHARED_FOLDER)
+      stack.push(e.name);
+  while (stack.length && budget.left > 0) {
+    const rel = stack.pop()!;
+    const entries = await fsp
+      .readdir(path.join(dir, ...rel.split("/")), { withFileTypes: true })
+      .catch(() => []);
+    budget.left -= entries.length;
+    if (entries.some((e) => e.isFile() && e.name === MANIFEST_FILE)) {
+      items.push(await readItem(dir, rel, budget));
+      continue;
+    }
+    if (rel.split("/").length >= MAX_DEPTH) continue;
+    for (const e of entries)
+      if (e.isDirectory() && isFolder(e.name)) stack.push(rel + "/" + e.name);
+  }
+  const has = (name: string) => top.some((e) => e.isFile() && e.name === name);
+  return {
+    id,
+    settings: has(CATALOG_FILE)
+      ? await fsp
+          .readFile(path.join(dir, CATALOG_FILE), "utf8")
+          .catch(() => null)
+      : null,
+    hasInstruction: has(INSTRUCTION_FILE),
+    items,
+    shared: top.some((e) => e.isDirectory() && e.name === SHARED_FOLDER)
+      ? await filesBelow(path.join(dir, SHARED_FOLDER), budget)
+      : [],
+  };
+}
+
+async function writeAtomic(file: string, text: string) {
+  const temp = file + "." + randomUUID() + ".tmp";
+  await fsp.writeFile(temp, text, "utf8");
+  try {
+    await fsp.rename(temp, file);
+  } catch (e) {
+    await fsp.unlink(temp).catch(() => {});
+    throw e;
+  }
+}
+
+/** A folder copied into a new item may hold at most this much. */
+const MAX_COPY_FILES = 20_000;
+const MAX_COPY_BYTES = 4 * 1024 ** 3;
+
+/** True when `inner` is `outer` or lies inside it. */
+function within(outer: string, inner: string) {
+  const rel = path.relative(path.resolve(outer), path.resolve(inner));
+  return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
+}
+
+export function createLibraryStore(root: string): LibraryStore {
+  const catalogDir = (catalogId: string) => path.join(root, catalogId);
+  const itemDir = (catalogId: string, itemId: string) =>
+    path.join(catalogDir(catalogId), ...itemId.split("/"));
+  return {
+    async inspect(source) {
+      if (!path.isAbsolute(source)) return null;
+      // Nothing from the library itself, and no folder that holds it.
+      if (within(root, source) || within(source, root)) return null;
+      const stat = await fsp.stat(source).catch(() => null);
+      return stat?.isFile() ? "file" : stat?.isDirectory() ? "folder" : null;
+    },
+    async createItem(catalogId, itemId, sources, manifest) {
+      const dir = itemDir(catalogId, itemId);
+      if (await fsp.stat(dir).catch(() => null))
+        throw new Error("Ресурс с таким именем уже есть.");
+      const budget = { left: MAX_COPY_FILES + 1 };
+      const assets = sources.assets
+        ? await filesBelow(sources.assets, budget)
+        : [];
+      if (budget.left <= 0 || assets.length > MAX_COPY_FILES)
+        throw new Error("В папке слишком много файлов для одного ресурса.");
+      if (assets.reduce((sum, f) => sum + f.size, 0) > MAX_COPY_BYTES)
+        throw new Error("Папка ресурса больше 4 ГБ.");
+      await fsp.mkdir(path.dirname(dir), { recursive: true });
+      await fsp.mkdir(dir);
+      try {
+        for (const f of assets) {
+          const target = path.join(dir, ...f.path.split("/"));
+          await fsp.mkdir(path.dirname(target), { recursive: true });
+          await fsp.copyFile(
+            path.join(sources.assets!, ...f.path.split("/")),
+            target,
+          );
+        }
+        for (const m of sources.media)
+          await fsp.copyFile(m.from, path.join(dir, m.name));
+        const present = new Set(assets.map((f) => f.path));
+        const files = [];
+        for (const f of assets) {
+          const meta = f.path + ".meta";
+          const text = present.has(meta)
+            ? await fsp
+                .readFile(path.join(dir, ...meta.split("/")), "utf8")
+                .catch(() => "")
+            : "";
+          files.push({ ...f, guid: guidFromMeta(text) });
+        }
+        await writeAtomic(path.join(dir, MANIFEST_FILE), manifest(files));
+      } catch (e) {
+        await fsp.rm(dir, { recursive: true, force: true });
+        throw e;
+      }
+    },
+    putMedia: (catalogId, itemId, from, name) =>
+      fsp.copyFile(from, path.join(itemDir(catalogId, itemId), name)),
+    removeMedia: (catalogId, itemId, name) =>
+      fsp.unlink(path.join(itemDir(catalogId, itemId), path.basename(name))),
+    root: () => root,
+    async read() {
+      const entries = await fsp
+        .readdir(root, { withFileTypes: true })
+        .catch(() => []);
+      const catalogs: RawCatalog[] = [];
+      for (const e of entries)
+        if (e.isDirectory() && isFolder(e.name) && !e.name.startsWith("_"))
+          catalogs.push(await readCatalog(root, e.name));
+      return catalogs;
+    },
+    locate: (catalogId, itemId) =>
+      catalogId === undefined
+        ? root
+        : itemId === undefined
+          ? catalogDir(catalogId)
+          : itemDir(catalogId, itemId),
+    readManifest: (catalogId, itemId) =>
+      fsp.readFile(
+        path.join(itemDir(catalogId, itemId), MANIFEST_FILE),
+        "utf8",
+      ),
+    writeManifest: (catalogId, itemId, text) =>
+      writeAtomic(path.join(itemDir(catalogId, itemId), MANIFEST_FILE), text),
+    readInstruction: (catalogId) =>
+      fsp.readFile(path.join(catalogDir(catalogId), INSTRUCTION_FILE), "utf8"),
+    writeInstruction: (catalogId, text) =>
+      writeAtomic(path.join(catalogDir(catalogId), INSTRUCTION_FILE), text),
+    async createCatalog(catalogId, settings, instruction) {
+      const dir = catalogDir(catalogId);
+      await fsp.mkdir(path.join(dir, SHARED_FOLDER), { recursive: true });
+      await writeAtomic(path.join(dir, CATALOG_FILE), settings);
+      await writeAtomic(path.join(dir, INSTRUCTION_FILE), instruction);
+    },
+  };
+}

@@ -31,6 +31,10 @@ import {
   designAgentTools,
   designSummary,
 } from "../../features/design/infrastructure/agentTools";
+import {
+  resourcesAgentTools,
+  resourcesSummary,
+} from "../../features/resources/infrastructure/agentTools";
 import type { composeModules } from "./composeModules";
 import type { IpcGuard } from "./ipcGuard";
 
@@ -55,10 +59,10 @@ export function createAgentAccess(deps: {
     name: "workspace_overview",
     title: "Workspace overview",
     description:
-      "Start here. Shows what Orbit (the user's workspace app) holds: the interface language, boards (Tasks), worlds of ideas (Worlds), notes and designs, with ids and sizes. Then use the section tools to read or change them.",
+      "Start here. Shows what Orbit (the user's workspace app) holds: the interface language, boards (Tasks), worlds of ideas (Worlds), notes, designs and the catalogs of the Resources library, with ids and sizes. Then use the section tools to read or change them.",
     input: z.object({}),
     readOnly: true,
-    run: () => {
+    run: async () => {
       const tasks = deps.tasks().snapshot();
       const m = deps.modules();
       return {
@@ -67,6 +71,7 @@ export function createAgentAccess(deps: {
         worlds: { worlds: worldsSummary(m.worlds.load()) },
         notes: notesSummary(m.notes.load()),
         design: { designs: designSummary(m.design.load()) },
+        resources: resourcesSummary(await m.resources.load()),
       };
     },
   });
@@ -81,6 +86,7 @@ export function createAgentAccess(deps: {
     ...notesWriteTools(() => deps.modules().notes),
     ...designAgentTools(() => deps.modules().design),
     ...designWriteTools(() => deps.modules().design),
+    ...resourcesAgentTools(() => deps.modules().resources),
     ...designEditorTools(
       () => deps.designAgent,
       () => (editorTools ??= readEditorTools(deps.editorTools())),

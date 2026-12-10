@@ -31,6 +31,9 @@ import { registerDesignIpc } from "../features/design/infrastructure/registerIpc
 import { createImagePreviewCache } from "../features/design/infrastructure/imagePreviewCache";
 import { createDesignEditorAgent } from "../features/design/infrastructure/editorAgent";
 import { registerNotesIpc } from "../features/notes/infrastructure/registerIpc";
+import { registerResourcesIpc } from "../features/resources/infrastructure/registerIpc";
+import { serveLibraryMedia } from "../features/resources/infrastructure/libraryMedia";
+import { LIBRARY_FOLDER } from "../features/resources/contracts";
 import {
   DESIGN_SCHEME_PRIVILEGES,
   designEditorDir,
@@ -105,8 +108,9 @@ function installMenu() {
 function openStore() {
   db = openWorkspaceDatabase(DATA);
   tasks = createTasksService(db);
-  modules = composeModules(db, DATA, log, blankDesign);
+  modules = composeModules(db, DATA, log, blankDesign, language);
 }
+const language = () => tasks?.language() || "ru";
 function t(message: string) {
   return translate(tasks?.language() || "ru", message);
 }
@@ -204,6 +208,7 @@ function registerIpc() {
       log,
     ),
   );
+  registerResourcesIpc(guard.handle, () => modules.resources, window, t);
   registerTasksIpc({
     register: guard.handle,
     tasks: () => tasks,
@@ -243,6 +248,8 @@ function registerProtocols() {
         .get(hash) as { mime: string; hasPreview: number } | undefined;
       return row && { mime: row.mime, hasPreview: Boolean(row.hasPreview) };
     },
+    library: (url, request) =>
+      serveLibraryMedia(path.join(DATA, LIBRARY_FOLDER), url, request),
     log,
   });
   registerPreviewProtocol({
@@ -313,7 +320,7 @@ if (!app.requestSingleInstanceLock()) {
       db = openWorkspaceDatabase(DATA);
       tasks = createTasksService(db);
       await backupBeforeMigration(existed, db);
-      modules = composeModules(db, DATA, log, blankDesign);
+      modules = composeModules(db, DATA, log, blankDesign, language);
       registerProtocols();
       registerIpc();
       installMenu();

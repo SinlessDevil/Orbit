@@ -124,6 +124,13 @@ export function DataUsageSection({
           }}
         />
         <Row
+          name={t("Библиотека ресурсов")}
+          detail={t(
+            "Папки каталогов в data/library; не входят в резервные копии",
+          )}
+          bytes={bytes(u.library)}
+        />
+        <Row
           name={t("Служебные данные")}
           detail={t("Файлы Electron и журнал ошибок")}
           bytes={bytes(u.runtime)}
