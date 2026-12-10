@@ -6,7 +6,11 @@
 // The Design shot needs the editor build (npm run build:design-editor) and
 // its checkout with Bun in work/op (see the workspace-design skill); without
 // them it is skipped and the old design.png stays.
-// Uses an isolated data directory under work/; never opens user data.
+// Resources: README_LIBRARY=<a catalog folder> (e.g. data/library/VFX) adds
+// the Resources grid searched for README_QUERY (default "fire") and an open
+// item (README_RESOURCE, default "CFXR2 Firewall A"); only the manifests and previews are copied into the isolated
+// data, never the asset files. Without it the old resources shots stay.
+// Uses an isolated data directory under work/; never writes user data.
 const { _electron: electron } = require("playwright");
 const { execFileSync } = require("node:child_process");
 const path = require("node:path");
@@ -21,6 +25,60 @@ fs.mkdirSync(dataDir, { recursive: true });
 
 const VIEWPORT = { width: 1584, height: 890 };
 const photos = path.join(root, "src", "renderer", "assets", "orbit");
+
+/**
+ * A copy of a library catalog with what the grid shows: catalog.json,
+ * instruction.md, each item's manifest, preview, poster and variant
+ * pictures; shared files only by name (empty), asset files not at all.
+ */
+function copyCatalog(from, to) {
+  const copy = (rel) => {
+    const src = path.join(from, rel);
+    if (!fs.existsSync(src)) return;
+    fs.mkdirSync(path.dirname(path.join(to, rel)), { recursive: true });
+    fs.copyFileSync(src, path.join(to, rel));
+  };
+  copy("catalog.json");
+  copy("instruction.md");
+  const walk = (rel) => {
+    for (const e of fs.readdirSync(path.join(from, rel), {
+      withFileTypes: true,
+    })) {
+      const child = rel ? path.join(rel, e.name) : e.name;
+      if (!e.isDirectory()) continue;
+      if (child === "_Shared") {
+        const names = (r) => {
+          for (const x of fs.readdirSync(path.join(from, r), {
+            withFileTypes: true,
+          })) {
+            const c = path.join(r, x.name);
+            if (x.isDirectory()) names(c);
+            else {
+              fs.mkdirSync(path.dirname(path.join(to, c)), { recursive: true });
+              fs.writeFileSync(path.join(to, c), "");
+            }
+          }
+        };
+        names(child);
+        continue;
+      }
+      const manifest = path.join(from, child, "manifest.json");
+      if (!fs.existsSync(manifest)) {
+        walk(child);
+        continue;
+      }
+      const m = JSON.parse(fs.readFileSync(manifest, "utf8"));
+      for (const file of [
+        "manifest.json",
+        m.preview,
+        m.poster,
+        ...(m.variants ?? []).flatMap((v) => [v.preview, v.poster]),
+      ])
+        if (typeof file === "string") copy(path.join(child, file));
+    }
+  };
+  walk("");
+}
 
 /** A Tiptap document from paragraphs and "- " bullet lines. */
 function doc(...lines) {
@@ -410,6 +468,39 @@ const WORLD = {
     await page.getByRole("button", { name: "Document", exact: true }).click();
     await page.locator('[data-testid="world-document"]').waitFor();
     await shot("worlds-document");
+
+    // Resources: the user's catalog (previews only) as a grid and an open item.
+    const library = process.env.README_LIBRARY;
+    if (library && fs.existsSync(path.join(library, "catalog.json"))) {
+      copyCatalog(
+        library,
+        path.join(dataDir, "library", path.basename(library)),
+      );
+      await section("Resources");
+      const search = page.getByRole("textbox", { name: "Search resources" });
+      await search.fill(process.env.README_QUERY || "fire");
+      const pictures = () =>
+        page.waitForFunction(() =>
+          [...document.querySelectorAll(".resource-tile img")].every(
+            (i) => i.complete && i.naturalWidth > 0,
+          ),
+        );
+      await page.locator(".resource-tile img").first().waitFor();
+      await pictures();
+      await shot("resources");
+      const name = process.env.README_RESOURCE || "CFXR2 Firewall A";
+      await page.locator(".resource-tile", { hasText: name }).first().click();
+      await page
+        .locator(".resource-files li", { hasText: "." })
+        .first()
+        .waitFor();
+      await page.waitForTimeout(1500);
+      await pictures();
+      await shot("resources-item");
+    } else
+      console.log(
+        "Resources shots skipped: set README_LIBRARY to a catalog folder.",
+      );
 
     // Design: a board of the screens above, built with the editor's packages.
     const op = path.join(root, "work", "op");

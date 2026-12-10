@@ -46,7 +46,11 @@ Actual application screens in English, captured on isolated demonstration data r
 | --- | --- |
 | ![The same world read as a numbered design document with links and images](docs/screenshots/worlds-document.png) | ![The bundled design editor with a board of the app screens](docs/screenshots/design.png) |
 
-All of them are made by `node scripts/readme-screens.cjs` (after `npm run build`): it seeds an English demo board, notes and a game world and writes `docs/screenshots/`; the Design shot is a board built from the other screenshots (needs the editor build and `work/op`).
+| Resources | A resource with its variants |
+| --- | --- |
+| ![The VFX library: Unity particle effects grouped by pack, each with a recorded preview](docs/screenshots/resources.png) | ![An open effect: its preview player, variants, facts, tags and files](docs/screenshots/resources-item.png) |
+
+All of them are made by `node scripts/readme-screens.cjs` (after `npm run build`): it seeds an English demo board, notes and a game world and writes `docs/screenshots/`; the Design shot is a board built from the other screenshots (needs the editor build and `work/op`). The Resources shots show a real VFX catalog: `README_LIBRARY=data/library/VFX` copies only its manifests and previews into the isolated data (tags and variant names stay as the library has them).
 
 ![Welcome screen](docs/screenshots/welcome.png)
 
