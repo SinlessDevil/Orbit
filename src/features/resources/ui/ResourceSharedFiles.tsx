@@ -1,12 +1,16 @@
 // The catalog's _Shared folder: each file and how many items list it.
-import type { ResourceCatalog } from "../contracts";
+import type { ListedResourceCatalog } from "../contracts";
 import {
   useLanguage,
   useTranslator,
 } from "../../../platform/localization/presentation/LanguageProvider";
 import { formatBytes } from "../../../platform/localization/format";
 
-export function ResourceSharedFiles({ catalog }: { catalog: ResourceCatalog }) {
+export function ResourceSharedFiles({
+  catalog,
+}: {
+  catalog: ListedResourceCatalog;
+}) {
   const t = useTranslator(),
     language = useLanguage();
   return (

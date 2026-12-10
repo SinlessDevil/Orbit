@@ -4,6 +4,7 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { ResourcesService } from "../application/service";
+import { toView } from "../application/snapshot";
 import type { PickKind } from "../contracts";
 
 export type RegisterHandler = (
@@ -34,9 +35,15 @@ export function registerResourcesIpc(
     return entry.path;
   };
 
-  register("resources:load", () => service().snapshot());
-  register("resources:refresh", () => service().load());
-  register("resources:execute", (command) => service().execute(command));
+  // The window gets items without their file lists (resources:files).
+  register("resources:load", async () => toView(await service().snapshot()));
+  register("resources:refresh", async () => toView(await service().load()));
+  register("resources:execute", async (command) =>
+    toView(await service().execute(command)),
+  );
+  register("resources:files", (catalogId, itemId) =>
+    service().files(catalogId, itemId),
+  );
   register("resources:instruction", (catalogId) =>
     service().instruction(catalogId),
   );
@@ -89,15 +96,20 @@ export function registerResourcesIpc(
     });
     for (const key of ["assets", "preview", "poster"])
       if (typeof fields[key] === "string") picked.delete(fields[key]);
-    return result;
+    return { snapshot: toView(result.snapshot), itemId: result.itemId };
   });
-  register("resources:replace-media", (catalogId, itemId, role, token) => {
-    const kind = z.enum(["preview", "poster"]).parse(role);
-    return service().replaceMedia({
-      catalogId,
-      itemId,
-      role: kind,
-      source: source(token, kind),
-    });
-  });
+  register(
+    "resources:replace-media",
+    async (catalogId, itemId, role, token) => {
+      const kind = z.enum(["preview", "poster"]).parse(role);
+      return toView(
+        await service().replaceMedia({
+          catalogId,
+          itemId,
+          role: kind,
+          source: source(token, kind),
+        }),
+      );
+    },
+  );
 }

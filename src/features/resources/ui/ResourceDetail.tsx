@@ -3,7 +3,7 @@
 // with it (copy a request for the agent, open its folder).
 import { useEffect, useState } from "react";
 import { Copy, FolderOpen, Pencil, X } from "lucide-react";
-import type { ResourceItem } from "../contracts";
+import type { ListedResourceItem } from "../contracts";
 import { useResourcesModel } from "../presentation/ResourcesProvider";
 import {
   useLanguage,
@@ -24,7 +24,7 @@ const KIND_LABELS: Record<string, string> = {
   other: "Файл",
 };
 
-export function ResourceDetail({ item }: { item: ResourceItem }) {
+export function ResourceDetail({ item }: { item: ListedResourceItem }) {
   const vm = useResourcesModel(),
     t = useTranslator(),
     language = useLanguage();
@@ -44,7 +44,6 @@ export function ResourceDetail({ item }: { item: ResourceItem }) {
   const chosen = item.variants[variant];
   const media = chosen?.preview ?? item.preview,
     poster = chosen?.poster ?? item.poster;
-  const own = item.files.filter((f) => !f.shared).length;
   const facts: [string, string][] = [
     [t("Пайплайн"), item.pipeline ?? "—"],
     [
@@ -59,8 +58,8 @@ export function ResourceDetail({ item }: { item: ResourceItem }) {
     [
       t("Файлов"),
       t("{0} · {1} общих", {
-        "0": item.files.length,
-        "1": item.files.length - own,
+        "0": item.fileCount,
+        "1": item.sharedFileCount,
       }),
     ],
     [t("Для UI"), item.ui ? t("Да (Canvas)") : t("Нет")],
@@ -141,7 +140,8 @@ export function ResourceDetail({ item }: { item: ResourceItem }) {
             <span>{formatBytes(item.size, language)}</span>
           </h3>
           <ul className="resource-files">
-            {item.files.map((f) => (
+            {vm.openFiles === null && <li>{t("Загрузка…")}</li>}
+            {vm.openFiles?.map((f) => (
               <li key={(f.shared ? "s:" : "") + f.path}>
                 <span className="resource-file-kind">
                   {t(KIND_LABELS[f.kind])}
@@ -159,7 +159,7 @@ export function ResourceDetail({ item }: { item: ResourceItem }) {
                 )}
               </li>
             ))}
-            {!item.files.length && (
+            {vm.openFiles?.length === 0 && (
               <li>{t("Манифест не перечисляет файлы")}</li>
             )}
           </ul>

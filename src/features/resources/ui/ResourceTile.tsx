@@ -1,8 +1,8 @@
 // One item in the grid: a still frame that plays under the pointer (or while
 // visible, in "always" mode), its badges, name and a short line.
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { memo, useEffect, useRef, useState, type RefObject } from "react";
 import { FolderSearch, Play } from "lucide-react";
-import type { ResourceItem } from "../contracts";
+import type { ListedResourceItem } from "../contracts";
 import type { PlayMode } from "../presentation/useResources";
 import {
   useLanguage,
@@ -45,7 +45,7 @@ export function ResourceThumb({
   item,
   playing,
 }: {
-  item: ResourceItem;
+  item: ListedResourceItem;
   playing: boolean;
 }) {
   const t = useTranslator();
@@ -71,7 +71,7 @@ export function ResourceThumb({
   );
 }
 
-export function ResourceBadges({ item }: { item: ResourceItem }) {
+export function ResourceBadges({ item }: { item: ListedResourceItem }) {
   const t = useTranslator();
   return (
     <div className="resource-badges">
@@ -89,16 +89,17 @@ export function ResourceBadges({ item }: { item: ResourceItem }) {
   );
 }
 
-export function ResourceTile({
+/** Drawn again only when its item, selection or play mode changes. */
+export const ResourceTile = memo(function ResourceTile({
   item,
   selected,
   playMode,
   onOpen,
 }: {
-  item: ResourceItem;
+  item: ListedResourceItem;
   selected: boolean;
   playMode: PlayMode;
-  onOpen: () => void;
+  onOpen: (item: ListedResourceItem) => void;
 }) {
   const language = useLanguage();
   const ref = useRef<HTMLButtonElement>(null);
@@ -121,7 +122,7 @@ export function ResourceTile({
       onMouseLeave={() => setHover(false)}
       onFocus={() => setHover(true)}
       onBlur={() => setHover(false)}
-      onClick={onOpen}
+      onClick={() => onOpen(item)}
     >
       <div className="resource-thumb">
         <ResourceThumb item={item} playing={playing} />
@@ -140,4 +141,4 @@ export function ResourceTile({
       </div>
     </button>
   );
-}
+});

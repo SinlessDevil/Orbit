@@ -98,6 +98,23 @@ export interface ResourcesSnapshot {
   catalogs: ResourceCatalog[];
 }
 
+/**
+ * An item as the window lists it: everything but its file list, which is
+ * most of an item's size and is read when its card opens (files()).
+ */
+export type ListedResourceItem = Omit<ResourceItem, "files"> & {
+  fileCount: number;
+  sharedFileCount: number;
+};
+export type ListedResourceCatalog = Omit<ResourceCatalog, "items"> & {
+  items: ListedResourceItem[];
+};
+/** The snapshot as the window receives it (items without file lists). */
+export interface ResourcesView {
+  path: string;
+  catalogs: ListedResourceCatalog[];
+}
+
 export type ResourcesCommand =
   /** A new empty catalog: its folder, catalog.json and a starter instruction. */
   | { type: "catalog.create"; title: string }
@@ -142,23 +159,25 @@ export interface NewResource extends ResourceItemFields {
 export interface ResourcesClient {
   /** The library as main keeps it: read once, then kept current by Orbit's
    *  own and agents' changes (cheap; no folder is read). */
-  load(): Promise<ResourcesSnapshot>;
+  load(): Promise<ResourcesView>;
   /** Reads the library folder again: items laid out outside Orbit appear. */
-  refresh(): Promise<ResourcesSnapshot>;
-  execute(command: ResourcesCommand): Promise<ResourcesSnapshot>;
+  refresh(): Promise<ResourcesView>;
+  execute(command: ResourcesCommand): Promise<ResourcesView>;
+  /** The files of one item, for its open card. */
+  files(catalogId: string, itemId: string): Promise<ResourceFile[]>;
   /** Opens a file dialog: a folder of asset files, a preview or a poster. */
   pick(kind: PickKind): Promise<PickedSource | null>;
   /** Copies the picked files into a new item folder with its manifest. */
   createItem(
     input: NewResource,
-  ): Promise<{ snapshot: ResourcesSnapshot; itemId: string }>;
+  ): Promise<{ snapshot: ResourcesView; itemId: string }>;
   /** Replaces an item's preview or poster with a picked file. */
   replaceMedia(
     catalogId: string,
     itemId: string,
     role: "preview" | "poster",
     token: string,
-  ): Promise<ResourcesSnapshot>;
+  ): Promise<ResourcesView>;
   /** The catalog's instruction.md ("" when it has none). */
   instruction(catalogId: string): Promise<string>;
   /** Opens the library, a catalog or an item folder in the file manager. */

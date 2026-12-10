@@ -7,6 +7,7 @@ export function createResourcesClient(
     load: () => bridge.load(),
     refresh: () => bridge.refresh(),
     execute: (command) => bridge.execute(command),
+    files: (catalogId, itemId) => bridge.files(catalogId, itemId),
     pick: (kind) => bridge.pick(kind),
     createItem: (input) => bridge.createItem(input),
     replaceMedia: (catalogId, itemId, role, token) =>

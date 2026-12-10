@@ -3,7 +3,7 @@
 // join it, and an agent's change is shown while the section is open or
 // when it opens next, not read in the background.
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ResourcesClient, ResourcesSnapshot } from "../contracts";
+import type { ResourcesClient, ResourcesView } from "../contracts";
 import type { AppInteractions } from "../../../app/presentation/interactions";
 import { useAgentChanges } from "../../../app/presentation/useAgentChanges";
 
@@ -12,14 +12,14 @@ export function useLibrarySnapshot(
   active: boolean,
   interactions: AppInteractions,
 ) {
-  const [data, setData] = useState<ResourcesSnapshot | null>(null),
+  const [data, setData] = useState<ResourcesView | null>(null),
     [error, setError] = useState(""),
     [pending, setPending] = useState(0);
   const queue = useRef(Promise.resolve());
 
   /** Runs one read or command after the previous one; failures notify. */
   const enqueue = useCallback(
-    (work: () => Promise<ResourcesSnapshot>) => {
+    (work: () => Promise<ResourcesView>) => {
       setPending((n) => n + 1);
       const run = queue.current.then(async () => {
         try {

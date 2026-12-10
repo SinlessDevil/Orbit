@@ -140,26 +140,33 @@
   line-height: 1.5;
 }
 
-/* Grid */
-.resource-group h2 {
+/* Grid: rows are placed absolutely by ResourceGrid (only those near the screen exist) */
+.resource-virtual {
+  position: relative;
+}
+.resource-virtual > .resource-grid,
+.resource-pack-head {
+  position: absolute;
+  right: 0;
+  left: 0;
+}
+.resource-pack-head {
   display: flex;
+  align-items: flex-end;
   gap: 8px;
-  margin: 18px 0 10px;
+  margin: 0;
+  padding-bottom: 10px;
   color: var(--gray-11);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.resource-group h2 span {
+.resource-pack-head span {
   color: var(--gray-09);
 }
 .resource-grid {
   display: grid;
-  grid-template-columns: repeat(
-    auto-fill,
-    minmax(var(--resource-tile, 190px), 1fr)
-  );
   gap: 14px;
 }
 .resource-tile {
@@ -249,6 +256,7 @@
   flex-direction: column;
   gap: 3px;
   width: 100%;
+  height: var(--resource-meta, auto);
   padding: 10px 12px 12px;
 }
 .resource-name,

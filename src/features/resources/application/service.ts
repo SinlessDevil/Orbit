@@ -11,6 +11,7 @@
 import { z } from "zod";
 import type {
   ResourceCatalog,
+  ResourceFile,
   ResourceItem,
   ResourcesCommand,
   ResourcesSnapshot,
@@ -152,6 +153,13 @@ export class ResourcesService {
     if (itemId !== undefined && !found.item)
       throw new Error("Ресурс не найден.");
     return { catalog: found.catalog, item: found.item };
+  }
+
+  /** The files of one item (the window lists items without them). */
+  files(catalogId: unknown, itemId: unknown): Promise<ResourceFile[]> {
+    const c = id.parse(catalogId),
+      i = id.parse(itemId);
+    return this.queue(async () => (await this.findItem(c, i)).item.files);
   }
 
   private async findCatalog(catalogId: string): Promise<ResourceCatalog> {

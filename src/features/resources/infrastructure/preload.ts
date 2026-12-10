@@ -6,6 +6,8 @@ export function exposeResources() {
     load: () => ipcRenderer.invoke("resources:load"),
     refresh: () => ipcRenderer.invoke("resources:refresh"),
     execute: (command) => ipcRenderer.invoke("resources:execute", command),
+    files: (catalogId, itemId) =>
+      ipcRenderer.invoke("resources:files", catalogId, itemId),
     pick: (kind) => ipcRenderer.invoke("resources:pick", kind),
     createItem: (input) => ipcRenderer.invoke("resources:create-item", input),
     replaceMedia: (catalogId, itemId, role, token) =>

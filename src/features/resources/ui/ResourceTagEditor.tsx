@@ -4,12 +4,12 @@
 // settles they follow the snapshot again.
 import { useRef, useState } from "react";
 import { Plus, X } from "lucide-react";
-import type { ResourceItem } from "../contracts";
+import type { ListedResourceItem } from "../contracts";
 import { useResourcesModel } from "../presentation/ResourcesProvider";
 import { withTag } from "../presentation/resourceSelectors";
 import { useTranslator } from "../../../platform/localization/presentation/LanguageProvider";
 
-export function ResourceTagEditor({ item }: { item: ResourceItem }) {
+export function ResourceTagEditor({ item }: { item: ListedResourceItem }) {
   const vm = useResourcesModel(),
     t = useTranslator();
   const [draft, setDraft] = useState(""),

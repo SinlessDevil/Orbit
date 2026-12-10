@@ -1,8 +1,9 @@
 // The library on disk: data/library/<catalog>/… read with explicit stacks
 // (no recursion), bounded in depth and in the number of entries, and written
 // through a temporary file and a rename so a manifest is never half-written.
-// Items are read several at a time and a folder's files are measured
-// together, so a library of hundreds of items reads in a fraction of a second.
+// Folders are listed a level at a time and items read several at once; an
+// item whose manifest lists its files is not walked: only its previews are
+// looked at on disk. A library of thousands of items reads in about a second.
 import fsp from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
@@ -13,7 +14,7 @@ import {
   SHARED_FOLDER,
 } from "../contracts";
 import { guidFromMeta, type FolderFile } from "../domain/manifest";
-import { withoutBom } from "../domain/manifestSchema";
+import { safeRelative, withoutBom } from "../domain/manifestSchema";
 import type { LibraryStore, RawCatalog, RawItem } from "../application/ports";
 
 /** How deep items may sit in a catalog (Pack/Effect/… ). */
@@ -23,7 +24,9 @@ const MAX_ENTRIES = 200_000;
 /** A manifest larger than this is not read (it is not a manifest). */
 const MAX_MANIFEST = 2 * 1024 * 1024;
 /** Items read at the same time. */
-const ITEMS_AT_ONCE = 8;
+const ITEMS_AT_ONCE = 32;
+/** Folders listed at the same time while looking for items. */
+const FOLDERS_AT_ONCE = 32;
 
 const isFolder = (name: string) => !name.startsWith(".");
 
@@ -84,6 +87,68 @@ async function filesBelow(dir: string, budget: { left: number }) {
   return out.sort((a, b) => a.path.localeCompare(b.path));
 }
 
+/**
+ * The files of an item whose manifest lists them: its own files as the
+ * manifest gives them (sizes included) and its previews and posters as they
+ * are on disk (a missing one is left out, so it is not shown). Null when the
+ * manifest has no file list or is not JSON: the folder is walked instead.
+ */
+async function listedFiles(folder: string, text: string) {
+  let manifest: unknown;
+  try {
+    manifest = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  const m = manifest as {
+    files?: unknown;
+    preview?: unknown;
+    poster?: unknown;
+    variants?: unknown;
+  };
+  if (!m || typeof m !== "object" || !Array.isArray(m.files)) return null;
+  const variants = Array.isArray(m.variants) ? m.variants : [];
+  const media = [
+    m.preview,
+    m.poster,
+    ...variants.flatMap((v) =>
+      v && typeof v === "object" ? [v.preview, v.poster] : [],
+    ),
+  ].filter((p): p is string => typeof p === "string");
+  const own: FolderFile[] = [];
+  for (const f of m.files as unknown[]) {
+    if (!f || typeof f !== "object") continue;
+    const {
+      path: rel,
+      size,
+      shared,
+    } = f as { path?: unknown; size?: unknown; shared?: unknown };
+    if (typeof rel !== "string" || shared === true) continue;
+    own.push({
+      path: rel,
+      size: typeof size === "number" && size >= 0 ? size : 0,
+    });
+  }
+  const seen = new Set<string>();
+  const found = await Promise.all(
+    media.map(async (rel) => {
+      const safe = safeRelative(rel);
+      if (!safe || seen.has(safe)) return null;
+      seen.add(safe);
+      const s = await fsp
+        .stat(path.join(folder, ...safe.split("/")))
+        .catch(() => null);
+      return s?.isFile()
+        ? { path: safe, size: s.size, modified: s.mtimeMs }
+        : null;
+    }),
+  );
+  return [
+    ...own,
+    ...found.filter((f): f is FolderFile & { modified: number } => f !== null),
+  ];
+}
+
 async function readItem(
   dir: string,
   id: string,
@@ -101,7 +166,9 @@ async function readItem(
   } catch (e) {
     manifest = { error: e instanceof Error ? e.message : String(e) };
   }
-  return { id, manifest, files: await filesBelow(folder, budget) };
+  const listed =
+    "text" in manifest ? await listedFiles(folder, manifest.text) : null;
+  return { id, manifest, files: listed ?? (await filesBelow(folder, budget)) };
 }
 
 async function readCatalog(root: string, id: string): Promise<RawCatalog> {
@@ -115,19 +182,28 @@ async function readCatalog(root: string, id: string): Promise<RawCatalog> {
   for (const e of top)
     if (e.isDirectory() && isFolder(e.name) && e.name !== SHARED_FOLDER)
       stack.push(e.name);
-  while (stack.length && budget.left > 0) {
-    const rel = stack.pop()!;
-    const entries = await fsp
-      .readdir(path.join(dir, ...rel.split("/")), { withFileTypes: true })
-      .catch(() => []);
-    budget.left -= entries.length;
-    if (entries.some((e) => e.isFile() && e.name === MANIFEST_FILE)) {
-      found.push(rel);
-      continue;
+  // One level of folders at a time, several listed at once.
+  let level = stack;
+  while (level.length && budget.left > 0) {
+    const listed = await mapLimit(level, FOLDERS_AT_ONCE, (rel) =>
+      fsp
+        .readdir(path.join(dir, ...rel.split("/")), { withFileTypes: true })
+        .catch(() => []),
+    );
+    const next: string[] = [];
+    for (let i = 0; i < level.length && budget.left > 0; i++) {
+      const rel = level[i],
+        entries = listed[i];
+      budget.left -= entries.length;
+      if (entries.some((e) => e.isFile() && e.name === MANIFEST_FILE)) {
+        found.push(rel);
+        continue;
+      }
+      if (rel.split("/").length >= MAX_DEPTH) continue;
+      for (const e of entries)
+        if (e.isDirectory() && isFolder(e.name)) next.push(rel + "/" + e.name);
     }
-    if (rel.split("/").length >= MAX_DEPTH) continue;
-    for (const e of entries)
-      if (e.isDirectory() && isFolder(e.name)) stack.push(rel + "/" + e.name);
+    level = next;
   }
   const items = await mapLimit(found, ITEMS_AT_ONCE, (rel) =>
     readItem(dir, rel, budget),

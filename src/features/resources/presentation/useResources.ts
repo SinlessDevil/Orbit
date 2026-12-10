@@ -3,11 +3,12 @@
 // commands (new catalog, tags and note, instruction, open a folder, copy a
 // request for the agent). The snapshot and the queue of reads and commands
 // are in useLibrarySnapshot.
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type {
+  ResourceFile,
   NewResource,
   PickKind,
-  ResourceItem,
+  ListedResourceItem,
   ResourceItemFields,
   ResourcesClient,
   ResourcesCommand,
@@ -63,6 +64,24 @@ export function useResources(
   const packs = useMemo(() => packsOf(catalog?.items ?? []), [catalog]);
   const openItem = catalog?.items.find((i) => i.id === openId) ?? null;
 
+  // The open item's files are read when its card opens (the list has none).
+  const [openFiles, setOpenFiles] = useState<ResourceFile[] | null>(null);
+  const openKey = catalog && openItem ? catalog.id + "\n" + openItem.id : null;
+  // Another item: nothing shown until its files arrive. The same item after
+  // a change keeps its list while it is read again.
+  useEffect(() => setOpenFiles(null), [openKey]);
+  useEffect(() => {
+    if (!catalog || !openItem) return;
+    let live = true;
+    client
+      .files(catalog.id, openItem.id)
+      .then((files) => live && setOpenFiles(files))
+      .catch((e) => live && interactions.notify(String(e)));
+    return () => {
+      live = false;
+    };
+  }, [openKey, openItem]);
+
   // The instruction is read when its tab is shown (and after it is saved).
   useEffect(() => {
     if (!catalog || tab !== "instruction") return;
@@ -76,6 +95,12 @@ export function useResources(
       live = false;
     };
   }, [catalog?.id, tab]);
+
+  /** Stable, so the grid's tiles are not drawn again when an item opens. */
+  const open = useCallback(
+    (item: ListedResourceItem | null) => setOpenId(item?.id ?? null),
+    [],
+  );
 
   const run = (command: ResourcesCommand) =>
     enqueue(() => client.execute(command));
@@ -99,7 +124,7 @@ export function useResources(
       if (await run({ type: "catalog.create", title }))
         selectCatalog(title.trim().replace(/\s+/g, " "));
     },
-    setTags: (item: ResourceItem, tags: string[]) =>
+    setTags: (item: ListedResourceItem, tags: string[]) =>
       catalog &&
       run({
         type: "item.update",
@@ -107,7 +132,7 @@ export function useResources(
         itemId: item.id,
         tags,
       }),
-    setNote: (item: ResourceItem, note: string) =>
+    setNote: (item: ListedResourceItem, note: string) =>
       catalog &&
       note !== item.note &&
       run({
@@ -152,7 +177,7 @@ export function useResources(
     },
     /** Changes fields and, when picked, replaces the preview and poster. */
     async editItem(
-      item: ResourceItem,
+      item: ListedResourceItem,
       fields: ResourceItemFields,
       media: { preview?: string; poster?: string },
     ) {
@@ -174,14 +199,14 @@ export function useResources(
       return ok;
     },
     /** Opens the catalog's folder, or an item's. */
-    reveal: (item?: ResourceItem) =>
+    reveal: (item?: ListedResourceItem) =>
       client
         .reveal(catalog?.id, item?.id)
         .catch((e) => interactions.notify(String(e))),
     /** Opens data/library itself (made when missing). */
     revealLibrary: () =>
       client.reveal().catch((e) => interactions.notify(String(e))),
-    async copyRequest(item: ResourceItem) {
+    async copyRequest(item: ListedResourceItem) {
       if (!catalog) return;
       try {
         await window.shell.copyText(agentRequest(item, catalog.title, t));
@@ -215,7 +240,9 @@ export function useResources(
     items,
     groups,
     openItem,
-    open: (item: ResourceItem | null) => setOpenId(item?.id ?? null),
+    /** Files of the open item; null while they are read. */
+    openFiles,
+    open,
     /** The panel that makes a new item or edits one; null when closed. */
     editor,
     setEditor,

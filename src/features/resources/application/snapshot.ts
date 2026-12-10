@@ -6,6 +6,7 @@ import type {
   ResourceCatalog,
   ResourceItem,
   ResourcesSnapshot,
+  ResourcesView,
 } from "../contracts";
 import { sharedUsage, toItem } from "../domain/manifest";
 import { parseManifest } from "../domain/manifestSchema";
@@ -78,6 +79,21 @@ export function toSnapshot(
     catalogs: catalogs
       .map(toCatalog)
       .sort((a, b) => a.title.localeCompare(b.title)),
+  };
+}
+
+/** What the window receives: items without their file lists, counted. */
+export function toView(snapshot: ResourcesSnapshot): ResourcesView {
+  return {
+    path: snapshot.path,
+    catalogs: snapshot.catalogs.map((c) => ({
+      ...c,
+      items: c.items.map(({ files, ...item }) => ({
+        ...item,
+        fileCount: files.length,
+        sharedFileCount: files.filter((f) => f.shared).length,
+      })),
+    })),
   };
 }
 

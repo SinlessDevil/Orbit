@@ -1,13 +1,12 @@
 // The catalog's items: search, filters, play mode and tile size, then the
-// grid grouped by pack.
-import type { CSSProperties } from "react";
+// grid grouped by pack (drawn row by row as it scrolls, see ResourceGrid).
 import { Search, X } from "lucide-react";
 import { useResourcesModel } from "../presentation/ResourcesProvider";
 import type { ResourceFilter } from "../presentation/resourceSelectors";
 import type { PlayMode, TileSize } from "../presentation/useResources";
 import { useTranslator } from "../../../platform/localization/presentation/LanguageProvider";
 import { Select } from "../../../app/presentation/Select";
-import { ResourceTile } from "./ResourceTile";
+import { ResourceGrid } from "./ResourceGrid";
 
 const FILTERS: { value: ResourceFilter; label: string }[] = [
   { value: "all", label: "Все" },
@@ -19,7 +18,7 @@ const PLAY: { value: PlayMode; label: string }[] = [
   { value: "hover", label: "При наведении" },
   { value: "always", label: "Всегда" },
 ];
-const SIZES: Record<TileSize, string> = { s: "150px", m: "190px", l: "250px" };
+const SIZES: TileSize[] = ["s", "m", "l"];
 
 export function ResourceItemsTab() {
   const vm = useResourcesModel(),
@@ -92,7 +91,7 @@ export function ResourceItemsTab() {
           role="group"
           aria-label={t("Размер плиток")}
         >
-          {(Object.keys(SIZES) as TileSize[]).map((s) => (
+          {SIZES.map((s) => (
             <button
               type="button"
               key={s}
@@ -113,27 +112,13 @@ export function ResourceItemsTab() {
               )}
         </p>
       ) : (
-        vm.groups.map((g) => (
-          <section key={g.pack} className="resource-group">
-            <h2>
-              {g.pack || t("Без пака")} <span>{g.items.length}</span>
-            </h2>
-            <div
-              className="resource-grid"
-              style={{ "--resource-tile": SIZES[vm.tileSize] } as CSSProperties}
-            >
-              {g.items.map((item) => (
-                <ResourceTile
-                  key={item.id}
-                  item={item}
-                  selected={vm.openItem?.id === item.id}
-                  playMode={vm.playMode}
-                  onOpen={() => vm.open(item)}
-                />
-              ))}
-            </div>
-          </section>
-        ))
+        <ResourceGrid
+          groups={vm.groups}
+          tileSize={vm.tileSize}
+          playMode={vm.playMode}
+          openId={vm.openItem?.id ?? null}
+          onOpen={vm.open}
+        />
       )}
     </>
   );

@@ -26,6 +26,11 @@ import { safeRelative } from "../src/features/resources/domain/manifestSchema";
 import type { LibraryStore } from "../src/features/resources/application/ports";
 import { resourcesAgentTools } from "../src/features/resources/infrastructure/agentTools";
 import {
+  gridColumns,
+  gridLayout,
+  rowsInView,
+} from "../src/features/resources/presentation/gridLayout";
+import {
   groupByPack,
   visibleItems,
   withTag,
@@ -893,4 +898,90 @@ test("a tag added in the card is trimmed and not repeated in any case", () => {
   assert.deepEqual(withTag(["огонь"], " Искры "), ["огонь", "Искры"]);
   assert.deepEqual(withTag(["огонь"], "ОГОНЬ"), ["огонь"]);
   assert.deepEqual(withTag(["огонь"], "  "), ["огонь"]);
+});
+
+test(
+  "an item whose manifest lists its files is read without walking its folder; a missing preview is not shown",
+  withLibrary(async (root) => {
+    const item = path.join(root, "FX", "Pack", "Listed");
+    write(
+      path.join(item, "manifest.json"),
+      JSON.stringify({
+        name: "Listed",
+        preview: "preview.gif",
+        poster: "poster.png",
+        variants: [{ name: "Blue", preview: "variants/blue.gif" }],
+        files: [
+          { path: "Listed.prefab", size: 1000 },
+          { path: "Textures/Spark.png", shared: true, size: 5 },
+        ],
+      }),
+    );
+    write(path.join(item, "preview.gif"), "gif");
+    write(path.join(item, "Listed.prefab"), "x");
+    // A file the manifest does not list is not counted.
+    write(path.join(item, "Extra", "big.bin"), "x".repeat(5000));
+    const snap = await service(root).load();
+    const got = snap.catalogs[0].items[0];
+    assert.ok(got.preview?.url.includes("preview.gif"));
+    assert.equal(got.poster, null, "no poster.png on disk");
+    assert.equal(got.variants[0].preview, null, "no variant preview on disk");
+    assert.equal(got.size, 1000 + 3, "listed own files and present media");
+    assert.equal(got.files.length, 2);
+  }),
+);
+
+test(
+  "an item without a file list is walked as before",
+  withLibrary(async (root) => {
+    const item = path.join(root, "FX", "Walked");
+    write(
+      path.join(item, "manifest.json"),
+      JSON.stringify({ name: "Walked", poster: "poster.png" }),
+    );
+    write(path.join(item, "poster.png"), "png");
+    write(path.join(item, "Fx.prefab"), "prefab");
+    const got = (await service(root).load()).catalogs[0].items[0];
+    assert.ok(got.poster);
+    assert.deepEqual(
+      got.files.map((f) => f.path),
+      ["Fx.prefab"],
+    );
+  }),
+);
+
+test("the grid lays out pack headings and rows and finds the rows on screen", () => {
+  const items = (n: number, pack: string) =>
+    Array.from(
+      { length: n },
+      (_, i) => ({ id: pack + i, name: String(i), pack }) as never,
+    );
+  const groups = [
+    { pack: "A", items: items(5, "A") },
+    { pack: "B", items: items(2, "B") },
+  ];
+  // 2 columns of (412 - 12) / 2 = 200 px: tiles 200 + 50 caption high.
+  const m = { width: 412, minTile: 190, gap: 12, head: 40, meta: 50 };
+  assert.equal(gridColumns(412, 190, 12), 2);
+  assert.equal(gridColumns(100, 190, 12), 1);
+  const layout = gridLayout(groups, m);
+  assert.equal(layout.columns, 2);
+  assert.equal(layout.tileHeight, 250);
+  assert.deepEqual(
+    layout.rows.map((r) => (r.kind === "head" ? "h" + r.pack : r.items.length)),
+    ["hA", 2, 2, 1, "hB", 2],
+  );
+  assert.deepEqual(
+    layout.rows.map((r) => r.top),
+    [0, 40, 302, 564, 826, 866],
+  );
+  assert.equal(layout.height, 866 + 250 + 12);
+  assert.deepEqual(rowsInView(layout.rows, 0, 100), [0, 1]);
+  assert.deepEqual(rowsInView(layout.rows, 600, 900), [3, 5]);
+  assert.deepEqual(rowsInView(layout.rows, -500, -100), [0, -1]);
+  assert.deepEqual(rowsInView([], 0, 100), [0, -1]);
+  // Thousands of items keep the search cheap: the band holds a few rows.
+  const big = gridLayout([{ pack: "P", items: items(5000, "P") }], m);
+  const [first, last] = rowsInView(big.rows, 100000, 101000);
+  assert.ok(last - first <= 6 && first > 0);
 });

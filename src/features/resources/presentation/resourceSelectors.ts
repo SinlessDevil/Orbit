@@ -1,12 +1,12 @@
 // Pure screen data of Resources: which items a search and the filters leave,
 // grouped by pack as the grid shows them.
-import type { ResourceItem } from "../contracts";
+import type { ListedResourceItem } from "../contracts";
 
 export type ResourceFilter = "all" | "loop" | "once" | "ui";
 export type ResourceTab = "items" | "shared" | "instruction";
 
 /** Every word of the query must appear in the name, pack or tags. */
-export function matchesQuery(item: ResourceItem, query: string) {
+export function matchesQuery(item: ListedResourceItem, query: string) {
   const words = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return true;
   const hay = [item.name, item.pack ?? "", ...item.tags]
@@ -16,7 +16,7 @@ export function matchesQuery(item: ResourceItem, query: string) {
 }
 
 export function visibleItems(
-  items: readonly ResourceItem[],
+  items: readonly ListedResourceItem[],
   {
     query,
     filter,
@@ -35,8 +35,8 @@ export function visibleItems(
 }
 
 /** Packs in name order; items without one form the last group (""). */
-export function groupByPack(items: readonly ResourceItem[]) {
-  const groups = new Map<string, ResourceItem[]>();
+export function groupByPack(items: readonly ListedResourceItem[]) {
+  const groups = new Map<string, ListedResourceItem[]>();
   for (const item of items) {
     const key = item.pack ?? "";
     const list = groups.get(key);
@@ -48,7 +48,7 @@ export function groupByPack(items: readonly ResourceItem[]) {
     .map(([pack, list]) => ({ pack, items: list }));
 }
 
-export function packsOf(items: readonly ResourceItem[]) {
+export function packsOf(items: readonly ListedResourceItem[]) {
   return [
     ...new Set(items.map((i) => i.pack).filter(Boolean) as string[]),
   ].sort((a, b) => a.localeCompare(b));
@@ -65,7 +65,7 @@ export function withTag(tags: readonly string[], tag: string) {
 
 /** What an agent is asked to do with an item (copied for the chat). */
 export function agentRequest(
-  item: ResourceItem,
+  item: ListedResourceItem,
   catalogTitle: string,
   t: (m: string, v?: Record<string, string>) => string,
 ) {

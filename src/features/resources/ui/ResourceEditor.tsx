@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { FolderOpen, ImagePlus } from "lucide-react";
 import { Panel } from "../../../app/presentation/Panel";
 import { Select } from "../../../app/presentation/Select";
-import type { PickedSource, PickKind, ResourceItem } from "../contracts";
+import type { PickedSource, PickKind, ListedResourceItem } from "../contracts";
 import { useResourcesModel } from "../presentation/ResourcesProvider";
 import { useTranslator } from "../../../platform/localization/presentation/LanguageProvider";
 
@@ -51,7 +51,7 @@ export function ResourceEditor({
   onClose,
 }: {
   /** The item to edit; a new item when absent. */
-  item?: ResourceItem;
+  item?: ListedResourceItem;
   onClose: () => void;
 }) {
   const vm = useResourcesModel(),
