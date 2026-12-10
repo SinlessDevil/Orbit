@@ -163,6 +163,9 @@ export interface ResourcesClient {
   /** Reads the library folder again: items laid out outside Orbit appear. */
   refresh(): Promise<ResourcesView>;
   execute(command: ResourcesCommand): Promise<ResourcesView>;
+  /** Lets the page drop the decoded pictures it no longer shows (played
+   *  GIFs stay decoded in the page's image cache otherwise). */
+  releaseImages(): void;
   /** The files of one item, for its open card. */
   files(catalogId: string, itemId: string): Promise<ResourceFile[]>;
   /** Opens a file dialog: a folder of asset files, a preview or a poster. */

@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from "electron";
+import { contextBridge, ipcRenderer, webFrame } from "electron";
 import type { ResourcesClient } from "../contracts";
 /** Restricted `window.resources` bridge: one channel per operation. */
 export function exposeResources() {
@@ -6,6 +6,7 @@ export function exposeResources() {
     load: () => ipcRenderer.invoke("resources:load"),
     refresh: () => ipcRenderer.invoke("resources:refresh"),
     execute: (command) => ipcRenderer.invoke("resources:execute", command),
+    releaseImages: () => webFrame.clearCache(),
     files: (catalogId, itemId) =>
       ipcRenderer.invoke("resources:files", catalogId, itemId),
     pick: (kind) => ipcRenderer.invoke("resources:pick", kind),

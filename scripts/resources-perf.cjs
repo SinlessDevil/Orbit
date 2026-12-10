@@ -326,7 +326,8 @@ s.run(`RESOURCES PERF (${N} items)`, async () => {
   const rounds = [];
   for (let r = 1; r <= 5; r++) {
     await page.getByRole("button", { name: "Задачи", exact: true }).click();
-    await page.waitForTimeout(1500);
+    await page.waitForTimeout(2500);
+    await measure(`round ${r}: in Tasks`);
     t = Date.now();
     await page.getByRole("button", { name: "Ресурсы", exact: true }).click();
     await tiles.first().waitFor();

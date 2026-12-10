@@ -63,6 +63,14 @@ export function useLibrarySnapshot(
     [enqueue, client],
   );
 
+  // Leaving the section: the previews it played are not needed any more.
+  useEffect(() => {
+    if (active) return;
+    // After the grid is gone from the page, so its pictures are unused.
+    const timer = setTimeout(() => client.releaseImages(), 500);
+    return () => clearTimeout(timer);
+  }, [active]);
+
   /** An agent changed the library while the section was hidden. */
   const stale = useRef(false);
   useEffect(() => {
