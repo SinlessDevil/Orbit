@@ -54,7 +54,7 @@ export function resourcesAgentTools(
       name: "resources_list",
       title: "List library items",
       description:
-        "Lists the items of the Resources library (reusable assets such as Unity VFX, one folder each with a manifest.json): catalog, id, name, pack, tags, pipeline, loop, ui, whether it has a preview. Filter by catalog and by words found in the name, pack or tags.",
+        "Lists the items of the Resources library (reusable assets such as Unity VFX, one folder each with a manifest.json): catalog, id, name, pack, tags, pipeline, loop, ui, whether it has a preview. Filter by catalog and by words found in the name, pack or tags. Reads the library folder anew, so items laid out on disk since are included. Returns { total, items, truncated }: total counts every match; when truncated is true only the first limit (default 300) are listed, so narrow the query or pass a larger limit.",
       input: z.object({
         catalogId: catalogId.optional(),
         query: z
@@ -62,7 +62,13 @@ export function resourcesAgentTools(
           .max(200)
           .optional()
           .describe("Words that must all appear in the name, pack or tags."),
-        limit: z.number().int().min(1).max(2000).optional(),
+        limit: z
+          .number()
+          .int()
+          .min(1)
+          .max(2000)
+          .optional()
+          .describe("How many matches to list (default 300)."),
       }),
       readOnly: true,
       run: async ({ catalogId: only, query, limit }) => {
@@ -70,7 +76,7 @@ export function resourcesAgentTools(
           .toLocaleLowerCase()
           .split(/\s+/)
           .filter(Boolean);
-        const out = [];
+        const matches = [];
         for (const c of (await resources().load()).catalogs) {
           if (only && c.id !== only) continue;
           for (const i of c.items) {
@@ -78,7 +84,7 @@ export function resourcesAgentTools(
               .join(" ")
               .toLocaleLowerCase();
             if (!words.every((w) => hay.includes(w))) continue;
-            out.push({
+            matches.push({
               catalogId: c.id,
               id: i.id,
               name: i.name,
@@ -91,23 +97,24 @@ export function resourcesAgentTools(
             });
           }
         }
-        return out.slice(0, limit ?? 300);
+        const shown = limit ?? 300;
+        return {
+          total: matches.length,
+          items: matches.slice(0, shown),
+          truncated: matches.length > shown,
+        };
       },
     }),
     agentTool({
       name: "resources_get",
       title: "Read a library item",
       description:
-        "Reads one library item: its manifest data, its files (own files relative to the item folder, shared ones relative to the catalog's _Shared folder, with Unity GUIDs when known) and the absolute folders to copy from, plus the catalog's instruction. To put an item into a Unity project, follow the instruction and the workspace-resources guide.",
+        "Reads one library item as it is on disk now: its manifest data, its files (own files relative to the item folder, shared ones relative to the catalog's _Shared folder, with Unity GUIDs when known) and the absolute folders to copy from, plus the catalog's instruction. To put an item into a Unity project, follow the instruction and the workspace-resources guide.",
       input: z.object({ catalogId, itemId }),
       readOnly: true,
       run: async ({ catalogId, itemId }) => {
-        const service = resources();
-        const snapshot = await service.load();
-        const catalog = snapshot.catalogs.find((c) => c.id === catalogId);
-        const item = catalog?.items.find((i) => i.id === itemId);
-        if (!catalog || !item) throw new Error("Ресурс не найден.");
-        const catalogFolder = await service.locate(catalog.id);
+        const { catalog, item, folder, catalogFolder, instruction } =
+          await resources().read(catalogId, itemId);
         return {
           catalog: { id: catalog.id, title: catalog.title },
           item: {
@@ -119,9 +126,9 @@ export function resourcesAgentTools(
               ...(v.prefab ? { prefab: v.prefab } : {}),
             })),
           },
-          folder: await service.locate(catalog.id, item.id),
+          folder,
           sharedFolder: path.join(catalogFolder, SHARED_FOLDER),
-          instruction: await service.instruction(catalog.id),
+          instruction,
         };
       },
     }),

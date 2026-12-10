@@ -54,6 +54,15 @@ export function packsOf(items: readonly ResourceItem[]) {
   ].sort((a, b) => a.localeCompare(b));
 }
 
+/** Tags with one more (trimmed; a repeat in any case is not added). */
+export function withTag(tags: readonly string[], tag: string) {
+  const clean = tag.trim();
+  const key = clean.toLocaleLowerCase();
+  return !clean || tags.some((t) => t.toLocaleLowerCase() === key)
+    ? [...tags]
+    : [...tags, clean];
+}
+
 /** What an agent is asked to do with an item (copied for the chat). */
 export function agentRequest(
   item: ResourceItem,

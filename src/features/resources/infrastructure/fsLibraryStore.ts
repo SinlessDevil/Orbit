@@ -1,6 +1,8 @@
 // The library on disk: data/library/<catalog>/… read with explicit stacks
 // (no recursion), bounded in depth and in the number of entries, and written
 // through a temporary file and a rename so a manifest is never half-written.
+// Items are read several at a time and a folder's files are measured
+// together, so a library of hundreds of items reads in a fraction of a second.
 import fsp from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
@@ -11,6 +13,7 @@ import {
   SHARED_FOLDER,
 } from "../contracts";
 import { guidFromMeta, type FolderFile } from "../domain/manifest";
+import { withoutBom } from "../domain/manifestSchema";
 import type { LibraryStore, RawCatalog, RawItem } from "../application/ports";
 
 /** How deep items may sit in a catalog (Pack/Effect/… ). */
@@ -19,8 +22,34 @@ const MAX_DEPTH = 6;
 const MAX_ENTRIES = 200_000;
 /** A manifest larger than this is not read (it is not a manifest). */
 const MAX_MANIFEST = 2 * 1024 * 1024;
+/** Items read at the same time. */
+const ITEMS_AT_ONCE = 8;
 
 const isFolder = (name: string) => !name.startsWith(".");
+
+/** A text file as an editor saved it, without a UTF-8 BOM. */
+const readText = async (file: string) =>
+  withoutBom(await fsp.readFile(file, "utf8"));
+
+/** Runs `work` on every entry, at most `limit` at a time, keeping order. */
+async function mapLimit<T, R>(
+  list: readonly T[],
+  limit: number,
+  work: (entry: T) => Promise<R>,
+) {
+  const out = new Array<R>(list.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < list.length) {
+      const i = next++;
+      out[i] = await work(list[i]);
+    }
+  };
+  await Promise.all(
+    Array.from({ length: Math.min(limit, list.length) }, worker),
+  );
+  return out;
+}
 
 /** Every file below `dir`, relative to it with "/" separators. */
 async function filesBelow(dir: string, budget: { left: number }) {
@@ -31,25 +60,35 @@ async function filesBelow(dir: string, budget: { left: number }) {
     const entries = await fsp
       .readdir(path.join(dir, rel), { withFileTypes: true })
       .catch(() => []);
+    const files: string[] = [];
     for (const e of entries) {
       if (--budget.left <= 0) break;
       const child = rel ? rel + "/" + e.name : e.name;
       if (e.isDirectory()) {
         if (isFolder(e.name) && child.split("/").length <= MAX_DEPTH * 2)
           stack.push(child);
-      } else if (e.isFile()) {
-        const size = await fsp
-          .stat(path.join(dir, child))
-          .then((s) => s.size)
-          .catch(() => 0);
-        out.push({ path: child, size });
-      }
+      } else if (e.isFile()) files.push(child);
     }
+    // One folder's files are measured together, not one after another.
+    out.push(
+      ...(await Promise.all(
+        files.map((child) =>
+          fsp
+            .stat(path.join(dir, child))
+            .then((s) => ({ path: child, size: s.size, modified: s.mtimeMs }))
+            .catch(() => ({ path: child, size: 0 })),
+        ),
+      )),
+    );
   }
   return out.sort((a, b) => a.path.localeCompare(b.path));
 }
 
-async function readItem(dir: string, id: string, budget: { left: number }) {
+async function readItem(
+  dir: string,
+  id: string,
+  budget: { left: number },
+): Promise<RawItem> {
   const folder = path.join(dir, ...id.split("/"));
   const file = path.join(folder, MANIFEST_FILE);
   let manifest: RawItem["manifest"];
@@ -58,7 +97,7 @@ async function readItem(dir: string, id: string, budget: { left: number }) {
     manifest =
       stat.size > MAX_MANIFEST
         ? { error: "manifest.json > 2 MB" }
-        : { text: await fsp.readFile(file, "utf8") };
+        : { text: await readText(file) };
   } catch (e) {
     manifest = { error: e instanceof Error ? e.message : String(e) };
   }
@@ -68,7 +107,7 @@ async function readItem(dir: string, id: string, budget: { left: number }) {
 async function readCatalog(root: string, id: string): Promise<RawCatalog> {
   const dir = path.join(root, id);
   const budget = { left: MAX_ENTRIES };
-  const items: RawItem[] = [];
+  const found: string[] = [];
   // Folders to look into for a manifest.json; an item's folder is not
   // searched for further items.
   const stack: string[] = [];
@@ -83,20 +122,21 @@ async function readCatalog(root: string, id: string): Promise<RawCatalog> {
       .catch(() => []);
     budget.left -= entries.length;
     if (entries.some((e) => e.isFile() && e.name === MANIFEST_FILE)) {
-      items.push(await readItem(dir, rel, budget));
+      found.push(rel);
       continue;
     }
     if (rel.split("/").length >= MAX_DEPTH) continue;
     for (const e of entries)
       if (e.isDirectory() && isFolder(e.name)) stack.push(rel + "/" + e.name);
   }
+  const items = await mapLimit(found, ITEMS_AT_ONCE, (rel) =>
+    readItem(dir, rel, budget),
+  );
   const has = (name: string) => top.some((e) => e.isFile() && e.name === name);
   return {
     id,
     settings: has(CATALOG_FILE)
-      ? await fsp
-          .readFile(path.join(dir, CATALOG_FILE), "utf8")
-          .catch(() => null)
+      ? await readText(path.join(dir, CATALOG_FILE)).catch(() => null)
       : null,
     hasInstruction: has(INSTRUCTION_FILE),
     items,
@@ -127,6 +167,12 @@ function within(outer: string, inner: string) {
   return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
 }
 
+const exists = (file: string) =>
+  fsp.stat(file).then(
+    () => true,
+    () => false,
+  );
+
 export function createLibraryStore(root: string): LibraryStore {
   const catalogDir = (catalogId: string) => path.join(root, catalogId);
   const itemDir = (catalogId: string, itemId: string) =>
@@ -141,8 +187,20 @@ export function createLibraryStore(root: string): LibraryStore {
     },
     async createItem(catalogId, itemId, sources, manifest) {
       const dir = itemDir(catalogId, itemId);
-      if (await fsp.stat(dir).catch(() => null))
-        throw new Error("Ресурс с таким именем уже есть.");
+      if (await exists(dir)) throw new Error("Ресурс с таким именем уже есть.");
+      // An item inside another item's folder would never be read: the
+      // library does not look for items below a manifest.json.
+      const parts = itemId.split("/");
+      for (let i = 1; i < parts.length; i++)
+        if (
+          await exists(
+            path.join(
+              itemDir(catalogId, parts.slice(0, i).join("/")),
+              MANIFEST_FILE,
+            ),
+          )
+        )
+          throw new Error("Нельзя положить ресурс внутрь другого ресурса.");
       const budget = { left: MAX_COPY_FILES + 1 };
       const assets = sources.assets
         ? await filesBelow(sources.assets, budget)
@@ -173,7 +231,7 @@ export function createLibraryStore(root: string): LibraryStore {
                 .readFile(path.join(dir, ...meta.split("/")), "utf8")
                 .catch(() => "")
             : "";
-          files.push({ ...f, guid: guidFromMeta(text) });
+          files.push({ path: f.path, size: f.size, guid: guidFromMeta(text) });
         }
         await writeAtomic(path.join(dir, MANIFEST_FILE), manifest(files));
       } catch (e) {
@@ -196,6 +254,11 @@ export function createLibraryStore(root: string): LibraryStore {
           catalogs.push(await readCatalog(root, e.name));
       return catalogs;
     },
+    readCatalog: (catalogId) => readCatalog(root, catalogId),
+    readItem: async (catalogId, itemId) =>
+      (await exists(path.join(itemDir(catalogId, itemId), MANIFEST_FILE)))
+        ? readItem(catalogDir(catalogId), itemId, { left: MAX_ENTRIES })
+        : null,
     locate: (catalogId, itemId) =>
       catalogId === undefined
         ? root
@@ -203,14 +266,11 @@ export function createLibraryStore(root: string): LibraryStore {
           ? catalogDir(catalogId)
           : itemDir(catalogId, itemId),
     readManifest: (catalogId, itemId) =>
-      fsp.readFile(
-        path.join(itemDir(catalogId, itemId), MANIFEST_FILE),
-        "utf8",
-      ),
+      readText(path.join(itemDir(catalogId, itemId), MANIFEST_FILE)),
     writeManifest: (catalogId, itemId, text) =>
       writeAtomic(path.join(itemDir(catalogId, itemId), MANIFEST_FILE), text),
     readInstruction: (catalogId) =>
-      fsp.readFile(path.join(catalogDir(catalogId), INSTRUCTION_FILE), "utf8"),
+      readText(path.join(catalogDir(catalogId), INSTRUCTION_FILE)),
     writeInstruction: (catalogId, text) =>
       writeAtomic(path.join(catalogDir(catalogId), INSTRUCTION_FILE), text),
     async createCatalog(catalogId, settings, instruction) {

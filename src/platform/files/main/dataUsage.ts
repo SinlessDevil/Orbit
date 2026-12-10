@@ -3,6 +3,7 @@
 // section reports its own files and counts (DataUsageSource); a file shared by
 // several categories counts once, in the first of main → archive → history.
 import fs from "node:fs";
+import fsp from "node:fs/promises";
 import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import type {
@@ -62,6 +63,34 @@ export function folderSize(folder: string): number {
   return bytes;
 }
 
+/** folderSize without blocking the main process: for a large folder such as
+ *  the Resources library (thousands of files). A folder's files are
+ *  measured together. */
+export async function folderSizeAsync(folder: string): Promise<number> {
+  let bytes = 0;
+  const pending = [folder];
+  while (pending.length) {
+    const current = pending.pop()!;
+    const entries = await fsp
+      .readdir(current, { withFileTypes: true })
+      .catch(() => [] as fs.Dirent[]);
+    const sizes = await Promise.all(
+      entries.map((e) => {
+        const p = path.join(current, e.name);
+        if (e.isDirectory() && !e.isSymbolicLink()) pending.push(p);
+        return e.isFile()
+          ? fsp.stat(p).then(
+              (st) => st.size,
+              () => 0,
+            )
+          : 0;
+      }),
+    );
+    for (const size of sizes) bytes += size;
+  }
+  return bytes;
+}
+
 /** Backups in the data folder: ZIP copies and raw copies before migrations. */
 export function listBackups(dataDir: string): BackupFile[] {
   const folder = path.join(dataDir, "backups");
@@ -107,7 +136,8 @@ export function fileCategories(
   return { active, archived, history };
 }
 
-export function dataUsage(ctx: DataUsageContext): DataUsage {
+/** The data overview; the library is measured without blocking main. */
+export async function dataUsage(ctx: DataUsageContext): Promise<DataUsage> {
   const { dataDir, db, sources } = ctx;
   const file = (name: string) => path.join(dataDir, name);
   const database = [
@@ -147,6 +177,10 @@ export function dataUsage(ctx: DataUsageContext): DataUsage {
       ]),
     ) as Record<DataSection, number>;
   const backups = listBackups(dataDir);
+  // Database counts first, while nothing else runs; then the library.
+  const archiveItems = bySection((s) => s.archivedItems(db)),
+    historyEntries = bySection((s) => s.historyEntries(db));
+  const library = await folderSizeAsync(file("library"));
   const usage: DataUsage = {
     dataPath: dataDir,
     total: 0,
@@ -154,11 +188,11 @@ export function dataUsage(ctx: DataUsageContext): DataUsage {
     main: group(active),
     archive: {
       ...group(archived),
-      items: bySection((s) => s.archivedItems(db)),
+      items: archiveItems,
     },
     history: {
       ...group(history),
-      entries: bySection((s) => s.historyEntries(db)),
+      entries: historyEntries,
     },
     unused: group([...sizes.keys()].filter((h) => !referenced.has(h))),
     cache: {
@@ -166,7 +200,7 @@ export function dataUsage(ctx: DataUsageContext): DataUsage {
       opened: folderSize(file("opened")),
     },
     runtime: folderSize(file("runtime")),
-    library: folderSize(file("library")),
+    library,
     backups,
   };
   usage.total =

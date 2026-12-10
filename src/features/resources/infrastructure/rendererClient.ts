@@ -5,6 +5,7 @@ export function createResourcesClient(
 ): ResourcesClient {
   return {
     load: () => bridge.load(),
+    refresh: () => bridge.refresh(),
     execute: (command) => bridge.execute(command),
     pick: (kind) => bridge.pick(kind),
     createItem: (input) => bridge.createItem(input),

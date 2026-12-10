@@ -22,8 +22,8 @@ data/library/FX/
 ## 0. Before anything
 
 1. `workspace_overview` shows `resources.path` and the catalogs. App not running → ask the user to open Orbit; access off → Settings → Agents (MCP).
-2. `resources_list { catalogId?, query? }` finds items (words must all appear in name, pack or tags). A request copied from the app names the item and the catalog.
-3. `resources_get { catalogId, itemId }` gives the item (files with `shared` and GUIDs), its absolute `folder`, the catalog's `sharedFolder` and `instruction`. Follow the instruction when it says something different from this guide.
+2. `resources_list { catalogId?, query?, limit? }` finds items (words must all appear in name, pack or tags); it reads the library folder anew, so items laid out since are included. It returns `{ total, items, truncated }`: when `truncated` is true only the first `limit` (default 300) are listed, so narrow the query or pass a larger limit (up to 2000). A request copied from the app names the item and the catalog.
+3. `resources_get { catalogId, itemId }` reads the item as it is on disk now and gives it (files with `shared` and GUIDs), its absolute `folder`, the catalog's `sharedFolder` and `instruction`. Follow the instruction when it says something different from this guide.
 
 ## 1. Put an item into a Unity project
 
@@ -47,7 +47,7 @@ If the Unity project is open in an editor connected through a Unity MCP, you may
 
 Prefer `resources_add { catalogId, name, pack?, pipeline?, duration?, loop?, ui?, movesByScript?, tags?, note?, assets?, preview?, poster? }` with absolute paths: Orbit copies the content of the `assets` folder (with `.meta`, hidden folders skipped, at most 20 000 files / 4 GB) into `<catalog>/<pack>/<name>/`, the preview as `preview.<ext>` and the poster as `poster.<ext>`, and writes the manifest with every file's kind and GUID. The user can do the same with **New resource** in the app. Shared files (`_Shared`, `shared: true`) are still laid out by hand.
 
-By hand, a new item is a folder with a `manifest.json` (UTF-8 JSON). Fields (all optional except `name`):
+By hand, a new item is a folder with a `manifest.json` (UTF-8 JSON). Fields (all optional except `name`; `null` counts as not given):
 
 | Field | Meaning |
 | --- | --- |
@@ -60,9 +60,9 @@ By hand, a new item is a folder with a `manifest.json` (UTF-8 JSON). Fields (all
 | `tags`, `note` | Free |
 | `preview`, `poster` | Relative paths: preview `.webm`/`.mp4`/`.gif`/`.png`, poster a still `.png`/`.jpg` for the grid |
 | `variants` | `[{ "name", "prefab", "preview", "poster" }]` — colors or quality levels of one effect |
-| `files` | `[{ "path", "guid", "kind", "shared", "size" }]` — own files relative to the folder, shared ones relative to `_Shared`; `kind`: prefab, material, texture, mesh, shader, script, other |
+| `files` | `[{ "path", "guid", "kind", "shared", "size" }]` — own files relative to the folder, shared ones relative to `_Shared`; `kind`: prefab, material, texture, mesh, shader, script, other (any other kind reads as other); an empty `guid` counts as none |
 
-Paths never contain `..` or a drive; Orbit reports a folder whose manifest breaks a rule (the catalog shows "Folders not read") and skips it. Keep `.meta` files next to their assets. Unknown fields are kept when Orbit edits tags or the note.
+Paths never contain `..` or a drive; Orbit reports a folder whose manifest breaks a rule (the catalog shows "Folders not read") and skips it. A UTF-8 BOM is accepted. An item is never inside another item's folder (Orbit does not look for items below a `manifest.json`, and `resources_add` refuses it). Keep `.meta` files next to their assets. Items laid out while Orbit is open appear after **Refresh** in the Resources header (or the next `resources_list`). Unknown fields are kept when Orbit edits tags or the note.
 
 ## Don'ts
 

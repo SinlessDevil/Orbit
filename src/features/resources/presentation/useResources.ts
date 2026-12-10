@@ -1,9 +1,9 @@
 // Resources ViewModel: the library snapshot, the chosen catalog and tab, the
 // grid's search, filters and play mode, the open item, and the user's
 // commands (new catalog, tags and note, instruction, open a folder, copy a
-// request for the agent). Commands run one after another; each result is the
-// new snapshot read from disk.
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+// request for the agent). The snapshot and the queue of reads and commands
+// are in useLibrarySnapshot.
+import { useEffect, useMemo, useState } from "react";
 import type {
   NewResource,
   PickKind,
@@ -11,7 +11,6 @@ import type {
   ResourceItemFields,
   ResourcesClient,
   ResourcesCommand,
-  ResourcesSnapshot,
 } from "../contracts";
 import {
   agentRequest,
@@ -23,7 +22,7 @@ import {
 } from "./resourceSelectors";
 import type { AppInteractions } from "../../../app/presentation/interactions";
 import { createTranslator, type Language } from "../../../shared/i18n";
-import { useAgentChanges } from "../../../app/presentation/useAgentChanges";
+import { useLibrarySnapshot } from "./useLibrarySnapshot";
 
 export type PlayMode = "hover" | "always";
 export type ResourceEditorState =
@@ -37,10 +36,12 @@ export function useResources(
   interactions: AppInteractions,
 ) {
   const t = createTranslator(language);
-  const [data, setData] = useState<ResourcesSnapshot | null>(null),
-    [error, setError] = useState(""),
-    [pending, setPending] = useState(0),
-    [catalogId, setCatalogId] = useState<string | null>(null),
+  const { data, error, pending, enqueue, refresh } = useLibrarySnapshot(
+    client,
+    active,
+    interactions,
+  );
+  const [catalogId, setCatalogId] = useState<string | null>(null),
     [tab, setTab] = useState<ResourceTab>("items"),
     [query, setQuery] = useState(""),
     [filter, setFilter] = useState<ResourceFilter>("all"),
@@ -50,37 +51,6 @@ export function useResources(
     [openId, setOpenId] = useState<string | null>(null),
     [instruction, setInstruction] = useState<string | null>(null),
     [editor, setEditor] = useState<ResourceEditorState>(null);
-  const queue = useRef(Promise.resolve());
-
-  /** Runs one read or command after the previous one; failures notify. */
-  const enqueue = useCallback(
-    (work: () => Promise<ResourcesSnapshot>) => {
-      setPending((n) => n + 1);
-      const run = queue.current.then(async () => {
-        try {
-          const next = await work();
-          setData(next);
-          setError("");
-          return true;
-        } catch (e) {
-          const message = e instanceof Error ? e.message : String(e);
-          setError(message);
-          interactions.notify(message);
-          return false;
-        } finally {
-          setPending((n) => n - 1);
-        }
-      });
-      queue.current = run.then(() => {});
-      return run;
-    },
-    [interactions],
-  );
-  const reload = useCallback(() => enqueue(() => client.load()), [enqueue]);
-  useEffect(() => {
-    if (active && !data) void reload();
-  }, [active]);
-  useAgentChanges("resources", () => void reload());
 
   const catalogs = data?.catalogs ?? [];
   const catalog =
@@ -115,7 +85,8 @@ export function useResources(
     setPack("");
   };
   const actions = {
-    reload,
+    /** Reads the library folder again (items laid out outside Orbit). */
+    reload: refresh,
     async createCatalog() {
       const title = await interactions.ask({
         title: t("Новый каталог"),

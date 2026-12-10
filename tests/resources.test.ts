@@ -1,7 +1,10 @@
 // Resources: the library is ordinary folders under data/library. A manifest
-// is read tolerantly (a broken one is reported, not fatal), paths stay inside
-// the library, tags and note edits keep the lab's own fields, a catalog name
-// is one safe folder, and the preview protocol serves only previews.
+// is read tolerantly (a broken one is reported, not fatal; a BOM, null fields,
+// an empty GUID or an unknown file kind do not hide the item), paths stay
+// inside the library, tags and note edits keep the lab's own fields, a
+// catalog name is one safe folder, and the preview protocol serves only
+// previews. The library is read whole once: reads are shared, a change reads
+// again only its item, and an item laid out since is found by a new read.
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -18,11 +21,14 @@ import {
   catalogFolder,
   fileKind,
   normalizeTags,
-  safeRelative,
 } from "../src/features/resources/domain/manifest";
+import { safeRelative } from "../src/features/resources/domain/manifestSchema";
+import type { LibraryStore } from "../src/features/resources/application/ports";
+import { resourcesAgentTools } from "../src/features/resources/infrastructure/agentTools";
 import {
   groupByPack,
   visibleItems,
+  withTag,
 } from "../src/features/resources/presentation/resourceSelectors";
 
 function withLibrary(run: (root: string) => Promise<void>) {
@@ -117,11 +123,12 @@ test(
     const [electric, sparks] = fx.items;
     assert.deepEqual(electric.tags, ["электричество", "Взрыв"]);
     assert.equal(electric.preview?.kind, "video");
-    assert.equal(
-      electric.preview?.url,
-      "room://library/FX/Cartoon%20FX/Electric%20Explosion/preview.webm",
+    assert.match(
+      electric.preview?.url ?? "",
+      /^room:\/\/library\/FX\/Cartoon%20FX\/Electric%20Explosion\/preview\.webm\?v=[0-9a-z]+-[0-9a-z]+$/,
+      "the URL is marked with the file's size and last change",
     );
-    assert.match(electric.poster ?? "", /poster\.png$/);
+    assert.match(electric.poster ?? "", /poster\.png\?v=/);
     // A variant whose file is missing has no media, but stays listed.
     assert.deepEqual(
       electric.variants.map((v) => [v.name, v.preview]),
@@ -410,7 +417,7 @@ test(
     const item = snapshot.catalogs[0].items.find((i) => i.id === itemId)!;
     assert.equal(item.preview?.kind, "image");
     assert.equal(item.preview?.animated, true);
-    assert.match(item.poster ?? "", /poster\.png$/);
+    assert.match(item.poster ?? "", /poster\.png\?v=/);
     assert.deepEqual(item.tags, ["свет", "удар"]);
     assert.deepEqual(
       item.files.map((f) => [f.path, f.kind, f.guid]),
@@ -549,3 +556,341 @@ test(
     );
   }),
 );
+
+test(
+  "a BOM, null fields, an empty GUID and an unknown kind do not hide an item",
+  withLibrary(async (root) => {
+    const fx = path.join(root, "FX");
+    const bom = "﻿";
+    write(
+      path.join(fx, "catalog.json"),
+      bom + JSON.stringify({ title: "Эффекты" }),
+    );
+    const folder = path.join(fx, "Lab", "Loose");
+    const file = path.join(folder, "manifest.json");
+    write(
+      file,
+      bom +
+        JSON.stringify({
+          format: 1,
+          name: "Loose",
+          pack: "Lab",
+          packVersion: null,
+          pipeline: null,
+          duration: null,
+          loop: null,
+          tags: null,
+          note: null,
+          poster: null,
+          labField: null,
+          variants: [{ name: "Mobile", prefab: null, preview: null }],
+          files: [
+            { path: "Loose.prefab", kind: "Prefab", guid: "", size: null },
+            { path: "Loose.anim", kind: "animation", guid: " " },
+            { path: "Spark.png", kind: null, shared: null, guid: null },
+          ],
+        }),
+    );
+    write(path.join(folder, "Loose.prefab"), "prefab");
+    const s = service(root);
+    const fxCatalog = (await s.load()).catalogs[0];
+    assert.equal(fxCatalog.title, "Эффекты", "catalog.json with a BOM is read");
+    assert.deepEqual(fxCatalog.problems, []);
+    const item = fxCatalog.items[0];
+    assert.equal(item.id, "Lab/Loose");
+    assert.deepEqual(
+      [item.pipeline, item.duration, item.loop, item.tags, item.note],
+      [undefined, undefined, undefined, [], ""],
+    );
+    assert.deepEqual(
+      item.variants.map((v) => [v.name, v.prefab, v.preview]),
+      [["Mobile", undefined, null]],
+    );
+    assert.deepEqual(
+      item.files.map((f) => [f.path, f.kind, f.guid, f.shared]),
+      [
+        ["Loose.prefab", "prefab", undefined, false],
+        ["Loose.anim", "other", undefined, false],
+        ["Spark.png", "texture", undefined, false],
+      ],
+    );
+    // Changing the item keeps what the file says; Orbit writes no BOM.
+    await s.execute({
+      type: "item.update",
+      catalogId: "FX",
+      itemId: "Lab/Loose",
+      tags: ["лаб"],
+    });
+    const text = fs.readFileSync(file, "utf8");
+    assert.notEqual(text.charCodeAt(0), 0xfeff);
+    const raw = JSON.parse(text);
+    assert.deepEqual(raw.tags, ["лаб"]);
+    assert.equal(raw.labField, null);
+    assert.equal(raw.files[1].kind, "animation", "the lab's own kind stays");
+    // A required field is still required.
+    write(file, bom + JSON.stringify({ name: null }));
+    const broken = (await s.load()).catalogs[0];
+    assert.deepEqual(
+      broken.problems.map((p) => p.folder),
+      ["Lab/Loose"],
+    );
+  }),
+);
+
+/** A store that counts whole reads and single-item reads. */
+function counted(root: string) {
+  const store = createLibraryStore(root);
+  const calls = { read: 0, readItem: 0, readCatalog: 0 };
+  const wrapped: LibraryStore = {
+    ...store,
+    read: () => (calls.read++, store.read()),
+    readItem: (c, i) => (calls.readItem++, store.readItem(c, i)),
+    readCatalog: (c) => (calls.readCatalog++, store.readCatalog(c)),
+  };
+  return { s: new ResourcesService(wrapped, () => "ru"), calls };
+}
+
+test(
+  "reads are shared; a change reads again only its item",
+  withLibrary(async (root) => {
+    seed(root);
+    const { s, calls } = counted(root);
+    const [a, b] = await Promise.all([s.load(), s.load()]);
+    assert.equal(calls.read, 1, "two callers share one read");
+    assert.equal(a, b);
+    assert.equal(await s.snapshot(), a, "the kept snapshot needs no read");
+    assert.equal(calls.read, 1);
+
+    const id = "Cartoon FX/Electric Explosion";
+    const updated = await s.execute({
+      type: "item.update",
+      catalogId: "FX",
+      itemId: id,
+      tags: ["огонь"],
+    });
+    assert.equal(calls.read, 1, "a change reads no whole library");
+    assert.equal(calls.readItem, 1);
+    const fx = updated.catalogs[0];
+    assert.deepEqual(fx.items.find((i) => i.id === id)!.tags, ["огонь"]);
+    assert.notEqual(fx, a.catalogs[0], "the earlier snapshot is not changed");
+    assert.deepEqual(a.catalogs[0].items.find((i) => i.id === id)!.tags, [
+      "электричество",
+      "Взрыв",
+    ]);
+    assert.deepEqual(
+      fx.items.map((i) => i.id),
+      a.catalogs[0].items.map((i) => i.id),
+    );
+    assert.deepEqual(fx.shared, a.catalogs[0].shared, "shared uses follow");
+    assert.equal(await s.snapshot(), updated);
+
+    await s.execute({
+      type: "instruction.save",
+      catalogId: "FX",
+      text: "# Новое",
+    });
+    const outside = path.dirname(root);
+    write(path.join(outside, "a.gif"), "gif");
+    await s.createItem({
+      catalogId: "FX",
+      name: "Ring",
+      preview: path.join(outside, "a.gif"),
+    });
+    assert.equal(calls.read, 1);
+    await s.execute({ type: "catalog.create", title: "Модели" });
+    assert.equal(calls.readCatalog, 1, "a new catalog is read alone");
+
+    // A read asked for after a change waits for it and reads anew.
+    const change = s.execute({
+      type: "item.update",
+      catalogId: "FX",
+      itemId: id,
+      note: "после",
+    });
+    const fresh = await s.load();
+    await change;
+    assert.equal(
+      fresh.catalogs.find((c) => c.id === "FX")!.items.find((i) => i.id === id)!
+        .note,
+      "после",
+    );
+  }),
+);
+
+test(
+  "an item laid out after the last read is found, changed and read again",
+  withLibrary(async (root) => {
+    seed(root);
+    const { s, calls } = counted(root);
+    await s.load();
+    const folder = path.join(root, "FX", "Lab", "Late");
+    write(
+      path.join(folder, "manifest.json"),
+      JSON.stringify({ name: "Late", pack: "Lab" }),
+    );
+    write(path.join(folder, "poster.png"), "p");
+    const after = await s.execute({
+      type: "item.update",
+      catalogId: "FX",
+      itemId: "Lab/Late",
+      tags: ["новый"],
+    });
+    assert.equal(calls.read, 2, "one more read finds it");
+    assert.deepEqual(
+      after.catalogs[0].items.find((i) => i.id === "Lab/Late")!.tags,
+      ["новый"],
+    );
+    await assert.rejects(
+      s.execute({
+        type: "item.update",
+        catalogId: "FX",
+        itemId: "Lab/Missing",
+        tags: [],
+      }),
+      /не найден/,
+    );
+    // An agent reads the item as it is on disk now.
+    write(
+      path.join(folder, "manifest.json"),
+      JSON.stringify({ name: "Late 2", pack: "Lab", poster: "poster.png" }),
+    );
+    const got = await s.read("FX", "Lab/Late");
+    assert.equal(got.item.name, "Late 2");
+    assert.match(got.item.poster ?? "", /poster\.png\?v=/);
+    assert.equal(got.folder, folder);
+    assert.match(got.instruction, /Как переносить/);
+    assert.equal(
+      (await s.snapshot()).catalogs[0].items.find((i) => i.id === "Lab/Late")!
+        .name,
+      "Late 2",
+    );
+    // A folder that is no longer an item leaves the snapshot.
+    fs.rmSync(folder, { recursive: true });
+    await assert.rejects(s.read("FX", "Lab/Late"), /не найден/);
+    assert(
+      !(await s.snapshot()).catalogs[0].items.some((i) => i.id === "Lab/Late"),
+    );
+  }),
+);
+
+test(
+  "a new item is refused inside another item's folder",
+  withLibrary(async (root) => {
+    seed(root);
+    const s = service(root);
+    await s.load();
+    await s.createItem({ catalogId: "FX", name: "Ring" });
+    await assert.rejects(
+      s.createItem({ catalogId: "FX", name: "Inner", pack: "Ring" }),
+      /внутрь другого ресурса/,
+    );
+    // "Escape" holds a manifest.json the library could not read.
+    await assert.rejects(
+      s.createItem({ catalogId: "FX", name: "Inner", pack: "Escape" }),
+      /внутрь другого ресурса/,
+    );
+    assert(!fs.existsSync(path.join(root, "FX", "Ring", "Inner")));
+    assert(!fs.existsSync(path.join(root, "FX", "Escape", "Inner")));
+    // The store refuses it too, whatever the snapshot knows.
+    await assert.rejects(
+      createLibraryStore(root).createItem(
+        "FX",
+        "Sparks/Sparks 3/Inner",
+        { media: [] },
+        () => "{}",
+      ),
+      /внутрь другого ресурса/,
+    );
+    assert(
+      !fs.existsSync(path.join(root, "FX", "Sparks", "Sparks 3", "Inner")),
+    );
+    write(path.join(root, "FX", "Late", "manifest.json"), '{"name":"Late"}');
+    await assert.rejects(
+      createLibraryStore(root).createItem(
+        "FX",
+        "Late/Inner",
+        { media: [] },
+        () => '{"name":"Inner"}',
+      ),
+      /внутрь другого ресурса/,
+    );
+    assert(!fs.existsSync(path.join(root, "FX", "Late", "Inner")));
+  }),
+);
+
+test(
+  "a replaced preview gets a new URL; the protocol ignores the mark",
+  withLibrary(async (root) => {
+    seed(root);
+    const s = service(root);
+    await s.load();
+    const outside = path.dirname(root);
+    write(path.join(outside, "a.gif"), "gif");
+    write(path.join(outside, "b.gif"), "another gif");
+    const made = await s.createItem({
+      catalogId: "FX",
+      name: "Ring",
+      preview: path.join(outside, "a.gif"),
+    });
+    const urlOf = (snapshot: typeof made.snapshot) =>
+      snapshot.catalogs[0].items.find((i) => i.id === "Ring")!.preview!.url;
+    const before = urlOf(made.snapshot);
+    const after = urlOf(
+      await s.replaceMedia({
+        catalogId: "FX",
+        itemId: "Ring",
+        role: "preview",
+        source: path.join(outside, "b.gif"),
+      }),
+    );
+    assert.match(after, /\/Ring\/preview\.gif\?v=/, "the same file name");
+    assert.notEqual(after, before, "but a URL the page has not cached");
+    const url = new URL(after);
+    assert.equal(
+      libraryMediaFile(root, url.pathname),
+      path.join(root, "FX", "Ring", "preview.gif"),
+    );
+    assert.equal(
+      libraryMediaFile(root, "/FX/Ring/preview.gif?v=1-2"),
+      path.join(root, "FX", "Ring", "preview.gif"),
+      "a query given with the path is not part of the file",
+    );
+    const served = await serveLibraryMedia(root, url, new Request(url));
+    assert.equal(served.status, 200);
+    assert.equal(await served.text(), "another gif");
+  }),
+);
+
+test(
+  "resources_list counts every match and says when it cuts the list",
+  withLibrary(async (root) => {
+    seed(root);
+    const s = service(root);
+    const [list, get] = resourcesAgentTools(() => s);
+    const all = (await list.run({})) as {
+      total: number;
+      items: { id: string }[];
+      truncated: boolean;
+    };
+    assert.equal(all.total, 2);
+    assert.equal(all.truncated, false);
+    const one = (await list.run({ limit: 1 })) as typeof all;
+    assert.deepEqual(
+      [one.total, one.items.length, one.truncated],
+      [2, 1, true],
+    );
+    const got = (await get.run({
+      catalogId: "FX",
+      itemId: "Sparks/Sparks 3",
+    })) as { folder: string; sharedFolder: string; item: { name: string } };
+    assert.equal(got.item.name, "Sparks 3");
+    assert.equal(got.folder, path.join(root, "FX", "Sparks", "Sparks 3"));
+    assert.equal(got.sharedFolder, path.join(root, "FX", "_Shared"));
+  }),
+);
+
+test("a tag added in the card is trimmed and not repeated in any case", () => {
+  assert.deepEqual(withTag(["огонь"], " Искры "), ["огонь", "Искры"]);
+  assert.deepEqual(withTag(["огонь"], "ОГОНЬ"), ["огонь"]);
+  assert.deepEqual(withTag(["огонь"], "  "), ["огонь"]);
+});

@@ -32,6 +32,14 @@ export function secondsText(value: number, language: "ru" | "en") {
   );
 }
 
+/** A picture of the grid: fetched when near the screen, decoded off the
+ *  main thread, so a catalog of hundreds of items opens at once. */
+function Still({ src }: { src: string }) {
+  return (
+    <img src={src} alt="" draggable={false} loading="lazy" decoding="async" />
+  );
+}
+
 /** The picture of an item: playing preview, still poster or a stand-in. */
 export function ResourceThumb({
   item,
@@ -46,14 +54,14 @@ export function ResourceThumb({
     return preview.kind === "video" ? (
       <video src={preview.url} autoPlay muted loop playsInline />
     ) : (
-      <img src={preview.url} alt="" draggable={false} />
+      <Still src={preview.url} />
     );
-  if (poster) return <img src={poster} alt="" draggable={false} />;
+  if (poster) return <Still src={poster} />;
   if (preview)
     return preview.kind === "video" ? (
       <video src={preview.url} muted playsInline preload="metadata" />
     ) : (
-      <img src={preview.url} alt="" draggable={false} />
+      <Still src={preview.url} />
     );
   return (
     <div className="resource-no-preview">

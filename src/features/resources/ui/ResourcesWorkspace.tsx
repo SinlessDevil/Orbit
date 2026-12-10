@@ -1,6 +1,6 @@
 // Resources main area: the chosen catalog with its three tabs (items, shared
 // files, instruction) and the open item on the right.
-import { BookOpen, FolderOpen, Plus } from "lucide-react";
+import { BookOpen, FolderOpen, Plus, RefreshCw } from "lucide-react";
 import { WorkspaceTopbar } from "../../../app/presentation/WorkspaceTopbar";
 import { SectionLoading } from "../../../app/presentation/SectionLoading";
 import { useResourcesModel } from "../presentation/ResourcesProvider";
@@ -12,6 +12,24 @@ import { ResourceInstruction } from "./ResourceInstruction";
 import { ResourceDetail } from "./ResourceDetail";
 import { ResourceEditor } from "./ResourceEditor";
 import "./resources.css";
+
+/** Reads the library folder again: items laid out outside Orbit appear. */
+function RefreshButton() {
+  const vm = useResourcesModel(),
+    t = useTranslator();
+  return (
+    <button
+      type="button"
+      className="quiet-button"
+      title={t("Перечитать папку библиотеки: ресурсы, добавленные вне Orbit")}
+      disabled={vm.pending > 0}
+      onClick={() => void vm.actions.reload()}
+    >
+      <RefreshCw size={15} />
+      {t("Обновить")}
+    </button>
+  );
+}
 
 const TABS: { value: ResourceTab; label: string }[] = [
   { value: "items", label: "Ресурсы" },
@@ -49,6 +67,7 @@ function NoCatalogs() {
           <FolderOpen size={15} />
           {t("Папка библиотеки")}
         </button>
+        <RefreshButton />
       </div>
     </div>
   );
@@ -95,6 +114,7 @@ export function ResourcesWorkspace() {
                 </p>
               </div>
               <div className="resource-actions">
+                <RefreshButton />
                 <button
                   type="button"
                   className="quiet-button"

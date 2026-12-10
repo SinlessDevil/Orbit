@@ -5,19 +5,17 @@ import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
 import { Readable } from "node:stream";
-import {
-  extensionOf,
-  MEDIA_EXTENSIONS,
-  MEDIA_TYPES,
-  safeRelative,
-} from "../domain/manifest";
+import { extensionOf, MEDIA_EXTENSIONS, MEDIA_TYPES } from "../domain/manifest";
+import { safeRelative } from "../domain/manifestSchema";
 
 /** The file a library URL's path names, or null when it is not a preview
- *  inside the library. */
+ *  inside the library. A query (?v=…, which marks a replaced preview) or a
+ *  fragment is not part of the file. */
 export function libraryMediaFile(root: string, pathname: string) {
   let decoded: string;
   try {
     decoded = pathname
+      .replace(/[?#].*$/s, "")
       .split("/")
       .map((s) => decodeURIComponent(s))
       .join("/");

@@ -4,6 +4,7 @@ import type { ResourcesClient } from "../contracts";
 export function exposeResources() {
   const api: ResourcesClient = {
     load: () => ipcRenderer.invoke("resources:load"),
+    refresh: () => ipcRenderer.invoke("resources:refresh"),
     execute: (command) => ipcRenderer.invoke("resources:execute", command),
     pick: (kind) => ipcRenderer.invoke("resources:pick", kind),
     createItem: (input) => ipcRenderer.invoke("resources:create-item", input),

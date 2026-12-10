@@ -1,7 +1,7 @@
-// Pure rules of the Resources system: what a manifest.json may hold, which
-// paths inside the library are acceptable, the kind of a file by its
-// extension, and how an item becomes the snapshot the window shows.
-import { z } from "zod";
+// Pure rules of the Resources system: the kind of a file by its extension,
+// names of catalogs and new items, how an item becomes the snapshot the window
+// shows, and how its manifest changes. What a manifest may hold is in
+// manifestSchema.ts.
 import type {
   ResourceFile,
   ResourceFileKind,
@@ -10,89 +10,7 @@ import type {
   ResourceMedia,
   SharedResourceFile,
 } from "../contracts";
-
-/** A path relative to an item or the shared folder: no "..", no root, "/". */
-export function safeRelative(value: string): string | null {
-  const parts = value.replace(/\\/g, "/").split("/");
-  const clean: string[] = [];
-  for (const part of parts) {
-    if (part === "" || part === ".") continue;
-    if (part === ".." || /[:*?"<>|\u0000-\u001f]/.test(part)) return null;
-    clean.push(part);
-  }
-  if (!clean.length || /^[a-zA-Z]:$/.test(clean[0])) return null;
-  return clean.join("/");
-}
-
-const relativePath = z
-  .string()
-  .max(500)
-  .transform((value, ctx) => {
-    const safe = safeRelative(value);
-    if (safe === null) {
-      ctx.addIssue({ code: "custom", message: "Недопустимый путь." });
-      return z.NEVER;
-    }
-    return safe;
-  });
-const text = (max: number) => z.string().trim().max(max);
-const KINDS = [
-  "prefab",
-  "material",
-  "texture",
-  "mesh",
-  "shader",
-  "script",
-  "other",
-] as const;
-
-/** manifest.json as written by the lab; unknown fields are kept on update. */
-export const manifestSchema = z
-  .object({
-    format: z.number().int().min(1).optional(),
-    name: text(200).min(1),
-    pack: text(200).optional(),
-    packVersion: text(60).optional(),
-    source: text(200).optional(),
-    prefab: relativePath.optional(),
-    pipeline: text(40).optional(),
-    duration: z.number().min(0).max(3600).optional(),
-    loop: z.boolean().optional(),
-    movesByScript: z.boolean().optional(),
-    ui: z.boolean().optional(),
-    tags: z.array(text(60).min(1)).max(50).optional(),
-    note: z.string().max(5000).optional(),
-    preview: relativePath.optional(),
-    poster: relativePath.optional(),
-    variants: z
-      .array(
-        z.object({
-          name: text(120).min(1),
-          prefab: relativePath.optional(),
-          preview: relativePath.optional(),
-          poster: relativePath.optional(),
-        }),
-      )
-      .max(200)
-      .optional(),
-    files: z
-      .array(
-        z.object({
-          path: relativePath,
-          kind: z.enum(KINDS).optional(),
-          shared: z.boolean().optional(),
-          guid: z
-            .string()
-            .regex(/^[0-9a-f]{32}$/i)
-            .optional(),
-          size: z.number().int().min(0).optional(),
-        }),
-      )
-      .max(5000)
-      .optional(),
-  })
-  .passthrough();
-export type Manifest = z.infer<typeof manifestSchema>;
+import type { Manifest } from "./manifestSchema";
 
 /** Tags as stored: trimmed, without repeats (case-insensitive), in order. */
 export function normalizeTags(tags: readonly string[]): string[] {
@@ -173,6 +91,14 @@ export function libraryUrl(...segments: string[]) {
   );
 }
 
+/** A preview's URL marked with its size and last change, so a file replaced
+ *  under the same name is fetched again instead of shown from the cache. */
+export function mediaUrl(catalogId: string, itemId: string, file: FolderFile) {
+  const version =
+    file.size.toString(36) + "-" + Math.round(file.modified ?? 0).toString(36);
+  return libraryUrl(catalogId, itemId, file.path) + "?v=" + version;
+}
+
 /** A catalog folder name: one plain segment, not hidden or reserved. */
 export function catalogFolder(title: string): string | null {
   const name = title.trim().replace(/\s+/g, " ");
@@ -192,6 +118,8 @@ export function catalogFolder(title: string): string | null {
 export interface FolderFile {
   path: string;
   size: number;
+  /** Last change, in milliseconds (marks a replaced preview's URL). */
+  modified?: number;
 }
 
 /** Files that describe the item rather than belong to the asset. */
@@ -217,11 +145,11 @@ export function toItem(
   manifest: Manifest,
   folder: readonly FolderFile[],
 ): ResourceItem {
-  const present = new Set(folder.map((f) => f.path));
+  const present = new Map(folder.map((f) => [f.path, f]));
   const media = (file?: string): ResourceMedia | null => {
-    if (!file || !present.has(file)) return null;
-    const kind = MEDIA[extensionOf(file)];
-    return kind ? { url: libraryUrl(catalogId, itemId, file), ...kind } : null;
+    const found = file ? present.get(file) : undefined;
+    const kind = found && MEDIA[extensionOf(found.path)];
+    return kind ? { url: mediaUrl(catalogId, itemId, found), ...kind } : null;
   };
   const still = (file?: string) => {
     const m = media(file);

@@ -27,6 +27,11 @@ export interface LibraryStore {
   root(): string;
   /** Every catalog folder with its items; the library may not exist yet. */
   read(): Promise<RawCatalog[]>;
+  /** One catalog folder with its items (after it was made). */
+  readCatalog(catalogId: string): Promise<RawCatalog>;
+  /** One item folder (after a change to it); null when it holds no
+   *  manifest.json (any more). */
+  readItem(catalogId: string, itemId: string): Promise<RawItem | null>;
   /** Absolute path of a catalog or of an item folder in it. */
   locate(catalogId?: string, itemId?: string): string;
   readManifest(catalogId: string, itemId: string): Promise<string>;
@@ -39,8 +44,8 @@ export interface LibraryStore {
   /**
    * Makes a new item folder: copies the content of an asset folder (with its
    * .meta files) and the picked previews under their new names, then writes
-   * the manifest built from the copied files. Refuses an existing folder; on
-   * any failure the new folder is removed.
+   * the manifest built from the copied files. Refuses an existing folder and
+   * a folder inside another item; on any failure the new folder is removed.
    */
   createItem(
     catalogId: string,

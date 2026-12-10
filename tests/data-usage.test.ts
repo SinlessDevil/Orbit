@@ -16,7 +16,11 @@ import { taskFileReferences } from "../src/features/tasks/infrastructure/fileRef
 import { noteReferences } from "../src/features/notes/infrastructure/notesSchema";
 import { worldReferences } from "../src/features/worlds/infrastructure/SqliteWorldsRepository";
 import { designReferences } from "../src/features/design/infrastructure/SqliteDesignRepository";
-import { dataUsage, listBackups } from "../src/platform/files/main/dataUsage";
+import {
+  dataUsage,
+  folderSizeAsync,
+  listBackups,
+} from "../src/platform/files/main/dataUsage";
 import {
   clearCache,
   clearHistory,
@@ -130,7 +134,17 @@ test("Every section's categories cover exactly the files it references", async (
 
 test("A file counts once: main before archive before history; unused apart", async () => {
   const { dir, store, blank, current } = await seed();
-  const usage = dataUsage({
+  // The Resources library is measured on its own line (without blocking).
+  for (const [file, size] of [
+    ["library/FX/Pack/Item/preview.gif", 30],
+    ["library/FX/_Shared/Spark.png", 12],
+  ] as const) {
+    fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+    fs.writeFileSync(path.join(dir, file), Buffer.alloc(size));
+  }
+  assert.equal(await folderSizeAsync(path.join(dir, "library")), 42);
+  assert.equal(await folderSizeAsync(path.join(dir, "missing")), 0);
+  const usage = await dataUsage({
     dataDir: dir,
     db: store.db,
     sources: dataUsageSources,
@@ -152,6 +166,7 @@ test("A file counts once: main before archive before history; unused apart", asy
   assert.equal(usage.history.entries.notes, 1);
   assert.equal(usage.history.entries.design, 1);
   assert.deepEqual(usage.unused, { count: 1, bytes: 50 });
+  assert.equal(usage.library, 42);
   assert.notEqual(blank, current);
   store.db.close();
 });

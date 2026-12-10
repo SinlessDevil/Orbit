@@ -141,4 +141,8 @@ export const resourcesEnglish: Record<string, string> = {
   "В папке слишком много файлов для одного ресурса.":
     "The folder has too many files for one resource.",
   "Папка ресурса больше 4 ГБ.": "The resource folder is larger than 4 GB.",
+  "Нельзя положить ресурс внутрь другого ресурса.":
+    "A resource cannot be placed inside another resource's folder.",
+  "Перечитать папку библиотеки: ресурсы, добавленные вне Orbit":
+    "Read the library folder again: resources added outside Orbit",
 };

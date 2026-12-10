@@ -19,7 +19,7 @@ export function registerShellIpc(deps: {
   log: (entry: unknown) => void;
   stats: () => StorageStats;
   removeUnusedFiles: () => Promise<void>;
-  dataUsage: () => DataUsage;
+  dataUsage: () => Promise<DataUsage>;
   clearHistory: () => Promise<void>;
   clearCache: () => Promise<void>;
   deleteBackups: (names: string[]) => Promise<void>;
@@ -102,7 +102,7 @@ export function registerShellIpc(deps: {
   register("shell:purge-archive", (chosen) =>
     exclusive(async () => {
       const backup = await deps.removeData("archive", sections.parse(chosen));
-      return { usage: deps.dataUsage(), backup };
+      return { usage: await deps.dataUsage(), backup };
     }),
   );
   register("shell:clear-section", (section) =>
@@ -110,7 +110,7 @@ export function registerShellIpc(deps: {
       const backup = await deps.removeData("all", [
         sections.element.parse(section),
       ]);
-      return { usage: deps.dataUsage(), backup };
+      return { usage: await deps.dataUsage(), backup };
     }),
   );
   register("shell:backup", async () => {

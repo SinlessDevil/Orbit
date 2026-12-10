@@ -1,13 +1,19 @@
 // Resources: a catalog laid out under data/library shows in the section;
 // previews load through room://library (protocol and CSP), a GIF plays under
-// the pointer, the item's card writes tags and the note into its manifest,
-// the instruction is edited, shared files list their uses, a new catalog
+// the pointer, the item's card writes tags (two quick edits both kept) and
+// the note into its manifest, the instruction is edited, shared files list
+// their uses, Refresh shows items laid out outside Orbit and a replaced
+// poster, an agent's change (MCP) shows in the open section, a new catalog
 // makes its folder and the agent request reaches the clipboard. Isolated data
 // under work/.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { createSession } = require("./helpers/app.cjs");
+const { Client } = require("@modelcontextprotocol/sdk/client/index.js");
+const {
+  StdioClientTransport,
+} = require("@modelcontextprotocol/sdk/client/stdio.js");
+const { createSession, root } = require("./helpers/app.cjs");
 
 // 1×1 pictures: a PNG poster and a GIF preview.
 const PNG = Buffer.from(
@@ -58,6 +64,14 @@ write(path.join(itemDir, "preview.gif"), GIF);
 write(path.join(itemDir, "poster.png"), PNG);
 write(path.join(itemDir, "Fireball 03.prefab"), "prefab");
 const manifest = () => JSON.parse(fs.readFileSync(manifestFile, "utf8"));
+/** Waits until `check` holds (files are written after the page shows it). */
+async function until(page, check, what) {
+  for (let i = 0; i < 100; i++) {
+    if (check()) return;
+    await page.waitForTimeout(50);
+  }
+  assert.fail("timed out: " + what);
+}
 
 s.run("RESOURCES (library section)", async () => {
   await s.launch();
@@ -73,12 +87,14 @@ s.run("RESOURCES (library section)", async () => {
     (el) => el.complete && el.naturalWidth > 0,
     await tileImage.elementHandle(),
   );
-  assert.match(await tileImage.getAttribute("src"), /poster\.png$/);
+  const posterBefore = await tileImage.getAttribute("src");
+  assert.match(posterBefore, /poster\.png\?v=/);
+  assert.equal(await tileImage.getAttribute("loading"), "lazy");
   console.log("PASS: the catalog and a poster load through room://library");
 
   await tile.hover();
   await page.waitForFunction(() =>
-    /preview\.gif$/.test(
+    /preview\.gif\?v=/.test(
       document.querySelector(".resource-tile .resource-thumb img")?.src ?? "",
     ),
   );
@@ -91,17 +107,32 @@ s.run("RESOURCES (library section)", async () => {
   await detail.getByText("Двигается скриптом", { exact: false }).waitFor();
   await detail.getByRole("button", { name: "Mobile" }).waitFor();
   await detail.getByText("Textures/Spark.png").waitFor();
+  // Two tags typed one right after the other: the second edit builds on the
+  // first while it is still being written.
   const tagInput = detail.getByRole("textbox", { name: "Новый тег" });
   await tagInput.fill("снаряд");
   await tagInput.press("Enter");
-  await detail.locator(".resource-tag", { hasText: "снаряд" }).waitFor();
-  assert.deepEqual(manifest().tags, ["огонь", "снаряд"]);
+  await tagInput.fill("дым");
+  await tagInput.press("Enter");
+  await detail.locator(".resource-tag", { hasText: "дым" }).waitFor();
+  await until(
+    page,
+    () => manifest().tags.join() === "огонь,снаряд,дым",
+    "both quick tags in manifest.json",
+  );
   await detail.getByRole("button", { name: "Убрать тег огонь" }).click();
+  await detail.getByRole("button", { name: "Убрать тег дым" }).click();
+  await until(
+    page,
+    () => manifest().tags.join() === "снаряд",
+    "both removals in manifest.json",
+  );
   await page.waitForFunction(
     () =>
-      !document.querySelector(".resource-tag")?.textContent?.includes("огонь"),
+      [...document.querySelectorAll(".resource-detail .resource-tag")]
+        .map((e) => e.textContent)
+        .join() === "снаряд",
   );
-  assert.deepEqual(manifest().tags, ["снаряд"]);
   const note = detail.locator("textarea.resource-note");
   await note.fill("для босса");
   await detail.getByRole("heading", { name: "Fireball 03" }).click();
@@ -152,9 +183,11 @@ s.run("RESOURCES (library section)", async () => {
   );
   console.log("PASS: shared files and the instruction");
 
-  // A video preview: the page records a short WebM, the lab's folder gets it,
-  // the section reloads (as after an agent's change) and the card's player
-  // plays and seeks it (byte ranges of room://library).
+  // A video preview: the page records a short WebM, the lab lays out a new
+  // item with it while Orbit is open, Refresh reads the folder again and the
+  // card's player plays and seeks it (byte ranges of room://library). The
+  // replaced poster of an item gets a new URL, so it is not shown from the
+  // cache.
   const webm = await page.evaluate(async () => {
     const canvas = Object.assign(document.createElement("canvas"), {
       width: 64,
@@ -197,14 +230,24 @@ s.run("RESOURCES (library section)", async () => {
       preview: "preview.webm",
     }),
   );
-  await s.app.evaluate(({ BrowserWindow }) =>
-    BrowserWindow.getAllWindows()[0].webContents.send(
-      "shell:data-changed",
-      "resources",
-    ),
+  write(
+    path.join(itemDir, "poster.png"),
+    Buffer.concat([PNG, Buffer.alloc(8)]),
   );
   await page.getByRole("tab", { name: /Ресурсы/ }).click();
+  assert.equal(
+    await page.locator(".resource-tile", { hasText: "Low Mist" }).count(),
+    0,
+    "the library was read once",
+  );
+  await page.getByRole("button", { name: "Обновить", exact: true }).click();
   await page.locator(".resource-tile", { hasText: "Low Mist" }).click();
+  const posterAfter = await page
+    .locator(".resource-tile", { hasText: "Fireball 03" })
+    .locator(".resource-thumb img")
+    .getAttribute("src");
+  assert.match(posterAfter, /poster\.png\?v=/);
+  assert.notEqual(posterAfter, posterBefore, "a replaced poster, a new URL");
   const player = page.locator(".resource-detail video");
   await page.waitForFunction(
     (v) => v.readyState >= 2 && !v.paused,
@@ -221,7 +264,9 @@ s.run("RESOURCES (library section)", async () => {
       }),
   );
   assert(Math.abs(seeked - 0.5) < 0.2, "seeked to " + seeked);
-  console.log("PASS: a WebM preview plays and seeks");
+  console.log(
+    "PASS: Refresh shows an item laid out outside; its WebM plays and seeks",
+  );
   await page
     .locator(".resource-detail")
     .getByRole("button", { name: "Закрыть" })
@@ -285,6 +330,42 @@ s.run("RESOURCES (library section)", async () => {
     "Glow Ring Big",
   );
   console.log("PASS: a resource is edited");
+
+  // An agent (MCP) changes an item: the open section shows it at once.
+  const client = new Client({ name: "resources-test", version: "1.0.0" });
+  await client.connect(
+    new StdioClientTransport({
+      command: process.execPath,
+      args: [path.join(root, "scripts", "mcp.cjs")],
+      env: { ...process.env, MYWORKSPACE_DATA_DIR: s.dataDir },
+      stderr: "inherit",
+    }),
+  );
+  try {
+    const json = (result) => JSON.parse(result.content[0].text);
+    const list = json(
+      await client.callTool({
+        name: "resources_list",
+        arguments: { catalogId: "FX", limit: 1 },
+      }),
+    );
+    assert.deepEqual(
+      [list.total, list.items.length, list.truncated],
+      [3, 1, true],
+    );
+    await client.callTool({
+      name: "resources_update",
+      arguments: {
+        catalogId: "FX",
+        itemId: "My FX/Glow Ring",
+        tags: ["свет", "агент"],
+      },
+    });
+    await made.locator(".resource-tag", { hasText: "агент" }).waitFor();
+  } finally {
+    await client.close();
+  }
+  console.log("PASS: an agent's change shows in the open section");
   await made.getByRole("button", { name: "Закрыть" }).click();
 
   await page

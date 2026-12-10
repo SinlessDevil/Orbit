@@ -34,7 +34,8 @@ export function registerResourcesIpc(
     return entry.path;
   };
 
-  register("resources:load", () => service().load());
+  register("resources:load", () => service().snapshot());
+  register("resources:refresh", () => service().load());
   register("resources:execute", (command) => service().execute(command));
   register("resources:instruction", (catalogId) =>
     service().instruction(catalogId),

@@ -140,7 +140,11 @@ export interface NewResource extends ResourceItemFields {
 }
 
 export interface ResourcesClient {
+  /** The library as main keeps it: read once, then kept current by Orbit's
+   *  own and agents' changes (cheap; no folder is read). */
   load(): Promise<ResourcesSnapshot>;
+  /** Reads the library folder again: items laid out outside Orbit appear. */
+  refresh(): Promise<ResourcesSnapshot>;
   execute(command: ResourcesCommand): Promise<ResourcesSnapshot>;
   /** Opens a file dialog: a folder of asset files, a preview or a poster. */
   pick(kind: PickKind): Promise<PickedSource | null>;

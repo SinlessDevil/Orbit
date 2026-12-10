@@ -2,7 +2,7 @@
 // tags and note (written into its manifest.json), its files, and what to do
 // with it (copy a request for the agent, open its folder).
 import { useEffect, useState } from "react";
-import { Copy, FolderOpen, Pencil, Plus, X } from "lucide-react";
+import { Copy, FolderOpen, Pencil, X } from "lucide-react";
 import type { ResourceItem } from "../contracts";
 import { useResourcesModel } from "../presentation/ResourcesProvider";
 import {
@@ -12,6 +12,7 @@ import {
 import { formatBytes } from "../../../platform/localization/format";
 import { ResourcePlayer } from "./ResourcePlayer";
 import { secondsText } from "./ResourceTile";
+import { ResourceTagEditor } from "./ResourceTagEditor";
 
 const KIND_LABELS: Record<string, string> = {
   prefab: "Префаб",
@@ -22,52 +23,6 @@ const KIND_LABELS: Record<string, string> = {
   script: "Скрипт",
   other: "Файл",
 };
-
-function TagEditor({ item }: { item: ResourceItem }) {
-  const vm = useResourcesModel(),
-    t = useTranslator();
-  const [draft, setDraft] = useState("");
-  const add = () => {
-    const tag = draft.trim();
-    setDraft("");
-    if (tag) void vm.actions.setTags(item, [...item.tags, tag]);
-  };
-  return (
-    <div className="resource-tags">
-      {item.tags.map((tag) => (
-        <span className="resource-tag" key={tag}>
-          {tag}
-          <button
-            type="button"
-            aria-label={t("Убрать тег {0}", { "0": tag })}
-            onClick={() =>
-              void vm.actions.setTags(
-                item,
-                item.tags.filter((x) => x !== tag),
-              )
-            }
-          >
-            <X size={11} />
-          </button>
-        </span>
-      ))}
-      <label className="resource-tag-add">
-        <Plus size={12} />
-        <input
-          value={draft}
-          placeholder={t("тег")}
-          aria-label={t("Новый тег")}
-          maxLength={60}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") add();
-          }}
-          onBlur={add}
-        />
-      </label>
-    </div>
-  );
-}
 
 export function ResourceDetail({ item }: { item: ResourceItem }) {
   const vm = useResourcesModel(),
@@ -178,7 +133,7 @@ export function ResourceDetail({ item }: { item: ResourceItem }) {
         </dl>
         <section>
           <h3>{t("Теги")}</h3>
-          <TagEditor item={item} />
+          <ResourceTagEditor item={item} />
         </section>
         <section>
           <h3>
