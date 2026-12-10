@@ -1,6 +1,6 @@
 ---
 name: workspace-resources
-description: Find reusable assets in the user's Orbit app (formerly My Workspace) (Resources section, the library under data/library — Unity VFX first) through the my-workspace MCP tools and put a chosen one into a Unity project with all its materials, textures, meshes, shaders and scripts; change an item's tags and note; lay out new library items (folder + manifest.json + previews). Use when the user asks to "положи / интегрируй эффект в проект", "найди в библиотеке", "что у меня есть из партиклов", or pastes a request copied from an item's card.
+description: Find reusable assets in the user's Orbit app (formerly My Workspace) (Resources section, the library under data/library — Unity VFX first) through the my-workspace MCP tools and put a chosen one into a Unity project with all its materials, textures, meshes, shaders and scripts; change an item's tags and note; lay out new library items (folder + manifest.json + previews), one by one or a whole pack / a project's effects through the Unity lab. Use when the user asks to "положи / интегрируй эффект в проект", "найди в библиотеке", "что у меня есть из партиклов", "добавь пак / вытащи эффекты из проекта в библиотеку", or pastes a request copied from an item's card.
 ---
 
 # Resources in Orbit
@@ -63,6 +63,30 @@ By hand, a new item is a folder with a `manifest.json` (UTF-8 JSON). Fields (all
 | `files` | `[{ "path", "guid", "kind", "shared", "size" }]` — own files relative to the folder, shared ones relative to `_Shared`; `kind`: prefab, material, texture, mesh, shader, script, other (any other kind reads as other); an empty `guid` counts as none |
 
 Paths never contain `..` or a drive; Orbit reports a folder whose manifest breaks a rule (the catalog shows "Folders not read") and skips it. A UTF-8 BOM is accepted. An item is never inside another item's folder (Orbit does not look for items below a `manifest.json`, and `resources_add` refuses it). Keep `.meta` files next to their assets. Items laid out while Orbit is open appear after **Refresh** in the Resources header (or the next `resources_list`). Unknown fields are kept when Orbit edits tags or the note.
+
+## 4. Adding a whole pack or a project's effects (the lab)
+
+For many effects at once (a `.unitypackage`, an Asset Store pack, or "take every particle effect out of project X"), use the user's Unity lab instead of laying items out one by one. The lab records the previews (GIF + poster, perspective camera over a floor grid), groups variants, finds each prefab's dependencies, puts files used by several items into `_Shared`, and writes the manifests.
+
+- **Lab:** `E:\Unity\Projects\SinlessDevil\Laboratory` (Unity 6000.5.3f1, URP; not in git). Scripts: `Assets/Lab/Editor/Lab*.cs`. Jobs: `Recordings/*.json`; each job's report is `<work>/report.txt`.
+- **Run:** `"E:/Unity/6000.5.3f1/Editor/Unity.exe" -batchmode -quit -projectPath <lab> -executeMethod Lab.LabJobCommand.Run -labJob <job.json> -logFile <log>`, in the background. The lab must be **closed in the Unity editor** (check for a `Unity.exe` whose command line names `Laboratory`; ask the user to close it, never kill it). Orbit may stay open: **Refresh** in Resources shows the new items.
+
+Steps:
+
+1. **Bring the assets into the lab.** From a `.unitypackage`: unpack it as a tar.gz archive (each entry folder holds `pathname`, `asset`, `asset.meta`) into the lab's `Assets/`, keeping the paths and `.meta`. Do not use `-importPackage`: batchmode aborts on any compile error. From a Unity project: copy the effect folders with their `.meta` and everything they reference.
+2. **Leave out what does not compile or is not an effect:** demo scenes and scripts, editor tools, spawners. Scripts that prefabs reference and that compile stay (removing them leaves "Missing Script" on every prefab). Example: in the `Cartoon FX (legacy)` folders, `Spawn System/CFX_SpawnSystem.cs` fails in Unity 6.5 with CS0619 (`GetInstanceID` is obsolete), so `Spawn System`, `Demo` and `Editor` were left out.
+3. **Write a job** (a new file, so earlier jobs stay as they are):
+   ```json
+   { "catalog": "A:/MyWorkspace/data/library/VFX", "work": "<lab>/Recordings/_job_<name>",
+     "skipExisting": true, "planOnly": true,
+     "packs": [{ "name": "Pack name as shown", "version": "1.0", "source": "",
+                 "splitCamel": false, "variantWords": [], "renames": [],
+                 "prefabs": ["Assets/…/Effect.prefab", "…"] }] }
+   ```
+   `prefabs` lists the effect prefabs (prefabs with no particle system are skipped and reported). Variants are grouped by a bracket suffix (`Hit (Blue)`), color/size/`Mobile` words, `variantWords`, and real Prefab Variants. `splitCamel` splits `ConfettiBlue` into words. `renames` holds `"from=>to"` text replacements used only for grouping: `"CFXM_=>CFX_Mobile_"` makes `CFXM_Hit` the Mobile variant of `CFX_Hit`, and `"+Text=> Text"` with `variantWords: ["text"]` makes `Slash+Text` a variant of `Slash`.
+4. **Plan first.** Run with `planOnly: true`; the report lists every item and its variants (`PLAN Pack / Item: - | Blue | Mobile`). Fix grouping in the job, not in the lab code.
+5. **Record.** Set `planOnly: false` and run again (about 1 s per prefab). A re-run skips items an earlier run laid out (manifest with `lab`) and never touches folders it did not make.
+6. **Check** the report's last line (`DONE: N written, … failed`) and look at the posters (dark, tiny or oversized effects can look empty or cropped). Tell the user to press Refresh in Resources.
 
 ## Don'ts
 
