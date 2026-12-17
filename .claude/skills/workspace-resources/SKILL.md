@@ -21,7 +21,7 @@ data/library/FX/
 
 ## 0. Before anything
 
-1. `workspace_overview` shows `resources.path` and the catalogs. App not running → ask the user to open Orbit; access off → Settings → Agents (MCP).
+1. `workspace_overview` shows `resources.path` and the catalogs. App not running → ask the user to open Orbit; access off → Settings → Agents (MCP). Without the MCP server read the folders directly: the library is `A:\MyWorkspace\data\library\` on the user's PC (the default data folder; a request copied from an item's card names the item folder, `_Shared` and `instruction.md`).
 2. `resources_list { catalogId?, query?, limit? }` finds items (words must all appear in name, pack or tags); it reads the library folder anew, so items laid out since are included. It returns `{ total, items, truncated }`: when `truncated` is true only the first `limit` (default 300) are listed, so narrow the query or pass a larger limit (up to 2000). A request copied from the app names the item and the catalog.
 3. `resources_get { catalogId, itemId }` reads the item as it is on disk now and gives it (files with `shared` and GUIDs), its absolute `folder`, the catalog's `sharedFolder` and `instruction`. Follow the instruction when it says something different from this guide.
 
@@ -30,9 +30,10 @@ data/library/FX/
 Ask which project if the user did not say (a folder with `Assets/` and `ProjectSettings/`). Then:
 
 1. **Pipeline.** Read `Packages/manifest.json` of the project: `com.unity.render-pipelines.universal` = URP, `.high-definition` = HDRP, neither = Built-in. If the item's `pipeline` differs, tell the user before copying (materials would be pink) and copy only if they agree.
-2. **Target.** Own files go to `Assets/FX/<item name>/` keeping their relative paths; shared files go to `Assets/FX/_Shared/<path>`. (Other catalogs: `Assets/<catalog>/…` unless the instruction says otherwise.)
+2. **Target.** `Assets/FX/` by default; if the project already keeps effects elsewhere (e.g. `Assets/ResourcesStatic/VFX/`) or the user names a folder, use that. Inside it keep the layout: own files in `<item name>/` with their relative paths, shared files in `_Shared/<path>`. (Other catalogs: `Assets/<catalog>/…` unless the instruction says otherwise.)
 3. **Copy own files with their `.meta`** (the GUID lives there; without it every reference breaks). Do **not** copy `manifest.json`, the preview, poster or variant previews.
-4. **Shared files, by GUID.** For each file with `shared: true`: if any `.meta` under the project's `Assets/` already has `guid: <its guid>`, skip it (it is already there, maybe from another effect). Otherwise copy it with its `.meta` to `Assets/FX/_Shared/<path>`. A file with no GUID in the manifest: read it from its `.meta` in `_Shared`.
+4. **Shared files, by GUID.** For each file with `shared: true`: if any `.meta` under the project's `Assets/` already has `guid: <its guid>`, skip it (it is already there, maybe from another effect). Otherwise copy it with its `.meta` to `<effects folder>/_Shared/<path>`. A file with no GUID in the manifest: read it from its `.meta` in `_Shared`. Copy only the shared files the manifest lists, **never the whole `_Shared` folder**: it holds files of every item of the catalog.
+   **Shaders.** The manifest's `shaders` list says what the materials need, no need to open `.mat` files: `builtin` — part of Unity, nothing to copy; `file` — in the files list (`path`), copied with the item; `package` — from a package such as URP, the project needs it; `missing` — no shader, that material will be pink (tell the user). An item without the list (laid out by hand): read `m_Shader` in its `.mat` files.
 5. **Never overwrite.** If a target path exists with a different GUID, stop for that file and report it. Two files with one GUID in a project break references.
 6. **Scripts.** A `.cs` file the item needs (e.g. a projectile mover) is copied like any other; if the project already has a class with that name, report it instead of copying.
 7. Unity imports the files when its window gets focus; nothing else to run. Report: the folder, how many files, which shared files were added or already present, anything skipped.
@@ -61,6 +62,7 @@ By hand, a new item is a folder with a `manifest.json` (UTF-8 JSON). Fields (all
 | `preview`, `poster` | Relative paths: preview `.webm`/`.mp4`/`.gif`/`.png`, poster a still `.png`/`.jpg` for the grid |
 | `variants` | `[{ "name", "prefab", "preview", "poster" }]` — colors or quality levels of one effect |
 | `files` | `[{ "path", "guid", "kind", "shared", "size" }]` — own files relative to the folder, shared ones relative to `_Shared`; `kind`: prefab, material, texture, mesh, shader, script, other (any other kind reads as other); an empty `guid` counts as none |
+| `shaders` | `[{ "name", "source", "path", "shared" }]` — one per shader the materials use; `source`: `builtin`, `file` (then `path`/`shared` as in `files`), `package`, `missing` (an unknown source reads as none). The lab writes it |
 
 Paths never contain `..` or a drive; Orbit reports a folder whose manifest breaks a rule (the catalog shows "Folders not read") and skips it. A UTF-8 BOM is accepted. An item is never inside another item's folder (Orbit does not look for items below a `manifest.json`, and `resources_add` refuses it). Keep `.meta` files next to their assets. Items laid out while Orbit is open appear after **Refresh** in the Resources header (or the next `resources_list`). Unknown fields are kept when Orbit edits tags or the note.
 

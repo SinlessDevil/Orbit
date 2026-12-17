@@ -82,10 +82,40 @@ export const resourcesEnglish: Record<string, string> = {
   "Скопировать запрос агенту": "Copy request for the agent",
   "В папке": "In folder",
   "Запрос для агента скопирован": "Request for the agent copied",
-  "Положи ресурс «{name}» из каталога «{catalog}» библиотеки Orbit в мой Unity-проект по инструкции каталога.":
-    "Put the resource “{name}” from the “{catalog}” catalog of the Orbit library into my Unity project, following the catalog's instruction.",
-  "Общие файлы лежат один раз в папке _Shared каталога. Ресурс ссылается на них по GUID; при переносе в проект они кладутся в Assets/FX/_Shared, если их там ещё нет.":
-    "Shared files are kept once in the catalog's _Shared folder. A resource refers to them by GUID; when it is put into a project they go to Assets/FX/_Shared unless they are already there.",
+  "Положи ресурс «{name}» из библиотеки Orbit в мой Unity-проект. Всё нужное перечислено ниже: диск искать не надо.":
+    "Put the resource “{name}” from the Orbit library into my Unity project. Everything needed is listed below: no need to search the disk.",
+  "Папка эффектов: Assets/FX/. Если в проекте эффекты уже лежат в другой папке, используй её.":
+    "Effects folder: Assets/FX/. If the project already keeps effects in another folder, use that one.",
+  "1. Скопируй содержимое папки {from} вместе с .meta в <папка эффектов>/{name}/, сохраняя вложенные папки. Не копируй manifest.json, preview.*, poster.* и папку variants/.":
+    "1. Copy the content of {from} with its .meta files into <effects folder>/{name}/, keeping subfolders. Do not copy manifest.json, preview.*, poster.* or the variants/ folder.",
+  "2. Из {from} скопируй вместе с .meta только эти файлы, в <папка эффектов>/_Shared/ с тем же путём. Остальное в этой папке не трогай: это файлы других ресурсов.":
+    "2. From {from} copy only these files with their .meta into <effects folder>/_Shared/ at the same path. Leave the rest of that folder alone: it belongs to other resources.",
+  "{n}. Перед копированием каждого файла поищи его GUID (из .meta) в .meta-файлах под Assets/ проекта. Нашёлся — файл уже есть, пропусти его. Файлы проекта не перезаписывай: если путь занят файлом с другим GUID, пропусти и сообщи.":
+    "{n}. Before copying each file, look for its GUID (from its .meta) in the .meta files under the project's Assets/. Found: the file is already there, skip it. Never overwrite project files: if the path holds a file with another GUID, skip it and tell me.",
+  "Пайплайн ресурса: {0}. Если проект на другом (URP, Built-in, HDRP по Packages/manifest.json), сначала скажи мне.":
+    "Resource pipeline: {0}. If the project uses another one (URP, Built-in, HDRP per Packages/manifest.json), tell me first.",
+  "Есть скрипты: если в проекте уже есть класс с таким именем, не копируй его, а сообщи. После копирования проверь, что проект компилируется.":
+    "It has scripts: if the project already has a class with the same name, don't copy it, tell me. After copying, check that the project compiles.",
+  "Префаб для сцены: <папка эффектов>/{name}/{prefab}.":
+    "Prefab for the scene: <effects folder>/{name}/{prefab}.",
+  "Варианты (другие префабы в той же папке): {0}.":
+    "Variants (other prefabs in the same folder): {0}.",
+  "Заметка ресурса: {0}": "Resource note: {0}",
+  "Особые случаи — в инструкции каталога: {0}":
+    "Special cases are in the catalog's instruction: {0}",
+  "В отчёте: куда положил, сколько файлов скопировано и пропущено (какие общие уже были), пайплайн и компиляция.":
+    "In the report: where it went, how many files were copied and skipped (which shared ones were already there), the pipeline and compilation.",
+  "встроенные, копировать нечего": "built in, nothing to copy",
+  "файлами ресурса, копируются вместе с ним":
+    "files of the resource, copied with it",
+  "из пакета, в проекте должен быть этот пакет":
+    "from a package, the project needs that package",
+  "отсутствуют, такие материалы будут розовыми":
+    "missing, those materials will be pink",
+  "Шейдеры: {0}. Открывать .mat не нужно.":
+    "Shaders: {0}. No need to open the .mat files.",
+  "Общие файлы лежат один раз в папке _Shared каталога. Ресурс ссылается на них по GUID; при переносе в проект нужные ему файлы кладутся в _Shared папки эффектов (по умолчанию Assets/FX/_Shared), если их там ещё нет.":
+    "Shared files are kept once in the catalog's _Shared folder. A resource refers to them by GUID; when it is put into a project, the ones it needs go to _Shared in the effects folder (Assets/FX/_Shared by default) unless they are already there.",
   "Общих файлов нет.": "No shared files.",
   Используют: "Used by",
   Размер: "Size",

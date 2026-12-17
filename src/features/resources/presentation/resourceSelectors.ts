@@ -62,15 +62,3 @@ export function withTag(tags: readonly string[], tag: string) {
     ? [...tags]
     : [...tags, clean];
 }
-
-/** What an agent is asked to do with an item (copied for the chat). */
-export function agentRequest(
-  item: ListedResourceItem,
-  catalogTitle: string,
-  t: (m: string, v?: Record<string, string>) => string,
-) {
-  return t(
-    "Положи ресурс «{name}» из каталога «{catalog}» библиотеки Orbit в мой Unity-проект по инструкции каталога.",
-    { name: item.name, catalog: catalogTitle },
-  );
-}

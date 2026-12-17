@@ -39,6 +39,8 @@ const KINDS = [
   "other",
 ] as const;
 const KNOWN_KINDS = new Set<string>(KINDS);
+const SHADER_SOURCES = ["builtin", "file", "package", "missing"] as const;
+const KNOWN_SOURCES = new Set<string>(SHADER_SOURCES);
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -70,6 +72,18 @@ export function looseManifest(raw: unknown): unknown {
         file.kind = KNOWN_KINDS.has(kind) ? kind : "other";
       }
       return file;
+    });
+  if (Array.isArray(out.shaders))
+    out.shaders = out.shaders.map((entry) => {
+      if (!isRecord(entry)) return entry;
+      const shader = withoutNulls(entry) as Record<string, unknown>;
+      // A source Orbit does not know is no source, not a broken item.
+      if (typeof shader.source === "string") {
+        const source = shader.source.trim().toLowerCase();
+        if (KNOWN_SOURCES.has(source)) shader.source = source;
+        else delete shader.source;
+      }
+      return shader;
     });
   return out;
 }
@@ -117,6 +131,17 @@ const manifestObject = z
         }),
       )
       .max(5000)
+      .optional(),
+    shaders: z
+      .array(
+        z.object({
+          name: text(200).min(1),
+          source: z.enum(SHADER_SOURCES).optional(),
+          path: relativePath.optional(),
+          shared: z.boolean().optional(),
+        }),
+      )
+      .max(200)
       .optional(),
   })
   .passthrough();

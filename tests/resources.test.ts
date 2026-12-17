@@ -35,6 +35,7 @@ import {
   visibleItems,
   withTag,
 } from "../src/features/resources/presentation/resourceSelectors";
+import { agentRequest } from "../src/features/resources/presentation/agentRequest";
 
 function withLibrary(run: (root: string) => Promise<void>) {
   return async () => {
@@ -563,7 +564,7 @@ test(
 );
 
 test(
-  "a BOM, null fields, an empty GUID and an unknown kind do not hide an item",
+  "a BOM, null fields, an empty GUID, an unknown kind or shader source do not hide an item",
   withLibrary(async (root) => {
     const fx = path.join(root, "FX");
     const bom = "﻿";
@@ -594,6 +595,16 @@ test(
             { path: "Loose.anim", kind: "animation", guid: " " },
             { path: "Spark.png", kind: null, shared: null, guid: null },
           ],
+          shaders: [
+            { name: "Mobile/Particles/Additive", source: "builtin" },
+            {
+              name: "FX/Glow",
+              source: "File",
+              path: "Glow.shader",
+              shared: null,
+            },
+            { name: "Odd", source: "somewhere" },
+          ],
         }),
     );
     write(path.join(folder, "Loose.prefab"), "prefab");
@@ -618,6 +629,15 @@ test(
         ["Loose.anim", "other", undefined, false],
         ["Spark.png", "texture", undefined, false],
       ],
+    );
+    assert.deepEqual(
+      item.shaders,
+      [
+        { name: "Mobile/Particles/Additive", source: "builtin" },
+        { name: "FX/Glow", source: "file", path: "Glow.shader" },
+        { name: "Odd" },
+      ],
+      "shaders are read; an unknown source is no source",
     );
     // Changing the item keeps what the file says; Orbit writes no BOM.
     await s.execute({
@@ -893,6 +913,94 @@ test(
     assert.equal(got.sharedFolder, path.join(root, "FX", "_Shared"));
   }),
 );
+
+test("the copied request is a whole instruction: folders, shared files, rules, shaders", () => {
+  const item = {
+    id: "Pack/Fire Burst",
+    name: "Fire Burst",
+    prefab: "Prefabs/Fire Burst.prefab",
+    pipeline: "Built-in + URP",
+    tags: [],
+    note: "Нужна земля с коллайдером.",
+    preview: null,
+    poster: null,
+    variants: [
+      {
+        name: "Red",
+        prefab: "Prefabs/Fire Burst.prefab",
+        preview: null,
+        poster: null,
+      },
+      {
+        name: "Blue",
+        prefab: "Prefabs/Fire Burst Blue.prefab",
+        preview: null,
+        poster: null,
+      },
+    ],
+    shaders: [
+      { name: "Mobile/Particles/Additive", source: "builtin" as const },
+      {
+        name: "FX/Glow",
+        source: "file" as const,
+        path: "Pack/Glow.shader",
+        shared: true,
+      },
+    ],
+    size: 0,
+    fileCount: 2,
+    sharedFileCount: 2,
+  };
+  const files = [
+    {
+      path: "Prefabs/Fire Burst.prefab",
+      kind: "prefab" as const,
+      shared: false,
+    },
+    { path: "Pack/Textures/Glow.png", kind: "texture" as const, shared: true },
+    { path: "Pack/Glow.shader", kind: "shader" as const, shared: true },
+  ];
+  const t = (m: string, v?: Record<string, string>) =>
+    m.replace(/\{(\w+)\}/g, (_, k: string) => v?.[k] ?? "");
+  const vfx = { id: "VFX", title: "VFX", hasInstruction: true };
+  const text = agentRequest(
+    { item, files, catalog: vfx, libraryPath: "A:\\Data\\library\\" },
+    t,
+  );
+  assert.match(
+    text,
+    /A:\\Data\\library\\VFX\\Pack\\Fire Burst вместе с \.meta в <папка эффектов>\/Fire Burst\//,
+  );
+  assert.match(text, /A:\\Data\\library\\VFX\\_Shared скопируй/);
+  assert.match(
+    text,
+    /\n   - Pack\/Textures\/Glow\.png\n   - Pack\/Glow\.shader\n/,
+  );
+  assert.match(text, /\n3\. Перед копированием/);
+  assert.match(text, /Built-in \+ URP/);
+  assert.match(
+    text,
+    /Mobile\/Particles\/Additive — встроенные.*FX\/Glow — файлами ресурса/,
+  );
+  assert.match(text, /Варианты .*: Red, Blue\./);
+  assert.match(text, /Заметка ресурса: Нужна земля/);
+  assert.match(text, /VFX\\instruction\.md/);
+  assert.doesNotMatch(text, /скрипты/i);
+  // No shared files, no shaders list, another system's separators.
+  const plain = agentRequest(
+    {
+      item: { ...item, shaders: undefined, note: "", variants: [] },
+      files: [files[0], { path: "Move.cs", kind: "script", shared: false }],
+      catalog: { ...vfx, hasInstruction: false },
+      libraryPath: "/Users/me/data/library",
+    },
+    t,
+  );
+  assert.match(plain, /\/Users\/me\/data\/library\/VFX\/Pack\/Fire Burst /);
+  assert.doesNotMatch(plain, /_Shared|Шейдеры|instruction\.md|Заметка/);
+  assert.match(plain, /\n2\. Перед копированием/);
+  assert.match(plain, /Есть скрипты/);
+});
 
 test("a tag added in the card is trimmed and not repeated in any case", () => {
   assert.deepEqual(withTag(["огонь"], " Искры "), ["огонь", "Искры"]);

@@ -109,7 +109,7 @@ export function resourcesAgentTools(
       name: "resources_get",
       title: "Read a library item",
       description:
-        "Reads one library item as it is on disk now: its manifest data, its files (own files relative to the item folder, shared ones relative to the catalog's _Shared folder, with Unity GUIDs when known) and the absolute folders to copy from, plus the catalog's instruction. To put an item into a Unity project, follow the instruction and the workspace-resources guide.",
+        "Reads one library item as it is on disk now: its manifest data, its files (own files relative to the item folder, shared ones relative to the catalog's _Shared folder, with Unity GUIDs when known), the shaders its materials use when the manifest lists them (source builtin: nothing to copy; file: in the files list; package: the project needs that package) and the absolute folders to copy from, plus the catalog's instruction. Copy only the files listed, never the whole _Shared folder. To put an item into a Unity project, follow the instruction and the workspace-resources guide.",
       input: z.object({ catalogId, itemId }),
       readOnly: true,
       run: async ({ catalogId, itemId }) => {

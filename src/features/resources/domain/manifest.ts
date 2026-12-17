@@ -196,6 +196,16 @@ export function toItem(
       poster: still(v.poster),
     })),
     files,
+    ...(manifest.shaders
+      ? {
+          shaders: manifest.shaders.map((s) => ({
+            name: s.name,
+            ...(s.source ? { source: s.source } : {}),
+            ...(s.path ? { path: s.path } : {}),
+            ...(s.shared !== undefined ? { shared: s.shared } : {}),
+          })),
+        }
+      : {}),
     size: folder.reduce((sum, f) => sum + f.size, 0),
   };
 }

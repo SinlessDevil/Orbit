@@ -28,6 +28,22 @@ export interface ResourceFile {
   size?: number;
 }
 
+/**
+ * Where a shader an item's materials use comes from: built into Unity
+ * (nothing to copy), a file the item lists (own or shared), a package of the
+ * project (URP, HDRP…), or not found when the item was laid out.
+ */
+export type ResourceShaderSource = "builtin" | "file" | "package" | "missing";
+
+export interface ResourceShader {
+  /** As Unity names it: "Mobile/Particles/Additive". */
+  name: string;
+  source?: ResourceShaderSource;
+  /** For a file: its path in the files list (relative to the item or _Shared). */
+  path?: string;
+  shared?: boolean;
+}
+
 /** A picture or a video served on room://library/…; null when missing. */
 export interface ResourceMedia {
   url: string;
@@ -68,6 +84,8 @@ export interface ResourceItem {
   poster: string | null;
   variants: ResourceVariant[];
   files: ResourceFile[];
+  /** The shaders its materials use, when the manifest says (the lab writes it). */
+  shaders?: ResourceShader[];
   /** Bytes of the item's own folder. */
   size: number;
 }

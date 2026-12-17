@@ -153,7 +153,14 @@ s.run("RESOURCES (library section)", async () => {
     const copied = await s.app.evaluate(({ clipboard }) =>
       clipboard.readText(),
     );
-    assert.match(copied, /«Fireball 03» из каталога «FX»/);
+    // A whole instruction built from the manifest: the folder on disk, where
+    // it goes and the GUID rule, so the agent needs nothing else.
+    assert.match(copied, /«Fireball 03» из библиотеки Orbit/);
+    assert.match(
+      copied,
+      /Скопируй содержимое папки .*library[\\/]FX[\\/].*Fireball 03 вместе с \.meta/,
+    );
+    assert.match(copied, /Перед копированием каждого файла поищи его GUID/);
   } finally {
     await s.app.evaluate(
       ({ clipboard }, text) => clipboard.writeText(text),

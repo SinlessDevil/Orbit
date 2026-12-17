@@ -13,8 +13,8 @@ import type {
   ResourcesClient,
   ResourcesCommand,
 } from "../contracts";
+import { agentRequest } from "./agentRequest";
 import {
-  agentRequest,
   groupByPack,
   packsOf,
   visibleItems,
@@ -209,7 +209,17 @@ export function useResources(
     async copyRequest(item: ListedResourceItem) {
       if (!catalog) return;
       try {
-        await window.shell.copyText(agentRequest(item, catalog.title, t));
+        // The card's own list when it is this item's, else read it now.
+        const files =
+          openItem?.id === item.id && openFiles
+            ? openFiles
+            : await client.files(catalog.id, item.id);
+        await window.shell.copyText(
+          agentRequest(
+            { item, files, catalog, libraryPath: data?.path ?? "" },
+            t,
+          ),
+        );
         interactions.notify(t("Запрос для агента скопирован"));
       } catch (e) {
         interactions.notify(String(e));
