@@ -11,3 +11,7 @@ work/
 *.lnk
 # Built design editor (npm run build:design-editor)
 /design-editor/
+# VFX lab: lists of the user's own packs and projects (examples are in Git)
+/scripts/vfx-lab/packs/list.json
+/scripts/vfx-lab/harvest/packs.json
+__pycache__/

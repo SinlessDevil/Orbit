@@ -1,0 +1,14 @@
+[
+  {
+    "list": "Cartoon FX Remaster R1.2.3",
+    "name": "Cartoon FX Remaster",
+    "version": "R1.2.3",
+    "only": "/CFXR Prefabs/"
+  },
+  {
+    "list": "Confetti FX",
+    "name": "Confetti FX",
+    "splitCamel": true,
+    "variantWords": ["Halloween", "Magic"]
+  }
+]

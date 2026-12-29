@@ -1,0 +1,109 @@
+{
+  "packs": [
+    {
+      "name": "Epic Toon FX",
+      "project": "MyGame",
+      "root": "Assets/ThirdParty/Epic Toon FX",
+      "dest": "Assets/Epic Toon FX",
+      "skip": ["/Demo/"]
+    }
+  ],
+  "names": {
+    "my-game-client": "MyGame"
+  },
+  "samples": [
+    "Zenject",
+    "AmplifyShaderEditor",
+    "Boing Kit",
+    "RootMotion",
+    "Curvy",
+    "/Obi/",
+    "Character Controller Pro",
+    "UIParticleSystem",
+    "ParticleEffectForUGUI",
+    "High Definition RP",
+    "Demigiant",
+    "StylizedWater",
+    "TextMesh Pro",
+    "ColorSkies",
+    "InsaneSystems",
+    "ParticleEffectsShowcase",
+    "Hypercasual Action Props Pack Volume 3/Demo"
+  ],
+  "packish": [
+    "Epic ?Toon ?FX",
+    "Pixel Arsenal",
+    "MagicArsenal",
+    "SpecialSkillsEffectsPack",
+    "JMO Assets",
+    "Casual RPG VFX",
+    "Hovl Studio",
+    "AllIn1",
+    "Polygonal Particles",
+    "PolygonApocalypse",
+    "GUI PRO Kit",
+    "Lana Studio",
+    "Particle VFX",
+    "EffectCore",
+    "Confetti FX",
+    "GabrielAguiar",
+    "ParticlePack"
+  ],
+  "version_limit": 100,
+  "order": [],
+  "catalog": "A:/MyWorkspace/data/library/VFX",
+  "keep_scripts": [
+    "Pixel Arsenal/Scripts/",
+    "MagicArsenal/Effects/Scripts/",
+    "Epic ?Toon ?FX/Scripts/",
+    "SpecialSkillsEffectsPack/Scripts/",
+    "Casual RPG VFX/Scripts/",
+    "WarFX/Scripts/",
+    "AllIn1VfxToolkit/",
+    "Hovl Studio/",
+    "ParticleSystems/Scripts/",
+    "JMO Assets/",
+    "EffectCore/"
+  ],
+  "package_scripts": [
+    "fe87c0e1cc204ed48ad3b37840f39efc",
+    "f70555f144d8491a825f0804e09c671c",
+    "5f7201a12d95ffc409449d95f23cf332",
+    "f4688fdb7df04437aeb418b961361dc5",
+    "9541d86e2fd84c1d9990edf0852d74ab"
+  ],
+  "grouping": {
+    "Epic Toon FX": {
+      "splitCamel": true
+    },
+    "Pixel Arsenal": {
+      "splitCamel": true
+    },
+    "Magic Arsenal": {
+      "splitCamel": true,
+      "variantWords": [
+        "Arcane",
+        "Earth",
+        "Fire",
+        "Frost",
+        "Life",
+        "Light",
+        "Lightning",
+        "Shadow",
+        "Storm",
+        "Water"
+      ]
+    },
+    "Polygonal Particles": {
+      "variantWords": ["HighPerformance"]
+    },
+    "Casual RPG VFX": {
+      "variantWords": ["ellow"]
+    }
+  },
+  "objects": ["Bullet.prefab"],
+  "drop_scripts": ["AllIn1VfxComponent.cs"],
+  "dropped": {
+    "00000000000000000000000000000000": "Effect the user threw out.prefab"
+  }
+}

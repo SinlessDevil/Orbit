@@ -1,3 +1,6 @@
 * text=auto eol=lf
 *.ico binary
 *.png binary
+# Unity writes trailing spaces in these
+*.meta -whitespace
+*.asset -whitespace

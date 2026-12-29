@@ -70,7 +70,7 @@ Paths never contain `..` or a drive; Orbit reports a folder whose manifest break
 
 For many effects at once (a `.unitypackage`, an Asset Store pack, or "take every particle effect out of project X"), use the user's Unity lab instead of laying items out one by one. The lab records the previews (GIF + poster, perspective camera over a floor grid), groups variants, finds each prefab's dependencies, puts files used by several items into `_Shared`, and writes the manifests.
 
-- **Lab:** `E:\Unity\Projects\SinlessDevil\Laboratory` (Unity 6000.5.3f1, URP; not in git). Scripts: `Assets/Lab/Editor/Lab*.cs`. Jobs: `Recordings/*.json`; each job's report is `<work>/report.txt`.
+- **Lab:** `E:\Unity\Projects\SinlessDevil\Laboratory` (Unity 6000.5.3f1, URP; the project and its assets are not in Git). All its code is in this repository: `scripts/vfx-lab`, read its `README.md` first. `Assets/Lab` of the lab is a link to `scripts/vfx-lab/unity`: edit the code there, never make a second copy. Jobs: `Recordings/*.json`; each job's report is `<work>/report.txt`.
 - **Run:** `"E:/Unity/6000.5.3f1/Editor/Unity.exe" -batchmode -quit -projectPath <lab> -executeMethod Lab.LabJobCommand.Run -labJob <job.json> -logFile <log>`, in the background. The lab must be **closed in the Unity editor** (check for a `Unity.exe` whose command line names `Laboratory`; ask the user to close it, never kill it). Orbit may stay open: **Refresh** in Resources shows the new items.
 
 Steps:
@@ -88,22 +88,22 @@ Steps:
    `prefabs` lists the effect prefabs (prefabs with no particle system are skipped and reported). Variants are grouped by a bracket suffix (`Hit (Blue)`), color/size/`Mobile` words, `variantWords`, and real Prefab Variants. `splitCamel` splits `ConfettiBlue` into words. `renames` holds `"from=>to"` text replacements used only for grouping: `"CFXM_=>CFX_Mobile_"` makes `CFXM_Hit` the Mobile variant of `CFX_Hit`, and `"+Text=> Text"` with `variantWords: ["text"]` makes `Slash+Text` a variant of `Slash`.
 4. **Plan first.** Run with `planOnly: true`; the report lists every item and its variants (`PLAN Pack / Item: - | Blue | Mobile`). Fix grouping in the job, not in the lab code.
 5. **Record.** Set `planOnly: false` and run again (about 1 s per prefab). A re-run skips items an earlier run laid out (manifest with `lab`) and never touches folders it did not make.
-6. **Check** the report's last line (`DONE: N written, … failed`), then run `py <lab>/Tools/harvest/check.py <catalog> "<pack>" …`: it lists empty, black, pink (no shader), tiny and cropped posters. Rain, snow and dark smoke are listed too, so look at the posters before calling them broken. Tell the user to press Refresh in Resources.
+6. **Check** the report's last line (`DONE: N written, … failed`), then run `py scripts/vfx-lab/checks/check.py <catalog> "<pack>" …` (empty, black, pink, tiny and cropped posters), `holes.py` (see-through GIF frames) and `node scripts/vfx-lab/checks/validate.mjs` (manifests, missing files). The recorder already retries a faint clip closer up, lifted above the floor or on a light stage, so what is still empty usually has a cause in the prefab: the README lists them. Grey smoke can be reported as empty because it has the color of the grid: look at the poster before calling it broken. Tell the user to press Refresh in Resources.
 
 ## 5. Collecting effects from the user's Unity projects (the harvest)
 
-When the user asks to go through one or many projects and add whatever the library lacks, reworked and nested effects included, use the scripts in `<lab>/Tools/harvest` (Python 3, `py` on Windows; `run.sh` in Git Bash). They only read the projects; everything new lands in the lab first. The lab's `README.md` has the same steps in Russian.
+When the user asks to go through one or many projects and add whatever the library lacks, reworked and nested effects included, use the scripts in `scripts/vfx-lab/harvest` (Python 3, `py` on Windows; `run.sh` in Git Bash). They only read the projects; everything new lands in the lab first. `scripts/vfx-lab/README.md` has the same steps with the settings. `packs.json` is the user's own list and is not in Git.
 
 1. **Index:** `py index.py <index> A:/MyWorkspace/data/library/VFX <project> [<project> …] <lab>`. The library goes first and the lab must be in the list; `<index>` is an empty temporary folder. It takes minutes, so run it in the background.
 2. **Select:** `py select_fx.py <index> packs.json <selection.json>` prints how many effects are new per pack and per project. In `packs.json`, `packs` names folders of a project that are whole packs, `samples` the plugin samples to ignore, `keep_scripts` the effect scripts that may stay. Add a pack the project brings before going on.
 3. **Stage:** `py stage.py <index> packs.json <selection.json> <lab>` prints the plan; read it, then repeat with `--apply`. It never overwrites a file in the lab.
 4. **Record:** `bash run.sh packs plan`, `bash run.sh projects plan`, look at the grouping, then the same two with `record`. The lab must be closed in Unity. A compile error stops the run and is printed: bring the missing helper script or take the offending one off.
-5. **Check** with `check.py` as in section 4. For effects reported as "no visible particles", `revive.py` turns on objects, renderers and emission that a game script used to control, and looks for lost materials in the other indexed projects; then record again.
-6. **Annotate:** `py annotate.py <lab> <catalog> --apply` writes into the notes which scripts were taken off and what was turned on.
+5. **Check** as in section 4. For effects reported as "no visible particles", `revive.py` turns on objects, renderers and emission that a game script used to control, and looks for lost materials in the other indexed projects; then record again.
+6. **Annotate:** `py annotate.py <lab> <catalog> --apply` writes into the notes which scripts were taken off, what was turned on and which materials were replaced (`fixed` in `Recordings/harvest/staged.json`).
 
 What counts as new: an effect with a known GUID or the same particle settings is a copy and is left out. A pack prefab with changed settings is taken with a new GUID. Particles inside UI, characters, vehicles and scenes are cut out into prefabs of their own (`Nitro (PlayerCamaro)`), and settings changed on a nested prefab become a variant named after the place. A project's own effects go into the pack `Проект <name>`, with `source` holding the project folder. Game scripts are taken off, effect scripts of packs stay.
 
-Report to the user how many cards were added, what was left out and why, and which previews are still empty or pink. To record a card again, move its folder out of the library first, compare the new posters with the old ones, and only then drop the old folder.
+Report to the user how many cards were added, what was left out and why, and which previews are still empty or pink. To record a card again, move its folder out of the library first, compare the new posters with the old ones, and only then drop the old folder. When the user throws an effect out, move its card to the Recycle Bin, take its prefab out of the job and add its GUID to `dropped` in `packs.json`, so it never comes back.
 
 ## Don'ts
 
