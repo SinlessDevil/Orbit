@@ -1,6 +1,6 @@
 ---
 name: workspace-resources
-description: Find reusable assets in the user's Orbit app (formerly My Workspace) (Resources section, the library under data/library — Unity VFX first) through the my-workspace MCP tools and put a chosen one into a Unity project with all its materials, textures, meshes, shaders and scripts; change an item's tags and note; lay out new library items (folder + manifest.json + previews), one by one or a whole pack / a project's effects through the Unity lab. Use when the user asks to "положи / интегрируй эффект в проект", "найди в библиотеке", "что у меня есть из партиклов", "добавь пак / вытащи эффекты из проекта в библиотеку", or pastes a request copied from an item's card.
+description: Find reusable assets in the user's Orbit app (formerly My Workspace) (Resources section, the library under data/library — Unity VFX first) through the my-workspace MCP tools and put a chosen one into a Unity project with all its materials, textures, meshes, shaders and scripts; change an item's tags and note; lay out new library items (folder + manifest.json + previews), one by one, a whole pack through the Unity lab, or everything the user's Unity projects have that the library lacks. Use when the user asks to "положи / интегрируй эффект в проект", "найди в библиотеке", "что у меня есть из партиклов", "добавь пак / вытащи эффекты из проекта в библиотеку", "собери эффекты из моих проектов", or pastes a request copied from an item's card.
 ---
 
 # Resources in Orbit
@@ -88,7 +88,22 @@ Steps:
    `prefabs` lists the effect prefabs (prefabs with no particle system are skipped and reported). Variants are grouped by a bracket suffix (`Hit (Blue)`), color/size/`Mobile` words, `variantWords`, and real Prefab Variants. `splitCamel` splits `ConfettiBlue` into words. `renames` holds `"from=>to"` text replacements used only for grouping: `"CFXM_=>CFX_Mobile_"` makes `CFXM_Hit` the Mobile variant of `CFX_Hit`, and `"+Text=> Text"` with `variantWords: ["text"]` makes `Slash+Text` a variant of `Slash`.
 4. **Plan first.** Run with `planOnly: true`; the report lists every item and its variants (`PLAN Pack / Item: - | Blue | Mobile`). Fix grouping in the job, not in the lab code.
 5. **Record.** Set `planOnly: false` and run again (about 1 s per prefab). A re-run skips items an earlier run laid out (manifest with `lab`) and never touches folders it did not make.
-6. **Check** the report's last line (`DONE: N written, … failed`) and look at the posters (dark, tiny or oversized effects can look empty or cropped). Tell the user to press Refresh in Resources.
+6. **Check** the report's last line (`DONE: N written, … failed`), then run `py <lab>/Tools/harvest/check.py <catalog> "<pack>" …`: it lists empty, black, pink (no shader), tiny and cropped posters. Rain, snow and dark smoke are listed too, so look at the posters before calling them broken. Tell the user to press Refresh in Resources.
+
+## 5. Collecting effects from the user's Unity projects (the harvest)
+
+When the user asks to go through one or many projects and add whatever the library lacks, reworked and nested effects included, use the scripts in `<lab>/Tools/harvest` (Python 3, `py` on Windows; `run.sh` in Git Bash). They only read the projects; everything new lands in the lab first. The lab's `README.md` has the same steps in Russian.
+
+1. **Index:** `py index.py <index> A:/MyWorkspace/data/library/VFX <project> [<project> …] <lab>`. The library goes first and the lab must be in the list; `<index>` is an empty temporary folder. It takes minutes, so run it in the background.
+2. **Select:** `py select_fx.py <index> packs.json <selection.json>` prints how many effects are new per pack and per project. In `packs.json`, `packs` names folders of a project that are whole packs, `samples` the plugin samples to ignore, `keep_scripts` the effect scripts that may stay. Add a pack the project brings before going on.
+3. **Stage:** `py stage.py <index> packs.json <selection.json> <lab>` prints the plan; read it, then repeat with `--apply`. It never overwrites a file in the lab.
+4. **Record:** `bash run.sh packs plan`, `bash run.sh projects plan`, look at the grouping, then the same two with `record`. The lab must be closed in Unity. A compile error stops the run and is printed: bring the missing helper script or take the offending one off.
+5. **Check** with `check.py` as in section 4. For effects reported as "no visible particles", `revive.py` turns on objects, renderers and emission that a game script used to control, and looks for lost materials in the other indexed projects; then record again.
+6. **Annotate:** `py annotate.py <lab> <catalog> --apply` writes into the notes which scripts were taken off and what was turned on.
+
+What counts as new: an effect with a known GUID or the same particle settings is a copy and is left out. A pack prefab with changed settings is taken with a new GUID. Particles inside UI, characters, vehicles and scenes are cut out into prefabs of their own (`Nitro (PlayerCamaro)`), and settings changed on a nested prefab become a variant named after the place. A project's own effects go into the pack `Проект <name>`, with `source` holding the project folder. Game scripts are taken off, effect scripts of packs stay.
+
+Report to the user how many cards were added, what was left out and why, and which previews are still empty or pink. To record a card again, move its folder out of the library first, compare the new posters with the old ones, and only then drop the old folder.
 
 ## Don'ts
 

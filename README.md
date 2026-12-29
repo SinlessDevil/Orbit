@@ -522,7 +522,7 @@ Everything an AI agent (Claude Code, Codex, ...) can use when working on this re
 | `workspace-notes` | Notes through MCP: one topic per note, checklists, labels, colors, links, importing from Keep or documents (secrets are never copied) |
 | `workspace-worlds` | Decomposing an idea into a world: branches, leaves, star texts, colors with meaning, cross links, one call |
 | `workspace-design` | Design through MCP: boards of screens and asset sheets from images (`board-from-images.ts`), screens laid out from layers (`screens-from-layers.ts`), importing `.fig`, archive |
-| `workspace-resources` | The Resources library through MCP: finding items, putting one into a Unity project (own files with `.meta`, shared files by GUID, never overwriting), tags and note, the `manifest.json` format for laying out new items, and adding a whole pack or a project's effects through the Unity lab (job file, plan, recording) |
+| `workspace-resources` | The Resources library through MCP: finding items, putting one into a Unity project (own files with `.meta`, shared files by GUID, never overwriting), tags and note, the `manifest.json` format for laying out new items, adding a whole pack through the Unity lab (job file, plan, recording), and collecting from the user's Unity projects every effect the library lacks (the lab's `Tools/harvest` scripts: index, select, stage, record, check) |
 
 ### Design and comparison scripts
 
